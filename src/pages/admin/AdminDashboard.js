@@ -48,10 +48,11 @@ import TimetableManager from './timetableRelated/TimetableManager';
 import TimetableCreate from './timetableRelated/TimetableCreator';
 import AddFinance from './FinanceRelated/AddFinance';
 import FinanceHome from '../finance/FinanceHome';
+import ScrollToTop from '../../components/ScrollToTop';
 import ScrollWrapper from '../../components/ScrollWrapper';
 
 const AdminDashboard = () => {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(true);
     const isMobile = useMediaQuery('(max-width: 768px)');
 
     const toggleDrawer = () => setOpen(!open);
@@ -59,6 +60,7 @@ const AdminDashboard = () => {
     return (
         <Box sx={{ display: 'flex' }}>
             <CssBaseline />
+            <ScrollToTop />
             <AppBar open={!isMobile && open} position="absolute">
                 <Toolbar sx={{ pr: '24px' }}>
                     {/* Menu icon LEFT side now */}

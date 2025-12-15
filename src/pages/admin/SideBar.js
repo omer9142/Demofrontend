@@ -107,18 +107,7 @@ const SideBar = () => {
           <ListItemText primary="Timetable" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/notices">
-          <ListItemIcon>
-            <AnnouncementOutlinedIcon
-              color={
-                location.pathname.startsWith("/Admin/notices")
-                  ? "primary"
-                  : "inherit"
-              }
-            />
-          </ListItemIcon>
-          <ListItemText primary="Notices" />
-        </ListItemButton>
+ 
 
           <ListItemButton component={Link} to="/Admin/addfinance">
           <ListItemIcon>

@@ -4,11 +4,11 @@ import { useNavigate } from "react-router-dom";
 import { getAllStudents, removeStuff } from '../../../redux/studentRelated/studentHandle';
 
 import {
-    Paper, Box, IconButton, TextField, Typography
+    Paper, Box, IconButton, TextField, Typography, Table, TableBody, TableContainer, TableHead
 } from '@mui/material';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import { BlueButton, GreenButton } from '../../../components/buttonStyles';
-import TableTemplate from '../../../components/TableTemplate';
+import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import SearchIcon from '@mui/icons-material/Search';
@@ -82,34 +82,16 @@ const ShowStudents = () => {
         { id: 'name', label: 'Name', minWidth: 170 },
         { id: 'rollNum', label: 'Roll Number', minWidth: 100 },
         { id: 'sclassName', label: 'Class', minWidth: 170 },
-        { id: 'studentId', label: 'Student ID', minWidth: 120 }, // Added Student ID column
+        { id: 'studentId', label: 'Student ID', minWidth: 120 },
     ];
 
     const studentRows = filteredStudents.map((student) => ({
         name: student.name,
         rollNum: student.rollNum,
         sclassName: student?.sclassName?.sclassName ?? "Not Assigned",
-        studentId: getDisplayStudentId(student), // Added Student ID
+        studentId: getDisplayStudentId(student),
         id: student._id,
     }));
-
-    // ✅ Only View + Delete now
-    const StudentButtonHaver = ({ row }) => {
-        return (
-            <>
-                <IconButton onClick={() => deleteHandler(row.id, "Student")}>
-                    <PersonRemoveIcon color="error" />
-                </IconButton>
-                <BlueButton
-                    variant="contained"
-                    type="button"
-                    onClick={() => navigate(`student/${row.id}`)}
-                >
-                    View
-                </BlueButton>
-            </>
-        );
-    };
 
     const actions = [
         {
@@ -155,9 +137,62 @@ const ShowStudents = () => {
                                 </Typography>
                             </Box>
 
-                            {filteredStudents.length > 0 ?
-                                <TableTemplate buttonHaver={StudentButtonHaver} columns={studentColumns} rows={studentRows} />
-                                :
+                            {filteredStudents.length > 0 ? (
+                                <TableContainer>
+                                    <Table stickyHeader aria-label="sticky table">
+                                        <TableHead>
+                                            <StyledTableRow>
+                                                {studentColumns.map((column) => (
+                                                    <StyledTableCell
+                                                        key={column.id}
+                                                        align={column.align}
+                                                        style={{ minWidth: column.minWidth }}
+                                                    >
+                                                        {column.label}
+                                                    </StyledTableCell>
+                                                ))}
+                                                <StyledTableCell 
+                                                    align="center"
+                                                    style={{ minWidth: '200px' }}
+                                                >
+                                                    Actions
+                                                </StyledTableCell>
+                                            </StyledTableRow>
+                                        </TableHead>
+
+                                        <TableBody>
+                                            {studentRows.map((row) => (
+                                                <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+                                                    {studentColumns.map((column) => {
+                                                        const value = row[column.id];
+                                                        return (
+                                                            <StyledTableCell key={column.id} align={column.align}>
+                                                                {column.format && typeof value === 'number'
+                                                                    ? column.format(value)
+                                                                    : value}
+                                                            </StyledTableCell>
+                                                        );
+                                                    })}
+                                                    <StyledTableCell align="center">
+                                                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
+                                                            <IconButton onClick={() => deleteHandler(row.id, "Student")}>
+                                                                <PersonRemoveIcon color="error" />
+                                                            </IconButton>
+                                                            <BlueButton
+                                                                variant="contained"
+                                                                type="button"
+                                                                onClick={() => navigate(`student/${row.id}`)}
+                                                            >
+                                                                View
+                                                            </BlueButton>
+                                                        </Box>
+                                                    </StyledTableCell>
+                                                </StyledTableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            ) : (
                                 <Box sx={{ textAlign: 'center', py: 4 }}>
                                     <Typography variant="h6" color="text.secondary">
                                         {searchTerm ? 'No students found matching your search.' : 'No students found.'}
@@ -172,7 +207,7 @@ const ShowStudents = () => {
                                         </GreenButton>
                                     )}
                                 </Box>
-                            }
+                            )}
                             <SpeedDialTemplate actions={actions} />
                         </Paper>
                     }

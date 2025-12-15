@@ -6,7 +6,7 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 
 const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
     const [page, setPage] = useState(1);
-    const rowsPerPage = 20;
+    const rowsPerPage = 15;
 
     // 🧠 Only show Actions column if ButtonHaver is a valid function and not Empty
     const showActions =

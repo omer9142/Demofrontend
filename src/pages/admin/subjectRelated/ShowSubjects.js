@@ -5,10 +5,10 @@ import { getSubjectList } from '../../../redux/sclassRelated/sclassHandle';
 import {deleteSubject} from '../../../redux/sclassRelated/sclassHandle'
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import {
-    Paper, Box, IconButton, TextField, Typography
+    Paper, Box, IconButton, TextField, Typography, Table, TableBody, TableContainer, TableHead
 } from '@mui/material';
 import DeleteIcon from "@mui/icons-material/Delete";
-import TableTemplate from '../../../components/TableTemplate';
+import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import { BlueButton, GreenButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
@@ -72,24 +72,6 @@ const ShowSubjects = () => {
         };
     });
 
-
-    const SubjectsButtonHaver = ({ row }) => {
-        return (
-            <>
-                <IconButton onClick={() => deleteHandler(row.id, "Subject")}>
-                    <DeleteIcon color="error" />
-                </IconButton>
-                <BlueButton
-                    variant="contained"
-                    onClick={() => navigate(`/Admin/subjects/subject/${row.sclassID}/${row.id}`)}
-                >
-                    View
-                </BlueButton>
-
-            </>
-        );
-    };
-
     const actions = [
         {
             icon: <PostAddIcon color="primary" />, name: 'Add New Subject',
@@ -135,9 +117,61 @@ const ShowSubjects = () => {
                                 </Typography>
                             </Box>
 
-                            {filteredSubjects.length > 0 ?
-                                <TableTemplate buttonHaver={SubjectsButtonHaver} columns={subjectColumns} rows={subjectRows} />
-                                :
+                            {filteredSubjects.length > 0 ? (
+                                <TableContainer>
+                                    <Table stickyHeader aria-label="sticky table">
+                                        <TableHead>
+                                            <StyledTableRow>
+                                                {subjectColumns.map((column) => (
+                                                    <StyledTableCell
+                                                        key={column.id}
+                                                        align={column.align}
+                                                        style={{ minWidth: column.minWidth }}
+                                                    >
+                                                        {column.label}
+                                                    </StyledTableCell>
+                                                ))}
+                                                <StyledTableCell 
+                                                    align="center"
+                                                    style={{ minWidth: '200px' }}
+                                                >
+                                                    Actions
+                                                </StyledTableCell>
+                                            </StyledTableRow>
+                                        </TableHead>
+
+                                        <TableBody>
+                                            {subjectRows.map((row) => (
+                                                <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+                                                    {subjectColumns.map((column) => {
+                                                        const value = row[column.id];
+                                                        return (
+                                                            <StyledTableCell key={column.id} align={column.align}>
+                                                                {column.format && typeof value === 'number'
+                                                                    ? column.format(value)
+                                                                    : value}
+                                                            </StyledTableCell>
+                                                        );
+                                                    })}
+                                                    <StyledTableCell align="center">
+                                                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
+                                                            <IconButton onClick={() => deleteHandler(row.id, "Subject")}>
+                                                                <DeleteIcon color="error" />
+                                                            </IconButton>
+                                                            <BlueButton
+                                                                variant="contained"
+                                                                onClick={() => navigate(`/Admin/subjects/subject/${row.sclassID}/${row.id}`)}
+                                                            >
+                                                                View
+                                                            </BlueButton>
+                                                        </Box>
+                                                    </StyledTableCell>
+                                                </StyledTableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            ) : (
                                 <Box sx={{ textAlign: 'center', py: 4 }}>
                                     <Typography variant="h6" color="text.secondary">
                                         {searchTerm ? 'No subjects found matching your search.' : 'No subjects found.'}
@@ -152,14 +186,13 @@ const ShowSubjects = () => {
                                         </GreenButton>
                                     )}
                                 </Box>
-                            }
+                            )}
                             <SpeedDialTemplate actions={actions} />
                         </Paper>
                     }
                 </>
             }
             <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
-
         </>
     );
 };
