@@ -51,6 +51,8 @@ import FinanceHome from '../finance/FinanceHome';
 import ScrollToTop from '../../components/ScrollToTop';
 import ScrollWrapper from '../../components/ScrollWrapper';
 
+import AdminAttendanceTracker from './AttendanceTracker/AdminAttendanceTracker';
+
 const AdminDashboard = () => {
     const [open, setOpen] = useState(true);
     const isMobile = useMediaQuery('(max-width: 768px)');
@@ -137,7 +139,7 @@ const AdminDashboard = () => {
                     <Route path="/Admin/dashboard" element={<AdminHomePage />} />
                     <Route path="/Admin/profile" element={<AdminProfile />} />
                     <Route path="/Admin/complains" element={<SeeComplains />} />
-
+                    <Route path="/Admin/attendance-tracker" element={<AdminAttendanceTracker />} />
                     {/* Notice */}
                     <Route path="/Admin/addnotice" element={<AddNotice />} />
                     <Route path="/Admin/notices" element={<ShowNotices />} />

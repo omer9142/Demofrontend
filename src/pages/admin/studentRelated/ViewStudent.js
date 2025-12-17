@@ -436,14 +436,7 @@ const submitHandler = async (event) => {
                       <Typography variant="body1">{userDetails?.fatherName || 'N/A'}</Typography>
                     </Box>
                   </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    <Typography variant="body2" color="textSecondary" sx={{ minWidth: '120px' }}>
-                      Student ID:
-                    </Typography>
-                    <Typography variant="body1" fontWeight="bold">
-                      {getDisplayStudentId(userDetails)}
-                    </Typography>
-                  </Box>
+                
                 </Box>
               </CardContent>
             </Card>
@@ -458,13 +451,7 @@ const submitHandler = async (event) => {
                 </Typography>
                 <Divider sx={{ mb: 2 }} />
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    <Email sx={{ mr: 1, color: 'text.secondary' }} />
-                    <Box>
-                      <Typography variant="body2" color="textSecondary">Email</Typography>
-                      <Typography variant="body1">{userDetails?.email || 'N/A'}</Typography>
-                    </Box>
-                  </Box>
+               
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Phone sx={{ mr: 1, color: 'text.secondary' }} />
                     <Box>
@@ -480,6 +467,83 @@ const submitHandler = async (event) => {
                     </Box>
                   </Box>
                 </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* NEW: Account Credentials Card */}
+          <Grid item xs={12}>
+            <Card elevation={2} sx={{ mb: 3 }}>
+              <CardContent>
+                <Typography variant="h6" color="primary" gutterBottom>
+                  <Lock sx={{ mr: 1, verticalAlign: 'middle' }} />
+                  Account Credentials
+                </Typography>
+                <Divider sx={{ mb: 2 }} />
+                <Grid container spacing={3}>
+                  <Grid item xs={12} md={6}>
+                    <TextField
+                      fullWidth
+                      label="Email Address"
+                      value={email}
+                      variant="outlined"
+                      InputProps={{
+                        readOnly: true,
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <Email color="primary" />
+                          </InputAdornment>
+                        ),
+                      }}
+                      sx={{
+                        '& .MuiInputBase-root': {
+                          backgroundColor: 'background.default',
+                        }
+                      }}
+                    />
+                  </Grid>
+                  <Grid item xs={12} md={6}>
+                    <TextField
+                      fullWidth
+                      label="Current Password"
+                      type={showCurrentPassword ? 'text' : 'password'}
+                      value={currentPassword}
+                      variant="outlined"
+                      InputProps={{
+                        readOnly: true,
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <Lock color="primary" />
+                          </InputAdornment>
+                        ),
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <IconButton
+                              onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                              edge="end"
+                              aria-label="toggle password visibility"
+                            >
+                              {showCurrentPassword ? <VisibilityOff /> : <Visibility />}
+                            </IconButton>
+                          </InputAdornment>
+                        ),
+                      }}
+                      sx={{
+                        '& .MuiInputBase-root': {
+                          backgroundColor: green[50],
+                          '& .MuiInputBase-input': {
+                            color: 'text.primary',
+                            WebkitTextFillColor: 'rgba(0, 0, 0, 0.87)',
+                          }
+                        }
+                      }}
+                      helperText="Click eye icon to view password"
+                    />
+                  </Grid>
+                </Grid>
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>
+                  These credentials are used by the student to log into their account.
+                </Typography>
               </CardContent>
             </Card>
           </Grid>

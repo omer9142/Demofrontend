@@ -164,7 +164,7 @@ const ShowTeachers = () => {
     return (
         <Paper sx={{ width: '100%', overflow: 'hidden', p:2 }}>
             {/* 🔍 Search Filter */}
-            <Box sx={{ mb:2, display:'flex', justifyContent:'flex-start' }}>
+            <Box sx={{ mb:2 }}>
                 <TextField
                     size="large"
                     variant="outlined"
@@ -181,7 +181,7 @@ const ShowTeachers = () => {
                             </InputAdornment>
                         ),
                     }}
-                     sx={{ width: '350px' }}
+                     sx={{ width: '100%' }}
                 />
             </Box>
 

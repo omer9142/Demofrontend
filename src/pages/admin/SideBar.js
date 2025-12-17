@@ -20,6 +20,7 @@ import ReportIcon from "@mui/icons-material/Report";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import TrendingUp from "@mui/icons-material/TrendingUp";
 
 const SideBar = () => {
   const location = useLocation();
@@ -120,6 +121,18 @@ const SideBar = () => {
             />
           </ListItemIcon>
           <ListItemText primary="Finance" />
+        </ListItemButton>
+        <ListItemButton component={Link} to="/Admin/attendance-tracker">
+          <ListItemIcon>
+            <TrendingUp
+              color={
+                location.pathname.startsWith("/Admin/attendance-tracker")
+                  ? "primary"
+                  : "inherit"
+              }
+            />
+          </ListItemIcon>
+          <ListItemText primary="Attendance Tracker" />
         </ListItemButton>
 
         <ListItemButton component={Link} to="/Admin/fees">

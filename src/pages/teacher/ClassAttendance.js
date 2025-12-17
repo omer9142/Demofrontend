@@ -35,7 +35,7 @@ import {
 } from "@mui/icons-material";
 import { useSelector, useDispatch } from "react-redux";
 import { getClassStudents } from "../../redux/sclassRelated/sclassHandle";
-import axios from "axios";
+import api from "../../api"; // Import your configured api instance
 
 const ClassAttendance = () => {
   const dispatch = useDispatch();
@@ -89,15 +89,30 @@ const ClassAttendance = () => {
         })),
       };
 
-      await axios.post("https://school-lms-backend-1.onrender.com/Attendance/Mark", payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      // 🔍 DEBUG: Log the payload and user info
+      console.log("=== ATTENDANCE SAVE DEBUG ===");
+      console.log("Payload:", payload);
+      console.log("Current User:", currentUser);
+      console.log("classTeacherOf:", currentUser?.classTeacherOf);
+      console.log("Selected Class ID:", selectedClassId);
+      console.log("Base URL (from env):", process.env.REACT_APP_BASE_URL);
+      console.log("============================");
+
+      // Use the configured api instance instead of axios directly
+      const response = await api.post(
+        "/Attendance/Mark", // Relative path since baseURL is already configured
+        payload
+        // No need to manually add headers - api interceptor handles it
+      );
+
+      console.log("✅ Success response:", response.data);
 
       setSaveSuccess(true);
       setAttendance({});
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
-      console.error("Error saving attendance:", err);
+      console.error("❌ Error saving attendance:", err);
+      console.error("Error response:", err.response?.data);
       alert(
         `Error saving attendance: ${err.response?.data?.message || err.message}`
       );
@@ -154,7 +169,7 @@ const ClassAttendance = () => {
   });
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4,  }}>
+    <Container maxWidth="lg" sx={{ py: 4 }}>
       {/* Header */}
       <Card
         sx={{

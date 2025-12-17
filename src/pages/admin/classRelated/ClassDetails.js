@@ -144,6 +144,36 @@ const ClassDetails = () => {
     getDisplayStudentId(student)?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
 
+  // =============== Handle Student Delete ===============
+  const handleDeleteClick = async (row) => {
+    // Find the full student object
+    const student = sclassStudents.find(s => s._id === row.id);
+    const studentName = student?.name || row.name;
+    const studentRollNum = student?.rollNum || row.rollNum;
+
+    // Use browser's confirm dialog
+    const isConfirmed = window.confirm(
+      `Are you sure you want to remove "${studentName}" (Roll No: ${studentRollNum || 'N/A'}) from this class?\n\n` 
+      
+    );
+
+    if (!isConfirmed) return;
+
+    try {
+      await dispatch(removeStudentFromClass(classID, row.id));
+      dispatch(getClassStudents(classID));
+      if (schoolID) {
+        dispatch(getUnassignedStudents(schoolID));
+      }
+      
+      setMessage(`Student "${studentName}" has been removed from the class.`);
+      setShowPopup(true);
+    } catch (error) {
+      setMessage("Error removing student. Please try again.");
+      setShowPopup(true);
+    }
+  };
+
   // =============== Subjects Section ===============
   const subjectColumns = [
     { id: 'name', label: 'Subject Name', minWidth: 170 },
@@ -160,8 +190,22 @@ const ClassDetails = () => {
     <>
       <IconButton
         onClick={async () => {
-          await dispatch(deleteSubject(row.id, "Subject"));
-          dispatch(getSubjectList(classID, "ClassSubjects"));
+          // Use browser's confirm dialog for subject deletion
+          const isConfirmed = window.confirm(
+            `Are you sure you want to delete the subject "${row.name}" (${row.code})?\n\n` 
+          );
+
+          if (isConfirmed) {
+            try {
+              await dispatch(deleteSubject(row.id, "Subject"));
+              dispatch(getSubjectList(classID, "ClassSubjects"));
+              setMessage(`Subject "${row.name}" has been deleted successfully.`);
+              setShowPopup(true);
+            } catch (error) {
+              setMessage("Error deleting subject. Please try again.");
+              setShowPopup(true);
+            }
+          }
         }}
       >
         <DeleteIcon color="error" />
@@ -175,6 +219,24 @@ const ClassDetails = () => {
     </>
   );
 
+  const handleDeleteAllSubjects = async () => {
+    const isConfirmed = window.confirm(
+      `Are you sure you want to remove ALL subjects from this class?\n\n` 
+    );
+
+    if (!isConfirmed) return;
+
+    try {
+      await dispatch(deleteAllSubjects(classID));
+      dispatch(getSubjectList(classID, "ClassSubjects"));
+      setMessage(`All subjects (${subjectsList?.length || 0}) have been deleted from the class.`);
+      setShowPopup(true);
+    } catch (error) {
+      setMessage("Error deleting subjects. Please try again.");
+      setShowPopup(true);
+    }
+  };
+
   const subjectActions = [
     {
       icon: <PostAddIcon color="primary" />, name: 'Add New Subject',
@@ -182,10 +244,7 @@ const ClassDetails = () => {
     },
     {
       icon: <DeleteIcon color="error" />, name: 'Delete All Subjects',
-      action: async () => {
-        await dispatch(deleteAllSubjects(classID));
-        dispatch(getSubjectList(classID, "ClassSubjects"));
-      }
+      action: handleDeleteAllSubjects
     }
   ];
 
@@ -217,11 +276,14 @@ const ClassDetails = () => {
 
   // =============== Students Section ===============
   const studentColumns = [
+    { id: 'index', label: '#', minWidth: 50 }, // Added index column
     { id: 'name', label: 'Name', minWidth: 170 },
     { id: 'rollNum', label: 'Roll Number', minWidth: 100 },
   ];
 
-  const studentRows = sclassStudents.map((student) => ({
+  // Add index number to student rows
+  const studentRows = sclassStudents.map((student, index) => ({
+    index: index + 1, // Adding index starting from 1
     name: student.name,
     rollNum: student.rollNum,
     id: student._id,
@@ -230,13 +292,7 @@ const ClassDetails = () => {
   const StudentsButtonHaver = ({ row }) => (
     <>
       <IconButton 
-        onClick={async () => {
-          await dispatch(removeStudentFromClass(classID, row.id));
-          dispatch(getClassStudents(classID));
-          if (schoolID) {
-            dispatch(getUnassignedStudents(schoolID));
-          }
-        }}
+        onClick={() => handleDeleteClick(row)}
       >
         <PersonRemoveIcon color="error" />
       </IconButton>
@@ -249,6 +305,36 @@ const ClassDetails = () => {
     </>
   );
 
+  const handleRemoveAllStudents = async () => {
+    const isConfirmed = window.confirm(
+      `Are you sure you want to remove ALL students from this class?\n\n` 
+    );
+
+    if (!isConfirmed) return;
+
+    try {
+      const result = await dispatch(removeAllStudentsFromClass(classID));
+      
+      if (result.success) {
+        setMessage(`All students (${sclassStudents.length}) have been removed from the class.`);
+        setShowPopup(true);
+        
+        dispatch(getClassStudents(classID));
+        if (schoolID) {
+          dispatch(getUnassignedStudents(schoolID));
+        }
+      } else {
+        setMessage(result.error || "Failed to remove students");
+        setShowPopup(true);
+      }
+      
+    } catch (error) {
+      console.error('Remove all students error:', error);
+      setMessage("Error removing students. Please try again.");
+      setShowPopup(true);
+    }
+  };
+
   const studentActions = [
     {
       icon: <PersonAddAlt1Icon color="primary" />, 
@@ -258,34 +344,7 @@ const ClassDetails = () => {
     {
       icon: <PersonRemoveIcon color="error" />,
       name: 'Remove All Students',
-      action: async () => {
-        try {
-          const confirm = window.confirm('Are you sure you want to remove all students from this class? This action cannot be undone.');
-          if (!confirm) return;
-
-          console.log('Removing all students from class:', classID);
-          
-          const result = await dispatch(removeAllStudentsFromClass(classID));
-          
-          if (result.success) {
-            setMessage("All students removed from class successfully");
-            setShowPopup(true);
-            
-            dispatch(getClassStudents(classID));
-            if (schoolID) {
-              dispatch(getUnassignedStudents(schoolID));
-            }
-          } else {
-            setMessage(result.error || "Failed to remove students");
-            setShowPopup(true);
-          }
-          
-        } catch (error) {
-          console.error('Remove all students error:', error);
-          setMessage("Error removing students. Please try again.");
-          setShowPopup(true);
-        }
-      }
+      action: handleRemoveAllStudents
     },
   ];
 
@@ -303,9 +362,15 @@ const ClassDetails = () => {
           </Box>
         ) : (
           <>
-            <Typography variant="h5" gutterBottom sx={{ fontWeight: 600 }}>
-              Students List
-            </Typography>
+            {/* Added student count to the title */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                Students List
+              </Typography>
+              <Typography variant="body1" color="primary" sx={{ fontWeight: 500, backgroundColor: '#e3f2fd', px: 2, py: 0.5, borderRadius: 1 }}>
+                Total Students: {sclassStudents.length}
+              </Typography>
+            </Box>
             <Divider sx={{ mb: 2 }} />
             <TableTemplate buttonHaver={StudentsButtonHaver} columns={studentColumns} rows={studentRows} />
             <SpeedDialTemplate actions={studentActions} />

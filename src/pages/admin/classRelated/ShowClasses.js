@@ -1,5 +1,20 @@
 import { useEffect, useState } from 'react';
-import { IconButton, Box, Button, Table, TableBody, TableContainer, TableHead } from '@mui/material';
+import { 
+  IconButton, 
+  Box, 
+  Button, 
+  Table, 
+  TableBody, 
+  TableContainer, 
+  TableHead,
+  TextField,
+  Typography,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Chip
+} from '@mui/material';
 import DeleteIcon from "@mui/icons-material/Delete";
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -13,6 +28,16 @@ import styled from 'styled-components';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
 import AddCardIcon from '@mui/icons-material/AddCard';
+import SearchIcon from '@mui/icons-material/Search';
+import ClearIcon from '@mui/icons-material/Clear';
+import SortIcon from '@mui/icons-material/Sort';
+
+// Helper function to extract numeric part from class name for sorting
+const extractClassNumber = (className) => {
+  if (!className) return Infinity; // Put non-numeric classes at the end
+  const match = className.match(/\d+/);
+  return match ? parseInt(match[0], 10) : Infinity;
+};
 
 const ShowClasses = () => {
   const navigate = useNavigate()
@@ -23,6 +48,11 @@ const ShowClasses = () => {
 
   const adminID = currentUser._id
 
+  // Filter states
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedGrade, setSelectedGrade] = useState("All Grades");
+  const [grades, setGrades] = useState(["All Grades"]);
+
   // Pagination state
   const [page, setPage] = useState(1);
   const rowsPerPage = 15;
@@ -30,6 +60,37 @@ const ShowClasses = () => {
   useEffect(() => {
     dispatch(getAllSclasses(adminID, "Sclass"));
   }, [adminID, dispatch]);
+
+  // Extract unique grades/levels from classes
+  useEffect(() => {
+    if (Array.isArray(sclassesList)) {
+      // Extract all unique class names and group them by grade/level
+      const uniqueClasses = [...new Set(
+        sclassesList
+          .map(sclass => sclass?.sclassName)
+          .filter(className => className && className.trim() !== "")
+      )];
+      
+      // Sort classes naturally (1A, 2B, 10C, etc.)
+      const sortedClasses = uniqueClasses.sort((a, b) => {
+        // Extract numbers and letters from class names
+        const numA = extractClassNumber(a);
+        const numB = extractClassNumber(b);
+        
+        if (numA !== numB) {
+          return numA - numB; // Sort by number first
+        }
+        
+        // If numbers are the same, sort by the letter part
+        const letterA = a.replace(/\d+/g, '') || '';
+        const letterB = b.replace(/\d+/g, '') || '';
+        return letterA.localeCompare(letterB);
+      });
+      
+      // For classes, we'll use the actual class names as "grades" in the filter
+      setGrades(["All Grades", ...sortedClasses]);
+    }
+  }, [sclassesList]);
 
   if (error) {
     console.log(error)
@@ -52,13 +113,47 @@ const ShowClasses = () => {
      }
  };
 
+  // Filter classes based on search term and selected grade
+  const filteredClasses = Array.isArray(sclassesList)
+    ? sclassesList.filter(sclass => {
+        // Search filter
+        const matchesSearch = 
+          sclass.sclassName?.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        // Grade filter
+        const matchesGrade = 
+          selectedGrade === "All Grades" || 
+          sclass.sclassName === selectedGrade;
+        
+        return matchesSearch && matchesGrade;
+      })
+    : [];
+
+  // Sort classes in ascending order
+  const sortedClasses = [...filteredClasses].sort((a, b) => {
+    const classA = a?.sclassName || "zzzz";
+    const classB = b?.sclassName || "zzzz";
+    
+    const numA = extractClassNumber(classA);
+    const numB = extractClassNumber(classB);
+    
+    if (numA !== numB) {
+      return numA - numB;
+    }
+    
+    // If same class number, sort by letter
+    const letterA = classA.replace(/\d+/g, '') || '';
+    const letterB = classB.replace(/\d+/g, '') || '';
+    return letterA.localeCompare(letterB);
+  });
+
   const sclassColumns = [
     { id: 'name', label: 'Class Name', minWidth: 170 },
   ]
 
-  // Fix: Ensure sclassesList is always an array before mapping
-  const sclassRows = Array.isArray(sclassesList) && sclassesList.length > 0 
-    ? sclassesList.map((sclass) => {
+  // Use filtered and sorted classes
+  const sclassRows = Array.isArray(sortedClasses) && sortedClasses.length > 0 
+    ? sortedClasses.map((sclass) => {
         return {
           name: sclass.sclassName,
           id: sclass._id,
@@ -66,7 +161,7 @@ const ShowClasses = () => {
       })
     : []; // Return empty array if sclassesList is not an array or is empty
 
-  // Pagination calculations
+  // Pagination calculations based on filtered rows
   const pageCount = Math.ceil(sclassRows.length / rowsPerPage);
   const paginatedRows = sclassRows.slice(
     (page - 1) * rowsPerPage,
@@ -116,6 +211,11 @@ const ShowClasses = () => {
     return pages;
   };
 
+  // Clear search filter
+  const handleClearSearch = () => {
+    setSearchTerm("");
+  };
+
   const actions = [
     {
       icon: <AddCardIcon color="primary" />, name: 'Add New Class',
@@ -140,8 +240,110 @@ const ShowClasses = () => {
               </GreenButton>
             </Box>
             :
-            <>
-              {sclassRows.length > 0 && (
+            <Box sx={{ width: '100%', p: 2 }}>
+              {/* Search Bar with Clear Button */}
+              <Box sx={{ mb: 3 }}>
+                <TextField
+                  fullWidth
+                  variant="outlined"
+                  placeholder="Search by class name..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  InputProps={{
+                    startAdornment: <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />,
+                    endAdornment: searchTerm && (
+                      <IconButton
+                        onClick={handleClearSearch}
+                        edge="end"
+                        size="small"
+                        sx={{ mr: 0.5 }}
+                      >
+                        <ClearIcon />
+                      </IconButton>
+                    )
+                  }}
+                  sx={{ mb: 2 }}
+                />
+                
+                {/* Grade/Class Filter Dropdown */}
+                <FormControl fullWidth sx={{ mb: 2 }}>
+                  <InputLabel id="grade-filter-label">Filter by Grade/Class</InputLabel>
+                  <Select
+                    labelId="grade-filter-label"
+                    value={selectedGrade}
+                    label="Filter by Grade/Class"
+                    onChange={(e) => {
+                      setSelectedGrade(e.target.value);
+                      setPage(1); // Reset to first page when filter changes
+                    }}
+                    startAdornment={
+                      <SortIcon sx={{ mr: 1, color: 'text.secondary' }} />
+                    }
+                  >
+                    {grades.map((grade, index) => (
+                      <MenuItem 
+                        key={grade || index} 
+                        value={grade}
+                        sx={{
+                          fontWeight: grade === "All Grades" ? 'bold' : 'normal',
+                          backgroundColor: grade === "All Grades" ? 'action.selected' : 'inherit'
+                        }}
+                      >
+                        {grade}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                
+                {/* Summary */}
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {sortedClasses.length} class(es) found
+                    {searchTerm && ` for "${searchTerm}"`}
+                    {selectedGrade !== "All Grades" && ` in ${selectedGrade}`}
+                  </Typography>
+                  
+                  {(searchTerm || selectedGrade !== "All Grades") && (
+                    <Chip
+                      label="Clear All Filters"
+                      onClick={() => {
+                        setSearchTerm("");
+                        setSelectedGrade("All Grades");
+                        setPage(1);
+                      }}
+                      color="default"
+                      variant="outlined"
+                      size="small"
+                      sx={{ cursor: 'pointer' }}
+                    />
+                  )}
+                </Box>
+                
+                {/* Current Filters */}
+                {(searchTerm || selectedGrade !== "All Grades") && (
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+                    {searchTerm && (
+                      <Chip
+                        label={`Search: "${searchTerm}"`}
+                        onDelete={() => setSearchTerm("")}
+                        size="small"
+                      />
+                    )}
+                    {selectedGrade !== "All Grades" && (
+                      <Chip
+                        label={`Grade/Class: ${selectedGrade}`}
+                        onDelete={() => {
+                          setSelectedGrade("All Grades");
+                          setPage(1);
+                        }}
+                        size="small"
+                      />
+                    )}
+                  </Box>
+                )}
+              </Box>
+
+              {sclassRows.length > 0 ? (
                 <>
                   <TableContainer>
                     <Table stickyHeader aria-label="sticky table">
@@ -292,9 +494,30 @@ const ShowClasses = () => {
                     </IconButton>
                   </Box>
                 </>
+              ) : (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <Typography variant="h6" color="text.secondary">
+                    {searchTerm || selectedGrade !== "All Grades" 
+                      ? 'No classes found matching your filters.' 
+                      : 'No classes found.'}
+                  </Typography>
+                  {(searchTerm || selectedGrade !== "All Grades") && (
+                    <GreenButton 
+                      variant="contained" 
+                      onClick={() => {
+                        setSearchTerm("");
+                        setSelectedGrade("All Grades");
+                        setPage(1);
+                      }}
+                      sx={{ mt: 2 }}
+                    >
+                      Clear All Filters
+                    </GreenButton>
+                  )}
+                </Box>
               )}
               <SpeedDialTemplate actions={actions} />
-            </>}
+            </Box>}
         </>
       }
       <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
