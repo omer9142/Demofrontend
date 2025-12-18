@@ -1,9 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Container, Grid, Paper, IconButton, Table, TableBody, TableContainer, TableHead } from '@mui/material';
-import NoteAddIcon from '@mui/icons-material/NoteAdd';
-import DeleteIcon from '@mui/icons-material/Delete';
+import { Container, Grid, Paper, Table, TableBody, TableContainer, TableHead } from '@mui/material';
 import Students from "../../assets/img1.png";
 import Classes from "../../assets/img2.png";
 import Teachers from "../../assets/img3.png";
@@ -12,9 +10,8 @@ import CountUp from 'react-countup';
 import { getAllSclasses } from '../../redux/sclassRelated/sclassHandle';
 import { getAllStudents } from '../../redux/studentRelated/studentHandle';
 import { getAllTeachers } from '../../redux/teacherRelated/teacherHandle';
-import { getAllNotices, deleteNotice } from '../../redux/noticeRelated/noticeHandle';
+import { getAllNotices } from '../../redux/noticeRelated/noticeHandle';
 import { StyledTableCell, StyledTableRow } from '../../components/styles';
-import SpeedDialTemplate from '../../components/SpeedDialTemplate';
 import { GreenButton } from '../../components/buttonStyles';
 import Box from '@mui/material/Box';
 
@@ -45,18 +42,6 @@ const AdminHomePage = () => {
     const numberOfClasses = sclassesList && sclassesList.length;
     const numberOfTeachers = teachersList && teachersList.length;
 
-    const deleteHandler = (deleteID, deleteAddress) => {
-        if (window.confirm("Are you sure you want to delete this notice?")) {
-            dispatch(deleteNotice(deleteID, deleteAddress))
-                .then(() => {
-                    dispatch(getAllNotices(adminID, "Notice"));
-                })
-                .catch(err => {
-                    console.error("Failed to delete notice:", err);
-                });
-        }
-    };
-
     const noticeColumns = [
         { id: 'title', label: 'Title', minWidth: 170 },
         { id: 'details', label: 'Details', minWidth: 100 },
@@ -73,19 +58,6 @@ const AdminHomePage = () => {
             id: notice._id,
         };
     });
-
-    const actions = [
-        {
-            icon: <NoteAddIcon color="primary" />, 
-            name: 'Add New Notice',
-            action: () => navigate("/Admin/addnotice")
-        },
-        {
-            icon: <DeleteIcon color="error" />, 
-            name: 'Delete All Notices',
-            action: () => deleteHandler(adminID, "Notices")
-        }
-    ];
 
     return (
         <>
@@ -149,12 +121,6 @@ const AdminHomePage = () => {
                                                                     {column.label}
                                                                 </StyledTableCell>
                                                             ))}
-                                                            <StyledTableCell 
-                                                                align="center"
-                                                                style={{ minWidth: '100px' }}
-                                                            >
-                                                                Actions
-                                                            </StyledTableCell>
                                                         </StyledTableRow>
                                                     </TableHead>
 
@@ -171,18 +137,13 @@ const AdminHomePage = () => {
                                                                         </StyledTableCell>
                                                                     );
                                                                 })}
-                                                                <StyledTableCell align="center">
-                                                                    <IconButton onClick={() => deleteHandler(row.id, "Notice")}>
-                                                                        <DeleteIcon color="error" />
-                                                                    </IconButton>
-                                                                </StyledTableCell>
                                                             </StyledTableRow>
                                                         ))}
                                                     </TableBody>
                                                 </Table>
                                             </TableContainer>
                                         )}
-                                        <SpeedDialTemplate actions={actions} />
+                                     
                                     </Paper>
                                 )}
                             </>

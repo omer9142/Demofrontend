@@ -2,13 +2,13 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from "react-router-dom";
 import {
-    Paper, Box, IconButton
+    Paper, Box, IconButton, Table, TableBody, TableContainer, TableHead
 } from '@mui/material';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import DeleteIcon from "@mui/icons-material/Delete";
 import { getAllNotices, deleteNotice } from '../../../redux/noticeRelated/noticeHandle';
 import { deleteUser } from '../../../redux/userRelated/userHandle';
-import TableTemplate from '../../../components/TableTemplate';
+import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import { GreenButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 
@@ -28,17 +28,16 @@ const ShowNotices = () => {
     }
 
     const deleteHandler = (deleteID) => {
-    if (window.confirm("Are you sure you want to delete this notice?")) {
-        dispatch(deleteNotice(deleteID))
-            .then(() => {
-                dispatch(getAllNotices(currentUser._id, "Notice"));
-            })
-            .catch(err => {
-                console.error("Failed to delete notice:", err);
-            });
-    }
-};
-
+        if (window.confirm("Are you sure you want to delete this notice?")) {
+            dispatch(deleteNotice(deleteID))
+                .then(() => {
+                    dispatch(getAllNotices(currentUser._id, "Notice"));
+                })
+                .catch(err => {
+                    console.error("Failed to delete notice:", err);
+                });
+        }
+    };
 
     const noticeColumns = [
         { id: 'title', label: 'Title', minWidth: 170 },
@@ -56,16 +55,6 @@ const ShowNotices = () => {
             id: notice._id,
         };
     });
-
-    const NoticeButtonHaver = ({ row }) => {
-        return (
-            <>
-                <IconButton onClick={() => deleteHandler(row.id, "Notice")}>
-                    <DeleteIcon color="error" />
-                </IconButton>
-            </>
-        );
-    };
 
     const actions = [
         {
@@ -93,9 +82,71 @@ const ShowNotices = () => {
                         </Box>
                         :
                         <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-                            {Array.isArray(noticesList) && noticesList.length > 0 &&
-                                <TableTemplate buttonHaver={NoticeButtonHaver} columns={noticeColumns} rows={noticeRows} />
-                            }
+                            {Array.isArray(noticesList) && noticesList.length > 0 && (
+                                <TableContainer>
+                                    <Table stickyHeader aria-label="sticky table">
+                                        <TableHead>
+                                            <StyledTableRow>
+                                                {noticeColumns.map((column) => (
+                                                    <StyledTableCell
+                                                        key={column.id}
+                                                        align={column.align}
+                                                        style={{ minWidth: column.minWidth }}
+                                                    >
+                                                        {column.label}
+                                                    </StyledTableCell>
+                                                ))}
+                                                <StyledTableCell 
+                                                    align="right"
+                                                    style={{ 
+                                                        minWidth: '300px',
+                                                        paddingRight: '60px',
+                                                        textAlign: 'right'
+                                                    }}
+                                                >
+                                                    Actions
+                                                </StyledTableCell>
+                                            </StyledTableRow>
+                                        </TableHead>
+
+                                        <TableBody>
+                                            {noticeRows.map((row) => (
+                                                <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+                                                    {noticeColumns.map((column) => {
+                                                        const value = row[column.id];
+                                                        return (
+                                                            <StyledTableCell key={column.id} align={column.align}>
+                                                                {column.format && typeof value === 'number'
+                                                                    ? column.format(value)
+                                                                    : value}
+                                                            </StyledTableCell>
+                                                        );
+                                                    })}
+                                                    <StyledTableCell 
+                                                        align="right"
+                                                        style={{ 
+                                                            textAlign: 'right',
+                                                            paddingRight: '40px'
+                                                        }}
+                                                    >
+                                                        <div style={{ 
+                                                            display: 'flex', 
+                                                            justifyContent: 'flex-end',
+                                                            alignItems: 'center',
+                                                            width: '100%',
+                                                            gap: '1rem'
+                                                        }}>
+                                                            <IconButton onClick={() => deleteHandler(row.id, "Notice")}>
+                                                                <DeleteIcon color="error" />
+                                                            </IconButton>
+                                                        </div>
+                                                    </StyledTableCell>
+                                                </StyledTableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )}
                             <SpeedDialTemplate actions={actions} />
                         </Paper>
                     }

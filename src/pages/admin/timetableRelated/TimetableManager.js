@@ -127,6 +127,12 @@ const TimetableManager = () => {
 
             {classesLoading || loadingTimetable ? (
                 <CircularProgress />
+            ) : timetable.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                    <Typography variant="h5" color="primary" sx={{ fontWeight: 600 }}>
+                        No timetable assigned yet
+                    </Typography>
+                </Box>
             ) : (
                 <TableContainer component={Paper}>
                     <Table>

@@ -176,15 +176,7 @@ const ShowSubjects = () => {
                                     <Typography variant="h6" color="text.secondary">
                                         {searchTerm ? 'No subjects found matching your search.' : 'No subjects found.'}
                                     </Typography>
-                                    {searchTerm && (
-                                        <GreenButton 
-                                            variant="contained" 
-                                            onClick={() => setSearchTerm("")}
-                                            sx={{ mt: 2 }}
-                                        >
-                                            Clear Search
-                                        </GreenButton>
-                                    )}
+                                
                                 </Box>
                             )}
                             <SpeedDialTemplate actions={actions} />

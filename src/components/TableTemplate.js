@@ -141,15 +141,23 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                 mb: 2,
                 gap: 1
             }}>
-                {/* Previous Button */}
+                {/* Previous Button - Enhanced with gray styling */}
                 <IconButton
                     onClick={handlePrevious}
                     disabled={page === 1}
                     sx={{ 
-                        border: '1px solid #ddd',
+                        border: '1px solid #9e9e9e', // Gray border
                         borderRadius: 1,
+                        color: '#757575', // Gray arrow color
+                        backgroundColor: '#757575', // Light gray background
+                        '&:hover': {
+                            backgroundColor: '#757575', // Darker gray on hover
+                            borderColor: '#757575',
+                        },
                         '&:disabled': {
-                            opacity: 0.3
+                            opacity: 0.5,
+                            color: '#757575', // Light gray when disabled
+                            backgroundColor: '#757575',
                         }
                     }}
                 >
@@ -181,12 +189,12 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                                 height: '45px',
                                 color: page === pageNum ? '#fff' : '#000',
                                 backgroundColor: page === pageNum ? '#1976d2' : 'transparent',
-                                borderColor: '#ddd',
+                                borderColor: '#9e9e9e', // Gray border for page buttons
                                 fontWeight: 700,
                                 fontSize: '16px',
                                 '&:hover': {
                                     backgroundColor: page === pageNum ? '#1565c0' : '#f5f5f5',
-                                    borderColor: page === pageNum ? '#1976d2' : '#999',
+                                    borderColor: page === pageNum ? '#1976d2' : '#757575',
                                 }
                             }}
                         >
@@ -195,15 +203,23 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                     )
                 ))}
 
-                {/* Next Button */}
+                {/* Next Button - Enhanced with gray styling */}
                 <IconButton
                     onClick={handleNext}
                     disabled={page >= pageCount}
                     sx={{ 
-                        border: '1px solid #ddd',
+                        border: '1px solid #9e9e9e', // Gray border
                         borderRadius: 1,
+                        color: '#757575', // Gray arrow color
+                        backgroundColor: '#757575', // Light gray background
+                        '&:hover': {
+                            backgroundColor: '#e0e0e0', // Darker gray on hover
+                            borderColor: '#757575',
+                        },
                         '&:disabled': {
-                            opacity: 0.3
+                            opacity: 0.5,
+                            color: '#757575', // Light gray when disabled
+                            backgroundColor: '#757575',
                         }
                     }}
                 >

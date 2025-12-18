@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from "react-router-dom";
 import { getAllStudents, removeStuff } from '../../../redux/studentRelated/studentHandle';
+import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 
 import {
     Paper, Box, IconButton, TextField, Typography, Table, TableBody, TableContainer, TableHead,
@@ -37,17 +38,11 @@ const getDisplayStudentId = (student) => {
   return `STU-${lastSix}`;
 };
 
-// Helper function to extract numeric part from class name for sorting
-const extractClassNumber = (className) => {
-  if (!className) return Infinity; // Put non-numeric classes at the end
-  const match = className.match(/\d+/);
-  return match ? parseInt(match[0], 10) : Infinity;
-};
-
 const ShowStudents = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const { studentsList, loading, error, response } = useSelector((state) => state.student);
+    const { sclassesList } = useSelector((state) => state.sclass);
     const { currentUser } = useSelector(state => state.user);
 
     const [searchTerm, setSearchTerm] = useState("");
@@ -56,37 +51,33 @@ const ShowStudents = () => {
 
     useEffect(() => {
         dispatch(getAllStudents());
-    }, [dispatch]);
+        dispatch(getAllSclasses(currentUser._id, "Sclass"));
+    }, [dispatch, currentUser._id]);
 
-    // Extract unique classes from studentsList
-    useEffect(() => {
-        if (Array.isArray(studentsList)) {
-            // Extract all unique class names
-            const uniqueClasses = [...new Set(
-                studentsList
-                    .map(student => student?.sclassName?.sclassName)
-                    .filter(className => className && className !== "Not Assigned")
-            )];
-            
-            // Sort classes naturally (1A, 2B, 10C, etc.)
-            const sortedClasses = uniqueClasses.sort((a, b) => {
-                // Extract numbers and letters from class names
-                const numA = extractClassNumber(a);
-                const numB = extractClassNumber(b);
-                
-                if (numA !== numB) {
-                    return numA - numB; // Sort by number first
+   
+  // Extract all classes from sclassesList (regardless of whether students are assigned)
+useEffect(() => {
+    if (Array.isArray(sclassesList)) {
+        // Sort by creation date (oldest first)
+        const sortedClasses = [...sclassesList]
+            .sort((a, b) => {
+                // If classes have createdAt dates, sort by them
+                if (a.createdAt && b.createdAt) {
+                    return new Date(a.createdAt) - new Date(b.createdAt);
                 }
-                
-                // If numbers are the same, sort by the letter part
-                const letterA = a.replace(/\d+/g, '') || '';
-                const letterB = b.replace(/\d+/g, '') || '';
-                return letterA.localeCompare(letterB);
-            });
-            
-            setClasses(["All Classes", ...sortedClasses]);
-        }
-    }, [studentsList]);
+                // If classes have _id, they roughly indicate creation order in MongoDB
+                // (earlier _ids were created first)
+                if (a._id && b._id) {
+                    return a._id.localeCompare(b._id);
+                }
+                return 0;
+            })
+            .map(sclass => sclass?.sclassName)
+            .filter(className => className);
+        
+        setClasses(["All Classes", ...sortedClasses]);
+    }
+}, [sclassesList]);
 
     if (error) {
         console.log(error);
@@ -99,7 +90,7 @@ const ShowStudents = () => {
         if (window.confirm("Are you sure you want to delete this student?")) {
             dispatch(removeStuff(deleteID, address))
                 .then(() => {
-                    dispatch(getAllStudents()); // refresh the list
+                    dispatch(getAllStudents());
                 })
                 .catch(err => {
                     console.error(err);
@@ -112,12 +103,9 @@ const ShowStudents = () => {
     // Filter students based on search term and selected class
     const filteredStudents = Array.isArray(studentsList)
         ? studentsList.filter(student => {
-            // Search filter
+            // Search filter - ONLY by name now
             const matchesSearch = 
-                student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                student.rollNum?.toString().includes(searchTerm) ||
-                student?.sclassName?.sclassName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                getDisplayStudentId(student)?.toLowerCase().includes(searchTerm.toLowerCase());
+                student.name?.toLowerCase().includes(searchTerm.toLowerCase());
             
             // Class filter
             const matchesClass = 
@@ -128,32 +116,42 @@ const ShowStudents = () => {
           })
         : [];
 
-    // Sort students by class in ascending order, then by roll number
-    const sortedStudents = [...filteredStudents].sort((a, b) => {
-        // First, sort by class
-        const classA = a?.sclassName?.sclassName || "zzzz";
-        const classB = b?.sclassName?.sclassName || "zzzz";
-        
-        const numA = extractClassNumber(classA);
-        const numB = extractClassNumber(classB);
-        
-        if (numA !== numB) {
-            return numA - numB;
+// Sort students by class in chronological order (same as filter), then by roll number
+const sortedStudents = [...filteredStudents].sort((a, b) => {
+    const classNameA = a?.sclassName?.sclassName || "Not Assigned";
+    const classNameB = b?.sclassName?.sclassName || "Not Assigned";
+    
+    // Find the index of each class in the classes array (excluding "All Classes")
+    const classIndexA = classes.findIndex(cls => cls === classNameA);
+    const classIndexB = classes.findIndex(cls => cls === classNameB);
+    
+    // If both classes are in the list, sort by their position in the classes array
+    if (classIndexA !== -1 && classIndexB !== -1) {
+        if (classIndexA !== classIndexB) {
+            return classIndexA - classIndexB;
         }
-        
-        // If same class number, sort by letter
-        const letterA = classA.replace(/\d+/g, '') || '';
-        const letterB = classB.replace(/\d+/g, '') || '';
-        
-        if (letterA !== letterB) {
-            return letterA.localeCompare(letterB);
-        }
-        
-        // If same class, sort by roll number
-        const rollA = parseInt(a.rollNum) || 0;
-        const rollB = parseInt(b.rollNum) || 0;
-        return rollA - rollB;
-    });
+    } else if (classIndexA !== -1 && classIndexB === -1) {
+        // Classes in the list come before classes not in the list
+        return -1;
+    } else if (classIndexA === -1 && classIndexB !== -1) {
+        // Classes in the list come before classes not in the list
+        return 1;
+    } else if (classNameA === "Not Assigned" && classNameB !== "Not Assigned") {
+        // "Not Assigned" comes last
+        return 1;
+    } else if (classNameA !== "Not Assigned" && classNameB === "Not Assigned") {
+        // "Not Assigned" comes last
+        return -1;
+    } else {
+        // If neither class is in the list, sort alphabetically as fallback
+        return classNameA.localeCompare(classNameB);
+    }
+    
+    // If same class, sort by roll number
+    const rollA = parseInt(a.rollNum) || 0;
+    const rollB = parseInt(b.rollNum) || 0;
+    return rollA - rollB;
+});
 
     const studentColumns = [
         { id: 'name', label: 'Name', minWidth: 170 },
@@ -204,7 +202,7 @@ const ShowStudents = () => {
                                 <TextField
                                     fullWidth
                                     variant="outlined"
-                                    placeholder="Search by name, roll number, class, or student ID..."
+                                    placeholder="Search by name"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     InputProps={{
@@ -356,18 +354,7 @@ const ShowStudents = () => {
                                             ? 'No students found matching your filters.' 
                                             : 'No students found.'}
                                     </Typography>
-                                    {(searchTerm || selectedClass !== "All Classes") && (
-                                        <GreenButton 
-                                            variant="contained" 
-                                            onClick={() => {
-                                                setSearchTerm("");
-                                                setSelectedClass("All Classes");
-                                            }}
-                                            sx={{ mt: 2 }}
-                                        >
-                                            Clear All Filters
-                                        </GreenButton>
-                                    )}
+                                    
                                 </Box>
                             )}
                             <SpeedDialTemplate actions={actions} />

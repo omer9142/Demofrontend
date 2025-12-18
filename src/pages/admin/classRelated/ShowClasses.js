@@ -9,10 +9,6 @@ import {
   TableHead,
   TextField,
   Typography,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
   Chip
 } from '@mui/material';
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -30,14 +26,6 @@ import Popup from '../../../components/Popup';
 import AddCardIcon from '@mui/icons-material/AddCard';
 import SearchIcon from '@mui/icons-material/Search';
 import ClearIcon from '@mui/icons-material/Clear';
-import SortIcon from '@mui/icons-material/Sort';
-
-// Helper function to extract numeric part from class name for sorting
-const extractClassNumber = (className) => {
-  if (!className) return Infinity; // Put non-numeric classes at the end
-  const match = className.match(/\d+/);
-  return match ? parseInt(match[0], 10) : Infinity;
-};
 
 const ShowClasses = () => {
   const navigate = useNavigate()
@@ -50,8 +38,6 @@ const ShowClasses = () => {
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedGrade, setSelectedGrade] = useState("All Grades");
-  const [grades, setGrades] = useState(["All Grades"]);
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -60,37 +46,6 @@ const ShowClasses = () => {
   useEffect(() => {
     dispatch(getAllSclasses(adminID, "Sclass"));
   }, [adminID, dispatch]);
-
-  // Extract unique grades/levels from classes
-  useEffect(() => {
-    if (Array.isArray(sclassesList)) {
-      // Extract all unique class names and group them by grade/level
-      const uniqueClasses = [...new Set(
-        sclassesList
-          .map(sclass => sclass?.sclassName)
-          .filter(className => className && className.trim() !== "")
-      )];
-      
-      // Sort classes naturally (1A, 2B, 10C, etc.)
-      const sortedClasses = uniqueClasses.sort((a, b) => {
-        // Extract numbers and letters from class names
-        const numA = extractClassNumber(a);
-        const numB = extractClassNumber(b);
-        
-        if (numA !== numB) {
-          return numA - numB; // Sort by number first
-        }
-        
-        // If numbers are the same, sort by the letter part
-        const letterA = a.replace(/\d+/g, '') || '';
-        const letterB = b.replace(/\d+/g, '') || '';
-        return letterA.localeCompare(letterB);
-      });
-      
-      // For classes, we'll use the actual class names as "grades" in the filter
-      setGrades(["All Grades", ...sortedClasses]);
-    }
-  }, [sclassesList]);
 
   if (error) {
     console.log(error)
@@ -113,38 +68,28 @@ const ShowClasses = () => {
      }
  };
 
-  // Filter classes based on search term and selected grade
+  // Filter classes based on search term only
   const filteredClasses = Array.isArray(sclassesList)
     ? sclassesList.filter(sclass => {
         // Search filter
         const matchesSearch = 
           sclass.sclassName?.toLowerCase().includes(searchTerm.toLowerCase());
         
-        // Grade filter
-        const matchesGrade = 
-          selectedGrade === "All Grades" || 
-          sclass.sclassName === selectedGrade;
-        
-        return matchesSearch && matchesGrade;
+        return matchesSearch;
       })
     : [];
 
-  // Sort classes in ascending order
+  // Sort classes in chronological order (by creation date)
   const sortedClasses = [...filteredClasses].sort((a, b) => {
-    const classA = a?.sclassName || "zzzz";
-    const classB = b?.sclassName || "zzzz";
-    
-    const numA = extractClassNumber(classA);
-    const numB = extractClassNumber(classB);
-    
-    if (numA !== numB) {
-      return numA - numB;
+    // Sort by creation date (oldest first)
+    if (a.createdAt && b.createdAt) {
+        return new Date(a.createdAt) - new Date(b.createdAt);
     }
-    
-    // If same class number, sort by letter
-    const letterA = classA.replace(/\d+/g, '') || '';
-    const letterB = classB.replace(/\d+/g, '') || '';
-    return letterA.localeCompare(letterB);
+    // If classes have _id, they roughly indicate creation order in MongoDB
+    if (a._id && b._id) {
+        return a._id.localeCompare(b._id);
+    }
+    return 0;
   });
 
   const sclassColumns = [
@@ -214,6 +159,7 @@ const ShowClasses = () => {
   // Clear search filter
   const handleClearSearch = () => {
     setSearchTerm("");
+    setPage(1);
   };
 
   const actions = [
@@ -248,7 +194,10 @@ const ShowClasses = () => {
                   variant="outlined"
                   placeholder="Search by class name..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setPage(1); // Reset to first page when search changes
+                  }}
                   InputProps={{
                     startAdornment: <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />,
                     endAdornment: searchTerm && (
@@ -265,52 +214,17 @@ const ShowClasses = () => {
                   sx={{ mb: 2 }}
                 />
                 
-                {/* Grade/Class Filter Dropdown */}
-                <FormControl fullWidth sx={{ mb: 2 }}>
-                  <InputLabel id="grade-filter-label">Filter by Grade/Class</InputLabel>
-                  <Select
-                    labelId="grade-filter-label"
-                    value={selectedGrade}
-                    label="Filter by Grade/Class"
-                    onChange={(e) => {
-                      setSelectedGrade(e.target.value);
-                      setPage(1); // Reset to first page when filter changes
-                    }}
-                    startAdornment={
-                      <SortIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                    }
-                  >
-                    {grades.map((grade, index) => (
-                      <MenuItem 
-                        key={grade || index} 
-                        value={grade}
-                        sx={{
-                          fontWeight: grade === "All Grades" ? 'bold' : 'normal',
-                          backgroundColor: grade === "All Grades" ? 'action.selected' : 'inherit'
-                        }}
-                      >
-                        {grade}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                
                 {/* Summary */}
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="body2" color="text.secondary">
                     {sortedClasses.length} class(es) found
                     {searchTerm && ` for "${searchTerm}"`}
-                    {selectedGrade !== "All Grades" && ` in ${selectedGrade}`}
                   </Typography>
                   
-                  {(searchTerm || selectedGrade !== "All Grades") && (
+                  {searchTerm && (
                     <Chip
-                      label="Clear All Filters"
-                      onClick={() => {
-                        setSearchTerm("");
-                        setSelectedGrade("All Grades");
-                        setPage(1);
-                      }}
+                      label="Clear Search"
+                      onClick={handleClearSearch}
                       color="default"
                       variant="outlined"
                       size="small"
@@ -320,25 +234,13 @@ const ShowClasses = () => {
                 </Box>
                 
                 {/* Current Filters */}
-                {(searchTerm || selectedGrade !== "All Grades") && (
+                {searchTerm && (
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
-                    {searchTerm && (
-                      <Chip
-                        label={`Search: "${searchTerm}"`}
-                        onDelete={() => setSearchTerm("")}
-                        size="small"
-                      />
-                    )}
-                    {selectedGrade !== "All Grades" && (
-                      <Chip
-                        label={`Grade/Class: ${selectedGrade}`}
-                        onDelete={() => {
-                          setSelectedGrade("All Grades");
-                          setPage(1);
-                        }}
-                        size="small"
-                      />
-                    )}
+                    <Chip
+                      label={`Search: "${searchTerm}"`}
+                      onDelete={handleClearSearch}
+                      size="small"
+                    />
                   </Box>
                 )}
               </Box>
@@ -497,21 +399,17 @@ const ShowClasses = () => {
               ) : (
                 <Box sx={{ textAlign: 'center', py: 4 }}>
                   <Typography variant="h6" color="text.secondary">
-                    {searchTerm || selectedGrade !== "All Grades" 
-                      ? 'No classes found matching your filters.' 
+                    {searchTerm 
+                      ? 'No classes found matching your search.' 
                       : 'No classes found.'}
                   </Typography>
-                  {(searchTerm || selectedGrade !== "All Grades") && (
+                  {searchTerm && (
                     <GreenButton 
                       variant="contained" 
-                      onClick={() => {
-                        setSearchTerm("");
-                        setSelectedGrade("All Grades");
-                        setPage(1);
-                      }}
+                      onClick={handleClearSearch}
                       sx={{ mt: 2 }}
                     >
-                      Clear All Filters
+                      Clear Search
                     </GreenButton>
                   )}
                 </Box>

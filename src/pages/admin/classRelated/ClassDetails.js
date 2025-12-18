@@ -16,14 +16,14 @@ import {
   Box, Container, Typography, Tab, IconButton, Card,
   CardContent, Grid, Divider, Dialog, DialogTitle,
   DialogContent, DialogActions, Button,
-  TextField, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Paper, Checkbox
+  TextField, Table, TableBody, TableContainer,
+  TableHead, Paper, Checkbox
 } from '@mui/material';
 import TabContext from '@mui/lab/TabContext';
 import TabList from '@mui/lab/TabList';
 import TabPanel from '@mui/lab/TabPanel';
 import { BlueButton, GreenButton } from "../../../components/buttonStyles";
-import TableTemplate from "../../../components/TableTemplate";
+import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import SpeedDialTemplate from "../../../components/SpeedDialTemplate";
@@ -266,7 +266,66 @@ const ClassDetails = () => {
               Subjects List
             </Typography>
             <Divider sx={{ mb: 2 }} />
-            <TableTemplate buttonHaver={SubjectsButtonHaver} columns={subjectColumns} rows={subjectRows} />
+            <TableContainer>
+              <Table stickyHeader aria-label="sticky table">
+                <TableHead>
+                  <StyledTableRow>
+                    {subjectColumns.map((column) => (
+                      <StyledTableCell
+                        key={column.id}
+                        align={column.align}
+                        style={{ minWidth: column.minWidth }}
+                      >
+                        {column.label}
+                      </StyledTableCell>
+                    ))}
+                    <StyledTableCell 
+                      align="right"
+                      style={{ 
+                        minWidth: '300px',
+                        paddingRight: '60px',
+                        textAlign: 'right'
+                      }}
+                    >
+                      Actions
+                    </StyledTableCell>
+                  </StyledTableRow>
+                </TableHead>
+                <TableBody>
+                  {subjectRows.map((row) => (
+                    <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+                      {subjectColumns.map((column) => {
+                        const value = row[column.id];
+                        return (
+                          <StyledTableCell key={column.id} align={column.align}>
+                            {column.format && typeof value === 'number'
+                              ? column.format(value)
+                              : value}
+                          </StyledTableCell>
+                        );
+                      })}
+                      <StyledTableCell 
+                        align="right"
+                        style={{ 
+                          textAlign: 'right',
+                          paddingRight: '40px'
+                        }}
+                      >
+                        <div style={{ 
+                          display: 'flex', 
+                          justifyContent: 'flex-end',
+                          alignItems: 'center',
+                          width: '100%',
+                          gap: '1rem'
+                        }}>
+                          <SubjectsButtonHaver row={row} />
+                        </div>
+                      </StyledTableCell>
+                    </StyledTableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
             <SpeedDialTemplate actions={subjectActions} />
           </>
         )}
@@ -276,14 +335,13 @@ const ClassDetails = () => {
 
   // =============== Students Section ===============
   const studentColumns = [
-    { id: 'index', label: '#', minWidth: 50 }, // Added index column
+    { id: 'index', label: '#', minWidth: 50 },
     { id: 'name', label: 'Name', minWidth: 170 },
     { id: 'rollNum', label: 'Roll Number', minWidth: 100 },
   ];
 
-  // Add index number to student rows
   const studentRows = sclassStudents.map((student, index) => ({
-    index: index + 1, // Adding index starting from 1
+    index: index + 1,
     name: student.name,
     rollNum: student.rollNum,
     id: student._id,
@@ -362,7 +420,6 @@ const ClassDetails = () => {
           </Box>
         ) : (
           <>
-            {/* Added student count to the title */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography variant="h5" sx={{ fontWeight: 600 }}>
                 Students List
@@ -372,7 +429,66 @@ const ClassDetails = () => {
               </Typography>
             </Box>
             <Divider sx={{ mb: 2 }} />
-            <TableTemplate buttonHaver={StudentsButtonHaver} columns={studentColumns} rows={studentRows} />
+            <TableContainer>
+              <Table stickyHeader aria-label="sticky table">
+                <TableHead>
+                  <StyledTableRow>
+                    {studentColumns.map((column) => (
+                      <StyledTableCell
+                        key={column.id}
+                        align={column.align}
+                        style={{ minWidth: column.minWidth }}
+                      >
+                        {column.label}
+                      </StyledTableCell>
+                    ))}
+                    <StyledTableCell 
+                      align="right"
+                      style={{ 
+                        minWidth: '300px',
+                        paddingRight: '60px',
+                        textAlign: 'right'
+                      }}
+                    >
+                      Actions
+                    </StyledTableCell>
+                  </StyledTableRow>
+                </TableHead>
+                <TableBody>
+                  {studentRows.map((row) => (
+                    <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+                      {studentColumns.map((column) => {
+                        const value = row[column.id];
+                        return (
+                          <StyledTableCell key={column.id} align={column.align}>
+                            {column.format && typeof value === 'number'
+                              ? column.format(value)
+                              : value}
+                          </StyledTableCell>
+                        );
+                      })}
+                      <StyledTableCell 
+                        align="right"
+                        style={{ 
+                          textAlign: 'right',
+                          paddingRight: '40px'
+                        }}
+                      >
+                        <div style={{ 
+                          display: 'flex', 
+                          justifyContent: 'flex-end',
+                          alignItems: 'center',
+                          width: '100%',
+                          gap: '1rem'
+                        }}>
+                          <StudentsButtonHaver row={row} />
+                        </div>
+                      </StyledTableCell>
+                    </StyledTableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
             <SpeedDialTemplate actions={studentActions} />
           </>
         )}
@@ -410,7 +526,66 @@ const ClassDetails = () => {
             Teachers List
           </Typography>
           <Divider sx={{ mb: 2 }} />
-          <TableTemplate buttonHaver={TeachersButtonHaver} columns={teacherColumns} rows={teacherRows} />
+          <TableContainer>
+            <Table stickyHeader aria-label="sticky table">
+              <TableHead>
+                <StyledTableRow>
+                  {teacherColumns.map((column) => (
+                    <StyledTableCell
+                      key={column.id}
+                      align={column.align}
+                      style={{ minWidth: column.minWidth }}
+                    >
+                      {column.label}
+                    </StyledTableCell>
+                  ))}
+                  <StyledTableCell 
+                    align="right"
+                    style={{ 
+                      minWidth: '300px',
+                      paddingRight: '60px',
+                      textAlign: 'right'
+                    }}
+                  >
+                    Actions
+                  </StyledTableCell>
+                </StyledTableRow>
+              </TableHead>
+              <TableBody>
+                {teacherRows.map((row) => (
+                  <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+                    {teacherColumns.map((column) => {
+                      const value = row[column.id];
+                      return (
+                        <StyledTableCell key={column.id} align={column.align}>
+                          {column.format && typeof value === 'number'
+                            ? column.format(value)
+                            : value}
+                        </StyledTableCell>
+                      );
+                    })}
+                    <StyledTableCell 
+                      align="right"
+                      style={{ 
+                        textAlign: 'right',
+                        paddingRight: '40px'
+                      }}
+                    >
+                      <div style={{ 
+                        display: 'flex', 
+                        justifyContent: 'flex-end',
+                        alignItems: 'center',
+                        width: '100%',
+                        gap: '1rem'
+                      }}>
+                        <TeachersButtonHaver row={row} />
+                      </div>
+                    </StyledTableCell>
+                  </StyledTableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </CardContent>
       </Card>
     );
@@ -532,8 +707,8 @@ const ClassDetails = () => {
               <TableContainer component={Paper} variant="outlined">
                 <Table>
                   <TableHead>
-                    <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
-                      <TableCell padding="checkbox">
+                    <StyledTableRow sx={{ backgroundColor: '#f5f5f5' }}>
+                      <StyledTableCell padding="checkbox">
                         <Checkbox
                           indeterminate={
                             selectedStudents.length > 0 && 
@@ -551,16 +726,16 @@ const ClassDetails = () => {
                             }
                           }}
                         />
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>NAME</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>GUARDIAN'S NAME</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>ROLL NUMBER</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>STUDENT ID</TableCell>
-                    </TableRow>
+                      </StyledTableCell>
+                      <StyledTableCell sx={{ fontWeight: 600 }}>NAME</StyledTableCell>
+                      <StyledTableCell sx={{ fontWeight: 600 }}>GUARDIAN'S NAME</StyledTableCell>
+                      <StyledTableCell sx={{ fontWeight: 600 }}>ROLL NUMBER</StyledTableCell>
+                      <StyledTableCell sx={{ fontWeight: 600 }}>STUDENT ID</StyledTableCell>
+                    </StyledTableRow>
                   </TableHead>
                   <TableBody>
                     {filteredUnassignedStudents.map((student) => (
-                      <TableRow
+                      <StyledTableRow
                         key={student._id}
                         hover
                         onClick={() => handleStudentToggle(student._id)}
@@ -570,33 +745,33 @@ const ClassDetails = () => {
                           backgroundColor: selectedStudents.includes(student._id) ? '#e3f2fd' : 'inherit'
                         }}
                       >
-                        <TableCell padding="checkbox">
+                        <StyledTableCell padding="checkbox">
                           <Checkbox
                             checked={selectedStudents.includes(student._id)}
                             onChange={() => handleStudentToggle(student._id)}
                           />
-                        </TableCell>
-                        <TableCell>
+                        </StyledTableCell>
+                        <StyledTableCell>
                           <Typography variant="body1" sx={{ fontWeight: 500 }}>
                             {student.name || 'N/A'}
                           </Typography>
-                        </TableCell>
-                        <TableCell>
+                        </StyledTableCell>
+                        <StyledTableCell>
                           <Typography variant="body2">
                             {student.fatherName || 'N/A'}
                           </Typography>
-                        </TableCell>
-                        <TableCell>
+                        </StyledTableCell>
+                        <StyledTableCell>
                           <Typography variant="body2">
                             {student.rollNum || 'Not assigned'}
                           </Typography>
-                        </TableCell>
-                        <TableCell>
+                        </StyledTableCell>
+                        <StyledTableCell>
                           <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 500 }}>
                             {getDisplayStudentId(student)}
                           </Typography>
-                        </TableCell>
-                      </TableRow>
+                        </StyledTableCell>
+                      </StyledTableRow>
                     ))}
                   </TableBody>
                 </Table>

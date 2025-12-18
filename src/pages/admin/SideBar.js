@@ -8,7 +8,7 @@ import {
   List,
   useMediaQuery,
 } from "@mui/material";
-import { Link, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import HomeIcon from "@mui/icons-material/Home";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
@@ -22,14 +22,21 @@ import ScheduleIcon from "@mui/icons-material/Schedule";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import TrendingUp from "@mui/icons-material/TrendingUp";
 
+
 const SideBar = () => {
+  const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useMediaQuery("(max-width: 768px)");
+
+  const handleNavigation = (path) => (e) => {
+    e.preventDefault();
+    navigate(path);
+  };
 
   return (
     <Box sx={{ width: 250, backgroundColor: "#fff", height: "50%" }}>
       <List>
-        <ListItemButton component={Link} to="/">
+        <ListItemButton onClick={handleNavigation("/")}>
           <ListItemIcon>
             <HomeIcon
               color={
@@ -43,7 +50,7 @@ const SideBar = () => {
           <ListItemText primary="Home" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/classes">
+        <ListItemButton onClick={handleNavigation("/Admin/classes")}>
           <ListItemIcon>
             <ClassOutlinedIcon
               color={
@@ -56,7 +63,7 @@ const SideBar = () => {
           <ListItemText primary="Classes" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/subjects">
+        <ListItemButton onClick={handleNavigation("/Admin/subjects")}>
           <ListItemIcon>
             <AssignmentIcon
               color={
@@ -69,7 +76,7 @@ const SideBar = () => {
           <ListItemText primary="Subjects" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/teachers">
+        <ListItemButton onClick={handleNavigation("/Admin/teachers")}>
           <ListItemIcon>
             <SupervisorAccountOutlinedIcon
               color={
@@ -82,7 +89,7 @@ const SideBar = () => {
           <ListItemText primary="Teachers" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/students">
+        <ListItemButton onClick={handleNavigation("/Admin/students")}>
           <ListItemIcon>
             <PersonOutlineIcon
               color={
@@ -95,7 +102,7 @@ const SideBar = () => {
           <ListItemText primary="Students" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/timetable">
+        <ListItemButton onClick={handleNavigation("/Admin/timetable")}>
           <ListItemIcon>
             <ScheduleIcon
               color={
@@ -108,9 +115,7 @@ const SideBar = () => {
           <ListItemText primary="Timetable" />
         </ListItemButton>
 
- 
-
-          <ListItemButton component={Link} to="/Admin/addfinance">
+        <ListItemButton onClick={handleNavigation("/Admin/addfinance")}>
           <ListItemIcon>
             <AccountBalanceWalletIcon
               color={
@@ -122,7 +127,21 @@ const SideBar = () => {
           </ListItemIcon>
           <ListItemText primary="Finance" />
         </ListItemButton>
-        <ListItemButton component={Link} to="/Admin/attendance-tracker">
+
+        <ListItemButton onClick={handleNavigation("/Admin/notices")}>
+          <ListItemIcon>
+            <AnnouncementOutlinedIcon
+              color={
+                location.pathname.startsWith("/Admin/notices")
+                  ? "primary"
+                  : "inherit"
+              }
+            />
+          </ListItemIcon>
+          <ListItemText primary="Notices" />
+        </ListItemButton>
+
+        <ListItemButton onClick={handleNavigation("/Admin/attendance-tracker")}>
           <ListItemIcon>
             <TrendingUp
               color={
@@ -135,7 +154,7 @@ const SideBar = () => {
           <ListItemText primary="Attendance Tracker" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/fees">
+        <ListItemButton onClick={handleNavigation("/Admin/fees")}>
           <ListItemIcon>
             <AccountBalanceWalletIcon
               color={
@@ -148,7 +167,7 @@ const SideBar = () => {
           <ListItemText primary="Fees" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/Admin/complains">
+        <ListItemButton onClick={handleNavigation("/Admin/complains")}>
           <ListItemIcon>
             <ReportIcon
               color={
@@ -163,7 +182,7 @@ const SideBar = () => {
 
         <Divider sx={{ my: 1 }} />
 
-        <ListItemButton component={Link} to="/Admin/profile">
+        <ListItemButton onClick={handleNavigation("/Admin/profile")}>
           <ListItemIcon>
             <AccountCircleOutlinedIcon
               color={
@@ -176,7 +195,7 @@ const SideBar = () => {
           <ListItemText primary="Profile" />
         </ListItemButton>
 
-        <ListItemButton component={Link} to="/logout">
+        <ListItemButton onClick={handleNavigation("/logout")}>
           <ListItemIcon>
             <ExitToAppIcon
               color={
