@@ -141,23 +141,25 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                 mb: 2,
                 gap: 1
             }}>
-                {/* Previous Button - Enhanced with gray styling */}
+                {/* Previous Button - FIXED: Removed opacity and made disabled state darker */}
                 <IconButton
                     onClick={handlePrevious}
                     disabled={page === 1}
                     sx={{ 
-                        border: '1px solid #9e9e9e', // Gray border
+                        border: '1px solid #757575', // Gray border
                         borderRadius: 1,
-                        color: '#757575', // Gray arrow color
-                        backgroundColor: '#757575', // Light gray background
-                        '&:hover': {
-                            backgroundColor: '#757575', // Darker gray on hover
-                            borderColor: '#757575',
+                        color: '#ffffff', // White arrow color
+                        backgroundColor: '#757575', // Gray background
+                        '&:hover:not(:disabled)': {
+                            backgroundColor: '#616161', // Darker gray on hover
+                            borderColor: '#616161',
                         },
                         '&:disabled': {
-                            opacity: 0.5,
-                            color: '#757575', // Light gray when disabled
-                            backgroundColor: '#757575',
+                            color: '#ffffff', // White arrow when disabled
+                            backgroundColor: '#424242', // DARKER gray when disabled - NOT LIGHT
+                            borderColor: '#424242',
+                            opacity: 1, // Full opacity
+                            cursor: 'not-allowed'
                         }
                     }}
                 >
@@ -203,23 +205,25 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                     )
                 ))}
 
-                {/* Next Button - Enhanced with gray styling */}
+                {/* Next Button - FIXED: Removed opacity and made disabled state darker */}
                 <IconButton
                     onClick={handleNext}
                     disabled={page >= pageCount}
                     sx={{ 
-                        border: '1px solid #9e9e9e', // Gray border
+                        border: '1px solid #757575', // Gray border
                         borderRadius: 1,
-                        color: '#757575', // Gray arrow color
-                        backgroundColor: '#757575', // Light gray background
-                        '&:hover': {
-                            backgroundColor: '#e0e0e0', // Darker gray on hover
-                            borderColor: '#757575',
+                        color: '#ffffff', // White arrow color
+                        backgroundColor: '#757575', // Gray background
+                        '&:hover:not(:disabled)': {
+                            backgroundColor: '#616161', // Darker gray on hover
+                            borderColor: '#616161',
                         },
                         '&:disabled': {
-                            opacity: 0.5,
-                            color: '#757575', // Light gray when disabled
-                            backgroundColor: '#757575',
+                            color: '#ffffff', // White arrow when disabled
+                            backgroundColor: '#424242', // DARKER gray when disabled - NOT LIGHT
+                            borderColor: '#424242',
+                            opacity: 1, // Full opacity
+                            cursor: 'not-allowed'
                         }
                     }}
                 >

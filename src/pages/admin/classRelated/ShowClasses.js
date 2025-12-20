@@ -327,19 +327,29 @@ const ShowClasses = () => {
                     gap: 1
                   }}>
                     {/* Previous Button */}
-                    <IconButton
-                      onClick={handlePrevious}
-                      disabled={page === 1}
-                      sx={{ 
-                        border: '1px solid #ddd',
-                        borderRadius: 1,
-                        '&:disabled': {
-                          opacity: 0.3
-                        }
-                      }}
-                    >
-                      <NavigateBeforeIcon />
-                    </IconButton>
+                   <IconButton
+    onClick={handlePrevious}
+    disabled={page === 1}
+    sx={{ 
+      border: '1px solid #7575755e', // Dark gray border
+        borderRadius: 1,
+        color: '#777575ff', // White arrow
+        backgroundColor: '#ffffffff', // Dark gray background
+        '&:hover:not(:disabled)': {
+            backgroundColor: '#a09e9edcff', // Slightly darker gray on hover
+            borderColor: '#61616157',
+        },
+        '&:disabled': {
+            backgroundColor: '#ffffffff', // Even darker gray when disabled
+            borderColor: '#42424234',
+            color: '#606060ff', // White arrow when disabled
+            opacity: 0.7, // Full opacity - not light
+            cursor: 'not-allowed'
+        }
+    }}
+>
+    <NavigateBeforeIcon />
+</IconButton>
 
                     {/* Page Numbers */}
                     {getPageNumbers().map((pageNum, index) => (
@@ -381,19 +391,29 @@ const ShowClasses = () => {
                     ))}
 
                     {/* Next Button */}
-                    <IconButton
-                      onClick={handleNext}
-                      disabled={page >= pageCount}
-                      sx={{ 
-                        border: '1px solid #ddd',
-                        borderRadius: 1,
-                        '&:disabled': {
-                          opacity: 0.3
-                        }
-                      }}
-                    >
-                      <NavigateNextIcon />
-                    </IconButton>
+                   <IconButton
+    onClick={handleNext}
+    disabled={page >= pageCount}
+    sx={{ 
+        border: '1px solid #7575755e', // Dark gray border
+        borderRadius: 1,
+        color: '#777575ff', // White arrow
+        backgroundColor: '#ffffffff', // Dark gray background
+        '&:hover:not(:disabled)': {
+            backgroundColor: '#a09e9edcff', // Slightly darker gray on hover
+            borderColor: '#61616157',
+        },
+        '&:disabled': {
+           backgroundColor: '#ffffffff', // Even darker gray when disabled
+            borderColor: '#42424234',
+            color: '#606060ff', // White arrow when disabled
+            opacity: 0.7, // Full opacity - not light
+            cursor: 'not-allowed'
+        }
+    }}
+>
+    <NavigateNextIcon />
+</IconButton>
                   </Box>
                 </>
               ) : (

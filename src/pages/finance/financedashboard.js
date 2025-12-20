@@ -1,11 +1,15 @@
+// src/pages/finance/FinanceDashboard.js
 import { CssBaseline, Box, Toolbar, IconButton, useTheme, useMediaQuery } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Logout from '../Logout';
-import AccountMenu from '../../components/AccountMenu';
+import AccountMenu from '../../components/FinanceAccountMenu';
 import { AppBar } from '../../components/styles';
 import FinanceHome from './FinanceHome';
+import FinanceProfile from './FinanceProfile'; // Import the new component
 import ScrollWrapper from '../../components/ScrollWrapper';
+import FinanceAccountMenu from '../../components/FinanceAccountMenu';
+
 const FinanceDashboard = () => {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -38,7 +42,7 @@ const FinanceDashboard = () => {
                             </IconButton>
                         )}
                         <Box sx={{ flexGrow: 1 }} />
-                        <AccountMenu />
+                        <FinanceAccountMenu/>
                     </Toolbar>
                 </AppBar>
 
@@ -56,6 +60,7 @@ const FinanceDashboard = () => {
                     <Routes>
                         <Route path="/" element={<FinanceHome />} />
                         <Route path="/Finance/dashboard" element={<FinanceHome />} />
+                        <Route path="/Finance/profile" element={<FinanceProfile />} /> {/* Add profile route */}
                         <Route path="/logout" element={<Logout />} />
                         <Route path="*" element={<Navigate to="/Finance/dashboard" />} />
                     </Routes>

@@ -68,7 +68,7 @@ export const getFinanceByAdmin = (adminID) => async (dispatch) => {
 };
 
 /**
- * updateFinance - update an existing finance account
+ * updateFinance - update an existing finance account (admin action)
  * @param {String} financeID
  * @param {Object} updateData - { name, email, password (optional) }
  */
@@ -95,6 +95,58 @@ export const updateFinance = (financeID, updateData) => async (dispatch) => {
     console.error('❌ Update error:', err);
     const message = err.response?.data?.message || err.message || 'Failed to update finance account';
     dispatch(createError(message));
+  }
+};
+
+/**
+ * updateFinanceProfile - finance user updates their own profile
+ * @param {String} financeId
+ * @param {Object} updateData - { name, email, currentPassword, newPassword }
+ */
+export const updateFinanceProfile = (financeId, updateData) => async (dispatch) => {
+  dispatch(createRequest());
+
+  try {
+    const config = {
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    };
+
+    console.log('📤 Updating finance profile:', financeId, updateData);
+    const res = await axios.put(`${BASE}/FinanceProfileUpdate/${financeId}`, updateData, config);
+    console.log('✅ Profile update response:', res.data);
+
+    if (res.data && res.status === 200) {
+      // Dispatch success with the updated finance data
+      dispatch(updateSuccess(res.data));
+      
+      // Also update the current user in user state
+      // Assuming your user slice has an action to update current user
+      if (res.data.finance) {
+        dispatch({
+          type: 'user/updateCurrentUser',
+          payload: res.data.finance,
+        });
+        
+        // Update localStorage if needed
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+        if (userInfo && userInfo.user) {
+          userInfo.user = { ...userInfo.user, ...res.data.finance };
+          localStorage.setItem('userInfo', JSON.stringify(userInfo));
+        }
+      }
+      
+      return res.data;
+    } else {
+      dispatch(createFailed('Failed to update profile'));
+      throw new Error('Failed to update profile');
+    }
+  } catch (err) {
+    console.error('❌ Profile update error:', err);
+    const message = err.response?.data?.message || err.message || 'Failed to update profile';
+    dispatch(createError(message));
+    throw new Error(message);
   }
 };
 

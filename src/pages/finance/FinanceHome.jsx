@@ -87,13 +87,32 @@ const exportToCsv = (filename, rows) => {
   document.body.removeChild(link);
 };
 
-const STATUS_OPTIONS = ["Paid", "Unpaid", "Overdue"];
+const STATUS_OPTIONS = ["Paid", "Unpaid", "Discounted"];
+
+// Helper to check if a fee is overdue
+const isOverdueStatus = (fee) => {
+  if (fee.status === "Paid" || fee.status === "Discounted") return false;
+  if (!fee.dueDate) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dueDate = new Date(fee.dueDate);
+  dueDate.setHours(0, 0, 0, 0);
+  return today > dueDate;
+};
+
+// Get computed status (automatic overdue detection)
+const getComputedStatus = (fee) => {
+  if (fee.status === "Paid" || fee.status === "Discounted") return fee.status;
+  if (isOverdueStatus(fee)) return "Overdue";
+  return "Unpaid";
+};
 
 const getStatusColor = (status, theme) => {
   switch (status) {
     case "Paid": return theme.palette.success.main;
-    case "Unpaid": return theme.palette.warning.main;
+    case "Unpaid": return theme.palette.grey[600];
     case "Overdue": return theme.palette.error.main;
+    case "Discounted": return "#1976d2"; // Blue for discounted
     default: return theme.palette.grey[500];
   }
 };
@@ -103,6 +122,7 @@ const getStatusIcon = (status) => {
     case "Paid": return <PaidIcon />;
     case "Unpaid": return <PendingIcon />;
     case "Overdue": return <WarningIcon />;
+    case "Discounted": return <PaidIcon />;
     default: return <PendingIcon />;
   }
 };
@@ -135,6 +155,13 @@ const getReadableClassName = (sclassName, allClasses = []) => {
   return "—";
 };
 
+// Helper function to get display amount (shows discounted amount if available)
+const getDisplayAmount = (fee) => {
+  if (fee.status === "Discounted" && fee.discountedAmount) {
+    return fee.discountedAmount; // Return the discounted amount
+  }
+  return fee.amount || "—";
+};
 
 const FinanceHome = () => {
   const dispatch = useDispatch();
@@ -147,45 +174,45 @@ const FinanceHome = () => {
   const { currentUser } = useSelector((state) => state.user);
   const { sclassesList = [] } = useSelector((state) => state.sclass) || {};
 
-  // resolve adminID robustly
-// At the top of FinanceHome.jsx, replace the adminID resolution section with this:
+  // resolve adminID - works for both Admin and Finance users
+  const getAdminID = () => {
+    // For Finance users: they have adminID field pointing to their school
+    if (currentUser?.adminID) {
+      return currentUser.adminID;
+    }
+    
+    // For Admin users: their own _id is the adminID
+    if (currentUser?._id) {
+      return currentUser._id;
+    }
+    
+    // Fallback to localStorage
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    if (userInfo?.adminID) {
+      return userInfo.adminID;
+    }
+    if (userInfo?._id) {
+      return userInfo._id;
+    }
+    if (userInfo?.user?.adminID) {
+      return userInfo.user.adminID;
+    }
+    if (userInfo?.user?._id) {
+      return userInfo.user._id;
+    }
+    
+    return null;
+  };
 
-// resolve adminID - works for both Admin and Finance users
-const getAdminID = () => {
-  // For Finance users: they have adminID field pointing to their school
-  if (currentUser?.adminID) {
-    return currentUser.adminID;
-  }
-  
-  // For Admin users: their own _id is the adminID
-  if (currentUser?._id) {
-    return currentUser._id;
-  }
-  
-  // Fallback to localStorage
-  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-  if (userInfo?.adminID) {
-    return userInfo.adminID;
-  }
-  if (userInfo?._id) {
-    return userInfo._id;
-  }
-  if (userInfo?.user?.adminID) {
-    return userInfo.user.adminID;
-  }
-  if (userInfo?.user?._id) {
-    return userInfo.user._id;
-  }
-  
-  return null;
-};
-
-const adminID = getAdminID();
+  const adminID = getAdminID();
 
   // UI state
   const [snack, setSnack] = useState({ open: false, message: "" });
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [discountDialogOpen, setDiscountDialogOpen] = useState(false);
+  const [selectedFeeForDiscount, setSelectedFeeForDiscount] = useState(null);
+  const [discountedAmount, setDiscountedAmount] = useState("");
   const [newFee, setNewFee] = useState({ student: "", amount: "", dueDate: "", remarks: "" });
   const [bulkParams, setBulkParams] = useState({ classId: "", amount: "", dueDate: "", month: "", remarks: "" });
   const [selected, setSelected] = useState(new Set());
@@ -208,7 +235,7 @@ const adminID = getAdminID();
     if (error) setSnack({ open: true, message: error });
   }, [error]);
 
-  // Improved search filter with client-side filtering
+  // Improved search filter with client-side filtering and automatic overdue detection
   const filteredFees = useMemo(() => {
     if (!search && !filterStatus) return fees;
     
@@ -219,12 +246,32 @@ const adminID = getAdminID();
          fee.student?.rollNum?.toString().includes(search)) : 
         true;
       
-      // Status filter
-      const statusMatch = filterStatus ? fee.status === filterStatus : true;
+      // Status filter with computed status
+      const computedStatus = getComputedStatus(fee);
+      const statusMatch = filterStatus ? computedStatus === filterStatus : true;
       
       return searchMatch && statusMatch;
     });
   }, [fees, search, filterStatus]);
+
+  // Calculate summary with automatic overdue detection
+  const computedSummary = useMemo(() => {
+    const totalFees = fees.length;
+    let paidCount = 0;
+    let unpaidCount = 0;
+    let overdueCount = 0;
+    let discountedCount = 0;
+
+    fees.forEach((fee) => {
+      const status = getComputedStatus(fee);
+      if (status === "Paid") paidCount++;
+      else if (status === "Overdue") overdueCount++;
+      else if (status === "Discounted") discountedCount++;
+      else unpaidCount++;
+    });
+
+    return { totalFees, paidCount, unpaidCount, overdueCount, discountedCount };
+  }, [fees]);
 
   const applyFilters = () => {
     // Client-side filtering is automatic
@@ -235,12 +282,66 @@ const adminID = getAdminID();
     setSearch("");
   };
 
-  const handleStatusChange = async (feeId, newStatus) => {
+  const handleStatusChange = async (feeId, newStatus, fee) => {
+    // If Discounted is selected, open dialog to enter discounted amount
+    if (newStatus === "Discounted") {
+      setSelectedFeeForDiscount(fee);
+      setDiscountedAmount("");
+      setDiscountDialogOpen(true);
+      return;
+    }
+
     try {
       setLoadingAction(true);
       const paymentDate = newStatus === "Paid" ? new Date().toISOString() : null;
-      await dispatch(updateFee(feeId, { status: newStatus, paymentDate }));
+      const updateData = { 
+        status: newStatus, 
+        paymentDate 
+      };
+      
+      // If changing from Discounted to another status, clear discounted amount
+      if (fee.status === "Discounted" && newStatus !== "Discounted") {
+        updateData.discountedAmount = null;
+        updateData.originalAmount = null;
+      }
+      
+      await dispatch(updateFee(feeId, updateData));
       setSnack({ open: true, message: "Status updated" });
+      await dispatch(fetchFeeSummary(adminID));
+      await dispatch(fetchFees(adminID));
+    } catch (err) {
+      setSnack({ open: true, message: err.message || "Failed to update" });
+    } finally {
+      setLoadingAction(false);
+    }
+  };
+
+  const handleDiscountSubmit = async () => {
+    if (!discountedAmount || discountedAmount <= 0) {
+      setSnack({ open: true, message: "Please enter a valid amount" });
+      return;
+    }
+
+    if (parseFloat(discountedAmount) > parseFloat(selectedFeeForDiscount.amount)) {
+      setSnack({ open: true, message: "Discounted amount cannot exceed original amount" });
+      return;
+    }
+
+    try {
+      setLoadingAction(true);
+      const paymentDate = new Date().toISOString();
+      // Update the fee with discounted amount and change the actual amount field
+      await dispatch(updateFee(selectedFeeForDiscount._id, { 
+        status: "Discounted", 
+        paymentDate,
+        discountedAmount: parseFloat(discountedAmount),
+        originalAmount: selectedFeeForDiscount.amount,
+        amount: parseFloat(discountedAmount) // This is the key fix - update the actual amount field
+      }));
+      setSnack({ open: true, message: "Discounted fee recorded successfully" });
+      setDiscountDialogOpen(false);
+      setSelectedFeeForDiscount(null);
+      setDiscountedAmount("");
       await dispatch(fetchFeeSummary(adminID));
       await dispatch(fetchFees(adminID));
     } catch (err) {
@@ -374,9 +475,11 @@ const adminID = getAdminID();
         student: f.student?.name || "",
         class: getReadableClassName(f.student?.sclassName),
         roll: f.student?.rollNum || "",
-        amount: f.amount || "",
+        amount: getDisplayAmount(f), // Use the helper function
+        originalAmount: f.originalAmount || f.amount || "",
+        discountedAmount: f.discountedAmount || "",
         dueDate: f.dueDate ? new Date(f.dueDate).toLocaleDateString() : "",
-        status: f.status || "",
+        status: getComputedStatus(f) || "",
         paymentDate: f.paymentDate ? new Date(f.paymentDate).toLocaleDateString() : "",
         remarks: f.remarks || "",
       }));
@@ -388,61 +491,36 @@ const adminID = getAdminID();
       student: f.student?.name || "",
       class: getReadableClassName(f.student?.sclassName),
       roll: f.student?.rollNum || "",
-      amount: f.amount || "",
+      amount: getDisplayAmount(f), // Use the helper function
+      originalAmount: f.originalAmount || f.amount || "",
+      discountedAmount: f.discountedAmount || "",
       dueDate: f.dueDate ? new Date(f.dueDate).toLocaleDateString() : "",
-      status: f.status || "",
+      status: getComputedStatus(f) || "",
       paymentDate: f.paymentDate ? new Date(f.paymentDate).toLocaleDateString() : "",
       remarks: f.remarks || "",
     }));
     exportToCsv(`fees_all_${Date.now()}.csv`, rows);
   };
 
-  const handleMarkOverdueNow = async () => {
-    if (selected.size === 0) {
-      setSnack({ open: true, message: "No rows selected" });
-      return;
-    }
-    try {
-      setLoadingAction(true);
-      
-      // Mark only selected fees as overdue
-      await Promise.all(
-        Array.from(selected).map((id) =>
-          dispatch(updateFee(id, { status: "Overdue" }))
-        )
-      );
-      
-      setSnack({ open: true, message: "Selected fees marked as Overdue" });
-      clearSelection();
-      
-      // Refresh data immediately
-      await dispatch(fetchFees(adminID));
-      await dispatch(fetchFeeSummary(adminID));
-    } catch (err) {
-      setSnack({ open: true, message: err.message || "Failed to mark overdue" });
-    } finally {
-      setLoadingAction(false);
-    }
-  };
-
   const studentCount = filteredFees.length;
-  const totalFees = summary?.totalFees ?? 0;
-  const paidCount = summary?.paidCount ?? 0;
-  const unpaidCount = summary?.unpaidCount ?? 0;
-  const overdueCount = summary?.overdueCount ?? 0;
+  const totalFees = computedSummary.totalFees;
+  const paidCount = computedSummary.paidCount;
+  const unpaidCount = computedSummary.unpaidCount;
+  const overdueCount = computedSummary.overdueCount;
+  const discountedCount = computedSummary.discountedCount;
 
-  const paymentRate = totalFees > 0 ? (paidCount / totalFees) * 100 : 0;
+  const paymentRate = totalFees > 0 ? ((paidCount + discountedCount) / totalFees) * 100 : 0;
 
   return (
-    <Box sx={{ p: 3, backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+    <Box sx={{ p: 3, backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
       {/* Header Section */}
       <Box sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-          <Avatar sx={{ bgcolor: 'primary.main', mr: 2, width: 56, height: 56 }}>
+          <Avatar sx={{ bgcolor: '#1976d2', mr: 2, width: 56, height: 56 }}>
             <AccountBalanceWalletIcon />
           </Avatar>
           <Box>
-            <Typography variant="h4" fontWeight="bold" color="primary">
+            <Typography variant="h4" fontWeight="bold" color="#1976d2">
               Fee Management
             </Typography>
             <Typography variant="subtitle1" color="text.secondary">
@@ -454,7 +532,7 @@ const adminID = getAdminID();
       </Box>
 
       {/* Quick Actions Bar */}
-      <Card sx={{ mb: 3, backgroundColor: 'white', boxShadow: 2 }}>
+      <Card sx={{ mb: 3, backgroundColor: 'white', boxShadow: 1 }}>
         <CardContent>
           <Grid container spacing={2} alignItems="center">
             <Grid item xs={12} md={6}>
@@ -472,7 +550,6 @@ const adminID = getAdminID();
                 </Button>
                 <Button 
                   variant="outlined" 
-                  color="success" 
                   startIcon={<DoneAllIcon />} 
                   onClick={handleBulkMarkPaid}
                   disabled={selected.size === 0}
@@ -487,14 +564,6 @@ const adminID = getAdminID();
                   size="small"
                 >
                   Export All
-                </Button>
-                <Button 
-                  variant="outlined" 
-                  color="warning"
-                  onClick={handleMarkOverdueNow}
-                  size="small"
-                >
-                  Mark Overdue
                 </Button>
               </Stack>
             </Grid>
@@ -545,89 +614,111 @@ const adminID = getAdminID();
 
       {/* Summary Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={2.4}>
           <Card sx={{ 
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            color: 'white',
-            boxShadow: 3
+            backgroundColor: 'white',
+            borderLeft: '4px solid #1976d2',
+            boxShadow: 1
           }}>
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <GroupsIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
-                  <Typography variant="h3" fontWeight="bold">
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    Total Students
+                  </Typography>
+                  <Typography variant="h4" fontWeight="bold" color="#1976d2">
                     {totalFees}
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
-                    Total Fees
-                  </Typography>
                 </Box>
+                <GroupsIcon sx={{ fontSize: 48, color: '#1976d2', opacity: 0.3 }} />
               </Box>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={2.4}>
           <Card sx={{ 
-            background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-            color: 'white',
-            boxShadow: 3
+            backgroundColor: 'white',
+            borderLeft: '4px solid #2e7d32',
+            boxShadow: 1
           }}>
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <PaidIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
-                  <Typography variant="h3" fontWeight="bold">
-                    {paidCount}
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
                     Paid Fees
                   </Typography>
+                  <Typography variant="h4" fontWeight="bold" color="#2e7d32">
+                    {paidCount}
+                  </Typography>
                 </Box>
+                <PaidIcon sx={{ fontSize: 48, color: '#2e7d32', opacity: 0.3 }} />
               </Box>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={2.4}>
           <Card sx={{ 
-            background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-            color: 'white',
-            boxShadow: 3
+            backgroundColor: 'white',
+            borderLeft: '4px solid #1976d2',
+            boxShadow: 1
           }}>
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <PendingIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
-                  <Typography variant="h3" fontWeight="bold">
-                    {unpaidCount}
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    Discounted
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
+                  <Typography variant="h4" fontWeight="bold" color="#1976d2">
+                    {discountedCount}
+                  </Typography>
+                </Box>
+                <PaidIcon sx={{ fontSize: 48, color: '#1976d2', opacity: 0.3 }} />
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={2.4}>
+          <Card sx={{ 
+            backgroundColor: 'white',
+            borderLeft: '4px solid #616161',
+            boxShadow: 1
+          }}>
+            <CardContent>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
                     Unpaid Fees
                   </Typography>
+                  <Typography variant="h4" fontWeight="bold" color="#616161">
+                    {unpaidCount}
+                  </Typography>
                 </Box>
+                <PendingIcon sx={{ fontSize: 48, color: '#616161', opacity: 0.3 }} />
               </Box>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={2.4}>
           <Card sx={{ 
-            background: 'linear-gradient(135deg, #fd746c 0%, #ff9068 100%)',
-            color: 'white',
-            boxShadow: 3
+            backgroundColor: 'white',
+            borderLeft: '4px solid #d32f2f',
+            boxShadow: 1
           }}>
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <WarningIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
-                  <Typography variant="h3" fontWeight="bold">
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    Overdue Students
+                  </Typography>
+                  <Typography variant="h4" fontWeight="bold" color="#d32f2f">
                     {overdueCount}
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
-                    Overdue Fees
-                  </Typography>
                 </Box>
+                <WarningIcon sx={{ fontSize: 48, color: '#d32f2f', opacity: 0.3 }} />
               </Box>
             </CardContent>
           </Card>
@@ -635,13 +726,13 @@ const adminID = getAdminID();
       </Grid>
 
       {/* Payment Progress */}
-      <Card sx={{ mb: 3, boxShadow: 2 }}>
+      <Card sx={{ mb: 3, boxShadow: 1 }}>
         <CardContent>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
             <Typography variant="h6" fontWeight="600">
               Payment Collection Rate
             </Typography>
-            <Typography variant="h6" color="primary" fontWeight="600">
+            <Typography variant="h6" color="#1976d2" fontWeight="600">
               {paymentRate.toFixed(1)}%
             </Typography>
           </Box>
@@ -651,18 +742,16 @@ const adminID = getAdminID();
             sx={{ 
               height: 8, 
               borderRadius: 4,
-              backgroundColor: theme.palette.grey[200],
+              backgroundColor: '#e0e0e0',
               '& .MuiLinearProgress-bar': {
-                backgroundColor: paymentRate > 70 ? theme.palette.success.main : 
-                                paymentRate > 40 ? theme.palette.warning.main : 
-                                theme.palette.error.main,
+                backgroundColor: '#1976d2',
                 borderRadius: 4
               }
             }}
           />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
             <Typography variant="caption" color="text.secondary">
-              Collected: {paidCount} / {totalFees}
+              Collected: {paidCount + discountedCount} / {totalFees}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               Pending: {unpaidCount + overdueCount}
@@ -672,11 +761,11 @@ const adminID = getAdminID();
       </Card>
 
       {/* Fees Table */}
-      <Card sx={{ boxShadow: 3 }}>
+      <Card sx={{ boxShadow: 2 }}>
         <CardContent sx={{ p: 0 }}>
           <Box sx={{ 
             p: 2, 
-            backgroundColor: 'primary.main', 
+            backgroundColor: '#1976d2', 
             color: 'white',
             borderTopLeftRadius: 8,
             borderTopRightRadius: 8
@@ -712,7 +801,7 @@ const adminID = getAdminID();
 
           <TableContainer>
             <Table>
-              <TableHead sx={{ backgroundColor: 'grey.50' }}>
+              <TableHead sx={{ backgroundColor: '#fafafa' }}>
                 <TableRow>
                   <TableCell padding="checkbox">
                     <Checkbox
@@ -737,7 +826,7 @@ const adminID = getAdminID();
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={10} align="center" sx={{ py: 8 }}>
+                    <TableCell colSpan={11} align="center" sx={{ py: 8 }}>
                       <CircularProgress />
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
                         Loading fee records...
@@ -746,8 +835,8 @@ const adminID = getAdminID();
                   </TableRow>
                 ) : filteredFees.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} align="center" sx={{ py: 8 }}>
-                      <ReceiptLongIcon sx={{ fontSize: 64, color: 'grey.300', mb: 2 }} />
+                    <TableCell colSpan={11} align="center" sx={{ py: 8 }}>
+                      <ReceiptLongIcon sx={{ fontSize: 64, color: '#bdbdbd', mb: 2 }} />
                       <Typography variant="h6" color="text.secondary">
                         No fee records found
                       </Typography>
@@ -759,7 +848,9 @@ const adminID = getAdminID();
                 ) : (
                   filteredFees.map((fee) => {
                     const isSelected = selected.has(fee._id);
-                    const isOverdue = fee.status === "Overdue";
+                    const computedStatus = getComputedStatus(fee);
+                    const displayAmount = getDisplayAmount(fee);
+                    const isOverdue = computedStatus === "Overdue";
                     
                     return (
                       <TableRow 
@@ -767,7 +858,7 @@ const adminID = getAdminID();
                         hover 
                         selected={isSelected}
                         sx={{ 
-                          backgroundColor: isSelected ? 'action.selected' : 'inherit',
+                          backgroundColor: isSelected ? '#e3f2fd' : 'inherit',
                           '&:last-child td': { borderBottom: 0 }
                         }}
                       >
@@ -783,15 +874,44 @@ const adminID = getAdminID();
                           </Typography>
                         </TableCell>
                         <TableCell>
-                        <Typography variant="body2" fontWeight="500">
-    {getReadableClassName(fee.student?.sclassName, sclassesList)}
-  </Typography>
+                          <Typography variant="body2" fontWeight="500">
+                            {getReadableClassName(fee.student?.sclassName, sclassesList)}
+                          </Typography>
                         </TableCell>
                         <TableCell>{fee.student?.rollNum ?? "—"}</TableCell>
                         <TableCell align="right">
-                          <Typography variant="body2" fontWeight="500">
-                            {fee.amount ? `${fee.amount}` : "—"}
-                          </Typography>
+                          <Box>
+                            {fee.status === "Discounted" && fee.originalAmount && (
+                              <Typography 
+                                variant="caption" 
+                                sx={{ 
+                                  textDecoration: 'line-through', 
+                                  color: 'text.secondary',
+                                  display: 'block',
+                                  lineHeight: 1
+                                }}
+                              >
+                                {fee.originalAmount}
+                              </Typography>
+                            )}
+                            <Typography 
+                              variant="body2" 
+                              fontWeight="600" 
+                              color={fee.status === "Discounted" ? "#1976d2" : "inherit"}
+                              sx={{ lineHeight: 1.2 }}
+                            >
+                              {displayAmount}
+                            </Typography>
+                            {fee.status === "Discounted" && fee.discountedAmount && (
+                              <Typography 
+                                variant="caption" 
+                                color="success.main"
+                                sx={{ display: 'block', lineHeight: 1 }}
+                              >
+                                (Discounted)
+                              </Typography>
+                            )}
+                          </Box>
                         </TableCell>
                         <TableCell>
                           <Typography variant="body2">
@@ -808,9 +928,10 @@ const adminID = getAdminID();
                         </TableCell>
                         <TableCell>
                           <Select
-                            value={fee.status}
-                            onChange={(e) => handleStatusChange(fee._id, e.target.value)}
+                            value={fee.status} // Use fee.status directly instead of computedStatus
+                            onChange={(e) => handleStatusChange(fee._id, e.target.value, fee)}
                             size="small"
+                            disabled={computedStatus === "Overdue"}
                             sx={{ 
                               minWidth: 120,
                               backgroundColor: getStatusColor(fee.status, theme) + '15',
@@ -822,7 +943,12 @@ const adminID = getAdminID();
                             }}
                           >
                             {STATUS_OPTIONS.map((s) => (
-                              <MenuItem key={s} value={s} sx={{ color: getStatusColor(s, theme) }}>
+                              <MenuItem 
+                                key={s} 
+                                value={s} 
+                                disabled={s === "Overdue"}
+                                sx={{ color: getStatusColor(s, theme) }}
+                              >
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                   {getStatusIcon(s)}
                                   {s}
@@ -880,7 +1006,7 @@ const adminID = getAdminID();
       {/* Create single fee dialog */}
       <Dialog open={createOpen} onClose={closeCreateDialog} fullWidth maxWidth="sm">
         <DialogTitle sx={{ 
-          backgroundColor: 'primary.main', 
+          backgroundColor: '#1976d2', 
           color: 'white',
           borderBottom: 1,
           borderColor: 'divider'
@@ -934,10 +1060,10 @@ const adminID = getAdminID();
         </DialogActions>
       </Dialog>
 
-      {/* Bulk create dialog - UPDATED WITH CLASS SELECTOR */}
+      {/* Bulk create dialog */}
       <Dialog open={bulkOpen} onClose={closeBulkDialog} fullWidth maxWidth="sm">
         <DialogTitle sx={{ 
-          backgroundColor: 'secondary.main', 
+          backgroundColor: '#1976d2', 
           color: 'white',
           borderBottom: 1,
           borderColor: 'divider'
@@ -1012,8 +1138,61 @@ const adminID = getAdminID();
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
           <Button onClick={closeBulkDialog}>Cancel</Button>
-          <Button onClick={handleBulkCreate} variant="contained" color="secondary">
+          <Button onClick={handleBulkCreate} variant="contained">
             Generate Challans
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Discount Amount Dialog */}
+      <Dialog open={discountDialogOpen} onClose={() => setDiscountDialogOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle sx={{ 
+          backgroundColor: '#1976d2', 
+          color: 'white',
+          borderBottom: 1,
+          borderColor: 'divider'
+        }}>
+          Apply Discounted Fee
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 3 }}>
+          {selectedFeeForDiscount && (
+            <>
+              <Typography variant="body1" gutterBottom>
+                <strong>Student:</strong> {selectedFeeForDiscount.student?.name || "—"}
+              </Typography>
+              <Typography variant="body1" gutterBottom>
+                <strong>Original Amount:</strong> {selectedFeeForDiscount.amount}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Enter the discounted amount that the student will pay for this fee.
+              </Typography>
+              
+              <TextField 
+                label="Discounted Amount *" 
+                value={discountedAmount} 
+                onChange={(e) => setDiscountedAmount(e.target.value)} 
+                type="number" 
+                fullWidth 
+                margin="normal" 
+                variant="outlined"
+                placeholder="Enter amount paid"
+                autoFocus
+                inputProps={{ 
+                  min: 0, 
+                  max: selectedFeeForDiscount.amount,
+                  step: "0.01"
+                }}
+              />
+              <Typography variant="caption" color="text.secondary">
+                Note: This amount should be less than or equal to the original amount.
+              </Typography>
+            </>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setDiscountDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleDiscountSubmit} variant="contained" disabled={loadingAction}>
+            {loadingAction ? <CircularProgress size={24} /> : "Apply Discount"}
           </Button>
         </DialogActions>
       </Dialog>
