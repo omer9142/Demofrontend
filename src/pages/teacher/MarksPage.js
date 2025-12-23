@@ -41,6 +41,7 @@ import {
   Paper,
 } from "@mui/material";
 import { Edit, Delete, Class as ClassIcon } from "@mui/icons-material";
+import ScrollToTop from '../../components/ScrollToTop'; // Import ScrollToTop
 
 const MarksPage = () => {
   const dispatch = useDispatch();
@@ -476,415 +477,418 @@ const MarksPage = () => {
   }
 
   return (
-    <Box sx={{ backgroundColor: customTheme.background, minHeight: '100vh', py: 4 }}>
-      <Container maxWidth="lg" sx={{ width: '90%' }}>
-        {/* Header */}
-        <Typography 
-          variant="h4" 
-          mb={4} 
-          sx={{ 
-            color: customTheme.accent,
-            fontWeight: 'bold',
-            textAlign: 'center',
-            borderBottom: `2px solid ${customTheme.accent}`,
-            pb: 1,
-            fontSize: { xs: '1.75rem', md: '2.125rem' }
-          }}
-        >
-          Marks Management
-        </Typography>
+    <>
+      <ScrollToTop /> {/* Add ScrollToTop here */}
+      <Box sx={{ backgroundColor: customTheme.background, minHeight: '100vh', py: 4 }}>
+        <Container maxWidth="lg" sx={{ width: '90%' }}>
+          {/* Header */}
+          <Typography 
+            variant="h4" 
+            mb={4} 
+            sx={{ 
+              color: customTheme.accent,
+              fontWeight: 'bold',
+              textAlign: 'center',
+              borderBottom: `2px solid ${customTheme.accent}`,
+              pb: 1,
+              fontSize: { xs: '1.75rem', md: '2.125rem' }
+            }}
+          >
+            Marks Management
+          </Typography>
 
-        {/* Add/Edit Marks Form */}
-        <Card 
-          sx={{ 
-            backgroundColor: customTheme.surface,
-            mb: 4,
-            borderRadius: 2,
-            boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
-            border: `1px solid ${customTheme.border}`
-          }}
-        >
-          <CardContent>
-            <Box sx={{ textAlign: 'center', mb: 3 }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  color: customTheme.accent,
-                  fontWeight: '600',
-                  mb: 1,
-                  fontSize: { xs: '1.1rem', md: '1.25rem' }
-                }}
-              >
-                {editingMark ? 'Edit Marks' : 'Add New Marks'}
-              </Typography>
-              
-              {/* Selected Class Display - Centered */}
-              {selectedClassName && (
-                <Chip
-                  icon={<ClassIcon />}
-                  label={`Selected Class: ${selectedClassName}`}
-                  variant="outlined"
-                  sx={{
-                    backgroundColor: '#e3f2fd',
-                    color: customTheme.primary,
-                    borderColor: customTheme.primary,
-                    fontWeight: 'bold',
-                    fontSize: { xs: '0.8rem', md: '0.9rem' },
-                    px: 2,
-                    py: 1
+          {/* Add/Edit Marks Form */}
+          <Card 
+            sx={{ 
+              backgroundColor: customTheme.surface,
+              mb: 4,
+              borderRadius: 2,
+              boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
+              border: `1px solid ${customTheme.border}`
+            }}
+          >
+            <CardContent>
+              <Box sx={{ textAlign: 'center', mb: 3 }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    color: customTheme.accent,
+                    fontWeight: '600',
+                    mb: 1,
+                    fontSize: { xs: '1.1rem', md: '1.25rem' }
                   }}
-                />
-              )}
-            </Box>
-            
-            <Grid container spacing={2}>
-              {/* Class Selection */}
-              <Grid item xs={12} md={6}>
-                <FormControl fullWidth>
-                  <InputLabel sx={{ color: customTheme.textSecondary }}>Class</InputLabel>
-                  <Select
-                    value={selectedClassId}
-                    onChange={handleClassChange}
-                    label="Class"
+                >
+                  {editingMark ? 'Edit Marks' : 'Add New Marks'}
+                </Typography>
+                
+                {/* Selected Class Display - Centered */}
+                {selectedClassName && (
+                  <Chip
+                    icon={<ClassIcon />}
+                    label={`Selected Class: ${selectedClassName}`}
+                    variant="outlined"
                     sx={{
-                      color: customTheme.text,
+                      backgroundColor: '#e3f2fd',
+                      color: customTheme.primary,
+                      borderColor: customTheme.primary,
+                      fontWeight: 'bold',
+                      fontSize: { xs: '0.8rem', md: '0.9rem' },
+                      px: 2,
+                      py: 1
+                    }}
+                  />
+                )}
+              </Box>
+              
+              <Grid container spacing={2}>
+                {/* Class Selection */}
+                <Grid item xs={12} md={6}>
+                  <FormControl fullWidth>
+                    <InputLabel sx={{ color: customTheme.textSecondary }}>Class</InputLabel>
+                    <Select
+                      value={selectedClassId}
+                      onChange={handleClassChange}
+                      label="Class"
+                      sx={{
+                        color: customTheme.text,
+                        '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                        '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                      }}
+                    >
+                      <MenuItem value="">Select Class</MenuItem>
+                      {teacherClasses.map((classItem) => {
+                        const classId = typeof classItem === 'string' ? classItem : classItem._id;
+                        const className = typeof classItem === 'string' ? classItem : classItem.sclassName;
+                        return (
+                          <MenuItem key={classId} value={classId}>
+                            {className || classId}
+                          </MenuItem>
+                        );
+                      })}
+                    </Select>
+                  </FormControl>
+                </Grid>
+
+                {/* Student Dropdown */}
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    select
+                    fullWidth
+                    label="Student"
+                    name="studentId"
+                    value={formData.studentId}
+                    onChange={handleChange}
+                    disabled={!selectedClassId && !editingMark}
+                    sx={{
+                      '& .MuiInputBase-root': { color: customTheme.text },
+                      '& .MuiInputLabel-root': { color: customTheme.textSecondary },
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent },
+                      '&.Mui-disabled': { backgroundColor: '#f5f5f5' }
+                    }}
+                  >
+                    <MenuItem value="">Select Student</MenuItem>
+                    {students.length > 0 ? (
+                      students.map((student) => (
+                        <MenuItem key={student._id} value={student._id}>
+                          {student.name} (Roll: {student.rollNum || 'N/A'})
+                        </MenuItem>
+                      ))
+                    ) : (
+                      <MenuItem disabled>
+                        {selectedClassId ? "No students found in this class" : "Select a class first"}
+                      </MenuItem>
+                    )}
+                  </TextField>
+                </Grid>
+
+                {/* Subject Dropdown */}
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    select
+                    fullWidth
+                    label="Subject"
+                    name="subjectId"
+                    value={formData.subjectId}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputBase-root': { color: customTheme.text },
+                      '& .MuiInputLabel-root': { color: customTheme.textSecondary },
                       '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
                       '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
                     }}
                   >
-                    <MenuItem value="">Select Class</MenuItem>
-                    {teacherClasses.map((classItem) => {
-                      const classId = typeof classItem === 'string' ? classItem : classItem._id;
-                      const className = typeof classItem === 'string' ? classItem : classItem.sclassName;
-                      return (
-                        <MenuItem key={classId} value={classId}>
-                          {className || classId}
+                    <MenuItem value="">Select Subject</MenuItem>
+                    {subjects.length > 0 ? (
+                      subjects.map((subject) => (
+                        <MenuItem key={subject._id} value={subject._id}>
+                          {subject.subName} ({subject.sessions || 0} sessions)
                         </MenuItem>
-                      );
-                    })}
-                  </Select>
-                </FormControl>
-              </Grid>
+                      ))
+                    ) : (
+                      <MenuItem disabled>No subjects found</MenuItem>
+                    )}
+                  </TextField>
+                </Grid>
 
-              {/* Student Dropdown */}
-              <Grid item xs={12} md={6}>
-                <TextField
-                  select
-                  fullWidth
-                  label="Student"
-                  name="studentId"
-                  value={formData.studentId}
-                  onChange={handleChange}
-                  disabled={!selectedClassId && !editingMark}
-                  sx={{
-                    '& .MuiInputBase-root': { color: customTheme.text },
-                    '& .MuiInputLabel-root': { color: customTheme.textSecondary },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent },
-                    '&.Mui-disabled': { backgroundColor: '#f5f5f5' }
-                  }}
-                >
-                  <MenuItem value="">Select Student</MenuItem>
-                  {students.length > 0 ? (
-                    students.map((student) => (
-                      <MenuItem key={student._id} value={student._id}>
-                        {student.name} (Roll: {student.rollNum || 'N/A'})
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    select
+                    fullWidth
+                    label="Assessment Type"
+                    name="assessmentType"
+                    value={formData.assessmentType}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputBase-root': { color: customTheme.text },
+                      '& .MuiInputLabel-root': { color: customTheme.textSecondary },
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                    }}
+                  >
+                    <MenuItem value="">Select Type</MenuItem>
+                    {["Test", "Quiz", "Mid Term", "Final", "Other"].map((type) => (
+                      <MenuItem key={type} value={type}>
+                        {type}
                       </MenuItem>
-                    ))
-                  ) : (
-                    <MenuItem disabled>
-                      {selectedClassId ? "No students found in this class" : "Select a class first"}
-                    </MenuItem>
-                  )}
-                </TextField>
+                    ))}
+                  </TextField>
+                </Grid>
+
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    label="Topic"
+                    name="topic"
+                    value={formData.topic}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputBase-root': { color: customTheme.text },
+                      '& .MuiInputLabel-root': { color: customTheme.textSecondary },
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                    }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    label="Date"
+                    name="date"
+                    type="date"
+                    InputLabelProps={{ shrink: true }}
+                    value={formData.date}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputBase-root': { color: customTheme.text },
+                      '& .MuiInputLabel-root': { color: customTheme.textSecondary },
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                    }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    label="Obtained Marks"
+                    name="obtainedMarks"
+                    type="number"
+                    value={formData.obtainedMarks}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputBase-root': { color: customTheme.text },
+                      '& .MuiInputLabel-root': { color: customTheme.textSecondary },
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                    }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    label="Total Marks"
+                    name="totalMarks"
+                    type="number"
+                    value={formData.totalMarks}
+                    onChange={handleChange}
+                    sx={{
+                      '& .MuiInputBase-root': { color: customTheme.text },
+                      '& .MuiInputLabel-root': { color: customTheme.textSecondary },
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                    }}
+                  />
+                </Grid>
               </Grid>
 
-              {/* Subject Dropdown */}
-              <Grid item xs={12} md={6}>
-                <TextField
-                  select
-                  fullWidth
-                  label="Subject"
-                  name="subjectId"
-                  value={formData.subjectId}
-                  onChange={handleChange}
-                  sx={{
-                    '& .MuiInputBase-root': { color: customTheme.text },
-                    '& .MuiInputLabel-root': { color: customTheme.textSecondary },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
-                  }}
-                >
-                  <MenuItem value="">Select Subject</MenuItem>
-                  {subjects.length > 0 ? (
-                    subjects.map((subject) => (
-                      <MenuItem key={subject._id} value={subject._id}>
-                        {subject.subName} ({subject.sessions || 0} sessions)
-                      </MenuItem>
-                    ))
-                  ) : (
-                    <MenuItem disabled>No subjects found</MenuItem>
-                  )}
-                </TextField>
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <TextField
-                  select
-                  fullWidth
-                  label="Assessment Type"
-                  name="assessmentType"
-                  value={formData.assessmentType}
-                  onChange={handleChange}
-                  sx={{
-                    '& .MuiInputBase-root': { color: customTheme.text },
-                    '& .MuiInputLabel-root': { color: customTheme.textSecondary },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
-                  }}
-                >
-                  <MenuItem value="">Select Type</MenuItem>
-                  {["Test", "Quiz", "Mid Term", "Final", "Other"].map((type) => (
-                    <MenuItem key={type} value={type}>
-                      {type}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Topic"
-                  name="topic"
-                  value={formData.topic}
-                  onChange={handleChange}
-                  sx={{
-                    '& .MuiInputBase-root': { color: customTheme.text },
-                    '& .MuiInputLabel-root': { color: customTheme.textSecondary },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
-                  }}
-                />
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Date"
-                  name="date"
-                  type="date"
-                  InputLabelProps={{ shrink: true }}
-                  value={formData.date}
-                  onChange={handleChange}
-                  sx={{
-                    '& .MuiInputBase-root': { color: customTheme.text },
-                    '& .MuiInputLabel-root': { color: customTheme.textSecondary },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
-                  }}
-                />
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Obtained Marks"
-                  name="obtainedMarks"
-                  type="number"
-                  value={formData.obtainedMarks}
-                  onChange={handleChange}
-                  sx={{
-                    '& .MuiInputBase-root': { color: customTheme.text },
-                    '& .MuiInputLabel-root': { color: customTheme.textSecondary },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
-                  }}
-                />
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Total Marks"
-                  name="totalMarks"
-                  type="number"
-                  value={formData.totalMarks}
-                  onChange={handleChange}
-                  sx={{
-                    '& .MuiInputBase-root': { color: customTheme.text },
-                    '& .MuiInputLabel-root': { color: customTheme.textSecondary },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
-                  }}
-                />
-              </Grid>
-            </Grid>
-
-            <Box sx={{ display: 'flex', gap: 2, mt: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
-              <Button 
-                variant="contained" 
-                onClick={editingMark ? handleUpdateSubmit : handleSubmit}
-                disabled={!formData.studentId || !formData.subjectId || loading}
-                sx={{
-                  backgroundColor: customTheme.accent,
-                  color: '#ffffff',
-                  fontWeight: 'bold',
-                  '&:hover': {
-                    backgroundColor: '#000000',
-                    transform: 'translateY(-1px)',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.2)'
-                  },
-                  '&:disabled': {
-                    backgroundColor: customTheme.textSecondary,
-                  },
-                  transition: 'all 0.2s ease',
-                  flex: { xs: 1, sm: 'none' }
-                }}
-              >
-                {loading ? (
-                  <>
-                    <CircularProgress size={20} sx={{ mr: 1, color: 'white' }} />
-                    Processing...
-                  </>
-                ) : (
-                  editingMark ? 'Update Marks' : 'Add Marks'
-                )}
-              </Button>
-              
-              {editingMark && (
+              <Box sx={{ display: 'flex', gap: 2, mt: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
                 <Button 
-                  variant="outlined"
-                  onClick={() => {
-                    setEditDialogOpen(false);
-                    setEditingMark(null);
-                    setFormData({
-                      studentId: "",
-                      subjectId: "",
-                      assessmentType: "",
-                      topic: "",
-                      date: "",
-                      obtainedMarks: "",
-                      totalMarks: "",
-                    });
+                  variant="contained" 
+                  onClick={editingMark ? handleUpdateSubmit : handleSubmit}
+                  disabled={!formData.studentId || !formData.subjectId || loading}
+                  sx={{
+                    backgroundColor: customTheme.accent,
+                    color: '#ffffff',
+                    fontWeight: 'bold',
+                    '&:hover': {
+                      backgroundColor: '#000000',
+                      transform: 'translateY(-1px)',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.2)'
+                    },
+                    '&:disabled': {
+                      backgroundColor: customTheme.textSecondary,
+                    },
+                    transition: 'all 0.2s ease',
+                    flex: { xs: 1, sm: 'none' }
                   }}
+                >
+                  {loading ? (
+                    <>
+                      <CircularProgress size={20} sx={{ mr: 1, color: 'white' }} />
+                      Processing...
+                    </>
+                  ) : (
+                    editingMark ? 'Update Marks' : 'Add Marks'
+                  )}
+                </Button>
+                
+                {editingMark && (
+                  <Button 
+                    variant="outlined"
+                    onClick={() => {
+                      setEditDialogOpen(false);
+                      setEditingMark(null);
+                      setFormData({
+                        studentId: "",
+                        subjectId: "",
+                        assessmentType: "",
+                        topic: "",
+                        date: "",
+                        obtainedMarks: "",
+                        totalMarks: "",
+                      });
+                    }}
+                    sx={{
+                      borderColor: customTheme.accent,
+                      color: customTheme.accent,
+                      '&:hover': {
+                        borderColor: '#000000',
+                        backgroundColor: '#f5f5f5'
+                      },
+                      flex: { xs: 1, sm: 'none' }
+                    }}
+                  >
+                    Cancel Edit
+                  </Button>
+                )}
+              </Box>
+            </CardContent>
+          </Card>
+
+          {/* Marks Table */}
+          <Card 
+            sx={{ 
+              backgroundColor: customTheme.surface,
+              borderRadius: 2,
+              boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
+              border: `1px solid ${customTheme.border}`
+            }}
+          >
+            <CardContent>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    color: customTheme.accent,
+                    fontWeight: '600',
+                    textAlign: { xs: 'center', sm: 'left' }
+                  }}
+                >
+                  Marks Records ({marksList.length})
+                </Typography>
+                
+                {/* ✅ Manual refresh button */}
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setShouldRefresh(true)}
+                  disabled={loading}
                   sx={{
                     borderColor: customTheme.accent,
                     color: customTheme.accent,
                     '&:hover': {
                       borderColor: '#000000',
                       backgroundColor: '#f5f5f5'
-                    },
-                    flex: { xs: 1, sm: 'none' }
+                    }
                   }}
                 >
-                  Cancel Edit
+                  {loading ? <CircularProgress size={16} /> : 'Refresh'}
                 </Button>
+              </Box>
+
+              {loading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                  <CircularProgress />
+                  <Typography sx={{ ml: 2 }}>Loading marks data...</Typography>
+                </Box>
+              ) : isMobile ? (
+                // Mobile Card View
+                <Box>
+                  {marksList.length === 0 ? (
+                    <Typography sx={{ color: customTheme.textSecondary, textAlign: 'center', py: 4 }}>
+                      No marks records found. Add some marks to get started.
+                    </Typography>
+                  ) : (
+                    marksList.map((mark) => (
+                      <MobileMarksCard key={mark._id} mark={mark} />
+                    ))
+                  )}
+                </Box>
+              ) : (
+                // Desktop Table View
+                <DesktopMarksTable />
               )}
-            </Box>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        {/* Marks Table */}
-        <Card 
-          sx={{ 
-            backgroundColor: customTheme.surface,
-            borderRadius: 2,
-            boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
-            border: `1px solid ${customTheme.border}`
-          }}
-        >
-          <CardContent>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  color: customTheme.accent,
-                  fontWeight: '600',
-                  textAlign: { xs: 'center', sm: 'left' }
-                }}
-              >
-                Marks Records ({marksList.length})
+          {/* Delete Confirmation Dialog */}
+          <Dialog 
+            open={deleteDialogOpen} 
+            onClose={() => setDeleteDialogOpen(false)}
+            fullScreen={isSmallMobile}
+          >
+            <DialogTitle>Confirm Delete</DialogTitle>
+            <DialogContent>
+              <Typography>
+                Are you sure you want to delete marks for {markToDelete?.studentId?.name || 'this student'}? 
+                This action cannot be undone.
               </Typography>
-              
-              {/* ✅ Manual refresh button */}
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setShouldRefresh(true)}
-                disabled={loading}
-                sx={{
-                  borderColor: customTheme.accent,
-                  color: customTheme.accent,
-                  '&:hover': {
-                    borderColor: '#000000',
-                    backgroundColor: '#f5f5f5'
-                  }
-                }}
-              >
-                {loading ? <CircularProgress size={16} /> : 'Refresh'}
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleDeleteConfirm} color="error" variant="contained" disabled={loading}>
+                {loading ? <CircularProgress size={20} /> : 'Delete'}
               </Button>
-            </Box>
+            </DialogActions>
+          </Dialog>
 
-            {loading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress />
-                <Typography sx={{ ml: 2 }}>Loading marks data...</Typography>
-              </Box>
-            ) : isMobile ? (
-              // Mobile Card View
-              <Box>
-                {marksList.length === 0 ? (
-                  <Typography sx={{ color: customTheme.textSecondary, textAlign: 'center', py: 4 }}>
-                    No marks records found. Add some marks to get started.
-                  </Typography>
-                ) : (
-                  marksList.map((mark) => (
-                    <MobileMarksCard key={mark._id} mark={mark} />
-                  ))
-                )}
-              </Box>
-            ) : (
-              // Desktop Table View
-              <DesktopMarksTable />
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Delete Confirmation Dialog */}
-        <Dialog 
-          open={deleteDialogOpen} 
-          onClose={() => setDeleteDialogOpen(false)}
-          fullScreen={isSmallMobile}
-        >
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            <Typography>
-              Are you sure you want to delete marks for {markToDelete?.studentId?.name || 'this student'}? 
-              This action cannot be undone.
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleDeleteConfirm} color="error" variant="contained" disabled={loading}>
-              {loading ? <CircularProgress size={20} /> : 'Delete'}
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Snackbar for notifications */}
-        <Snackbar 
-          open={snackbar.open} 
-          autoHideDuration={6000} 
-          onClose={handleCloseSnackbar}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        >
-          <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
-            {snackbar.message}
-          </Alert>
-        </Snackbar>
-      </Container>
-    </Box>
+          {/* Snackbar for notifications */}
+          <Snackbar 
+            open={snackbar.open} 
+            autoHideDuration={6000} 
+            onClose={handleCloseSnackbar}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          >
+            <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
+              {snackbar.message}
+            </Alert>
+          </Snackbar>
+        </Container>
+      </Box>
+    </>
   );
 };
 

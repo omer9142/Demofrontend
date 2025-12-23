@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { useSelector, useDispatch } from 'react-redux';
 import { uploadStudentProfilePicture } from '../../redux/userRelated/userHandle';
+import ScrollToTop from '../../components/ScrollToTop';
 
 const StudentProfile = () => {
   const { currentUser, response, error } = useSelector((state) => state.user);
@@ -64,92 +65,95 @@ const StudentProfile = () => {
   }, [previewUrl]);
 
   return (
-    <StyledContainer maxWidth="md">
-      {/* Profile Header Section */}
-      <StyledPaper elevation={4}>
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <Box display="flex" justifyContent="center" flexDirection="column" alignItems="center">
-              <Avatar
-                alt="Student Avatar"
-                src={previewUrl || currentUser?.profileImage?.url || ''}
-                sx={{
-                  width: 150,
-                  height: 150,
-                  boxShadow: '0px 4px 12px rgba(0,0,0,0.2)',
-                  border: '3px solid white',
-                }}
-              >
-                {currentUser?.name?.charAt(0)}
-              </Avatar>
-
-              <Box mt={2} display="flex" flexDirection="column" alignItems="center" gap={1}>
-                <FileInput type="file" accept="image/*" onChange={handleFileChange} />
-                <StyledButton
-                  variant="contained"
-                  onClick={handleUpload}
-                  disabled={!selectedFile || uploading}
-                  startIcon={uploading ? <CircularProgress size={20} color="inherit" /> : null}
-                >
-                  {uploading ? 'Uploading...' : 'Upload Picture'}
-                </StyledButton>
-                {selectedFile && (
-                  <Typography variant="caption" color="text.secondary">
-                    Selected: {selectedFile.name}
-                  </Typography>
-                )}
-              </Box>
-            </Box>
-          </Grid>
-
-          {/* Student Basic Info */}
-          <Grid item xs={12}>
-            <Typography variant="h5" align="center" fontWeight={600}>
-              {currentUser?.name}
-            </Typography>
-            <Typography variant="subtitle1" align="center" color="text.secondary">
-              Roll No: {currentUser?.rollNum}
-            </Typography>
-            <Typography variant="subtitle1" align="center" color="text.secondary">
-              Class: {sclassName}
-            </Typography>
-            <Typography variant="subtitle1" align="center" color="text.secondary">
-              School: {studentSchool}
-            </Typography>
-          </Grid>
-        </Grid>
-      </StyledPaper>
-
-      {/* Personal Info Section */}
-      <StyledCard>
-        <CardContent>
-          <Typography variant="h4" gutterBottom fontWeight={600}>
-            Personal Information
-          </Typography>
-          <br/>
+    <>
+      <ScrollToTop />
+      <StyledContainer maxWidth="md">
+        {/* Profile Header Section */}
+        <StyledPaper elevation={4}>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
-              <InfoLabel>Date of Birth:</InfoLabel> {currentUser?.dob ? new Date(currentUser.dob).toDateString() : 'N/A'}
+            <Grid item xs={12}>
+              <Box display="flex" justifyContent="center" flexDirection="column" alignItems="center">
+                <Avatar
+                  alt="Student Avatar"
+                  src={previewUrl || currentUser?.profileImage?.url || ''}
+                  sx={{
+                    width: 150,
+                    height: 150,
+                    boxShadow: '0px 4px 12px rgba(0,0,0,0.2)',
+                    border: '3px solid white',
+                  }}
+                >
+                  {currentUser?.name?.charAt(0)}
+                </Avatar>
+
+                <Box mt={2} display="flex" flexDirection="column" alignItems="center" gap={1}>
+                  <FileInput type="file" accept="image/*" onChange={handleFileChange} />
+                  <StyledButton
+                    variant="contained"
+                    onClick={handleUpload}
+                    disabled={!selectedFile || uploading}
+                    startIcon={uploading ? <CircularProgress size={20} color="inherit" /> : null}
+                  >
+                    {uploading ? 'Uploading...' : 'Upload Picture'}
+                  </StyledButton>
+                  {selectedFile && (
+                    <Typography variant="caption" color="text.secondary">
+                      Selected: {selectedFile.name}
+                    </Typography>
+                  )}
+                </Box>
+              </Box>
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <InfoLabel>Guardian's Name:</InfoLabel> {currentUser?.fatherName || 'N/A'}
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <InfoLabel>Email:</InfoLabel> {currentUser?.email || 'N/A'}
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <InfoLabel>Phone:</InfoLabel> {currentUser?.phoneNumber || 'N/A'}
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <InfoLabel>Address:</InfoLabel> {currentUser?.address || 'N/A'}
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <InfoLabel>Emergency Contact:</InfoLabel> {currentUser?.emergencyContact || 'N/A'}
+
+            {/* Student Basic Info */}
+            <Grid item xs={12}>
+              <Typography variant="h5" align="center" fontWeight={600}>
+                {currentUser?.name}
+              </Typography>
+              <Typography variant="subtitle1" align="center" color="text.secondary">
+                Roll No: {currentUser?.rollNum}
+              </Typography>
+              <Typography variant="subtitle1" align="center" color="text.secondary">
+                Class: {sclassName}
+              </Typography>
+              <Typography variant="subtitle1" align="center" color="text.secondary">
+                School: {studentSchool}
+              </Typography>
             </Grid>
           </Grid>
-        </CardContent>
-      </StyledCard>
-    </StyledContainer>
+        </StyledPaper>
+
+        {/* Personal Info Section */}
+        <StyledCard>
+          <CardContent>
+            <Typography variant="h4" gutterBottom fontWeight={600}>
+              Personal Information
+            </Typography>
+            <br/>
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <InfoLabel>Date of Birth:</InfoLabel> {currentUser?.dob ? new Date(currentUser.dob).toDateString() : 'N/A'}
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <InfoLabel>Guardian's Name:</InfoLabel> {currentUser?.fatherName || 'N/A'}
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <InfoLabel>Email:</InfoLabel> {currentUser?.email || 'N/A'}
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <InfoLabel>Phone:</InfoLabel> {currentUser?.phoneNumber || 'N/A'}
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <InfoLabel>Address:</InfoLabel> {currentUser?.address || 'N/A'}
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <InfoLabel>Emergency Contact:</InfoLabel> {currentUser?.emergencyContact || 'N/A'}
+              </Grid>
+            </Grid>
+          </CardContent>
+        </StyledCard>
+      </StyledContainer>
+    </>
   );
 };
 
@@ -215,4 +219,3 @@ const InfoLabel = styled.strong`
   color: #333;
   font-weight: 600;
 `;
-

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Paper, Box, Typography } from "@mui/material";
 import { getTeacherDetails } from "../../redux/teacherRelated/teacherHandle";
 import TableViewTemplate from "../../components/TableViewTemplate";
+import ScrollToTop from "../../components/ScrollToTop";
 
 const TeacherSubjects = () => {
   const dispatch = useDispatch();
@@ -76,6 +77,7 @@ const TeacherSubjects = () => {
 
   return (
     <>
+      <ScrollToTop />
       {loading ? (
         <div>Loading...</div>
       ) : (

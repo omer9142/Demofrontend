@@ -10,7 +10,7 @@ import {
   useTheme,
   useMediaQuery
 } from '@mui/material';
-import { Link, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import MenuIcon from '@mui/icons-material/Menu';
 
 import HomeIcon from '@mui/icons-material/Home';
@@ -29,12 +29,19 @@ const TeacherSideBar = ({ open }) => {
     const location = useLocation();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const navigate = useNavigate(); // Add this hook
 
     const { currentUser } = useSelector((state) => state.user);
     const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
 
     const handleDrawerToggle = () => {
         setMobileDrawerOpen(!mobileDrawerOpen);
+    };
+
+    // Navigation handler function - same as admin sidebar
+    const handleNavigation = (path) => (e) => {
+        e.preventDefault();
+        navigate(path);
     };
 
     // ✅ handle class teacher presence (array or single)
@@ -64,10 +71,8 @@ const TeacherSideBar = ({ open }) => {
             <br />
 
             <ListItemButton
-                component={Link}
-                to="/"
+                onClick={handleNavigation("/")}
                 sx={sidebarStyles}
-                onClick={() => setMobileDrawerOpen(false)}
             >
                 <ListItemIcon sx={iconStyles}>
                     <HomeIcon />
@@ -76,10 +81,8 @@ const TeacherSideBar = ({ open }) => {
             </ListItemButton>
 
             <ListItemButton
-                component={Link}
-                to="/Teacher/class"
+                onClick={handleNavigation("/Teacher/class")}
                 sx={sidebarStyles}
-                onClick={() => setMobileDrawerOpen(false)}
             >
                 <ListItemIcon sx={iconStyles}>
                     <ClassOutlinedIcon />
@@ -88,10 +91,8 @@ const TeacherSideBar = ({ open }) => {
             </ListItemButton>
 
             <ListItemButton
-                component={Link}
-                to="/Teacher/subjects"
+                onClick={handleNavigation("/Teacher/subjects")}
                 sx={sidebarStyles}
-                onClick={() => setMobileDrawerOpen(false)}
             >
                 <ListItemIcon sx={iconStyles}>
                     <MenuBookIcon />
@@ -100,10 +101,8 @@ const TeacherSideBar = ({ open }) => {
             </ListItemButton>
 
             <ListItemButton
-                component={Link}
-                to="/Teacher/timetable"
+                onClick={handleNavigation("/Teacher/timetable")}
                 sx={sidebarStyles}
-                onClick={() => setMobileDrawerOpen(false)}
             >
                 <ListItemIcon sx={iconStyles}>
                     <ScheduleIcon />
@@ -113,10 +112,8 @@ const TeacherSideBar = ({ open }) => {
 
             {isClassTeacher && (
                 <ListItemButton
-                    component={Link}
-                    to="/Teacher/attendance"
+                    onClick={handleNavigation("/Teacher/attendance")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <CheckCircleOutlineIcon />
@@ -126,10 +123,8 @@ const TeacherSideBar = ({ open }) => {
             )}
 
             <ListItemButton
-                component={Link}
-                to="/Teacher/marks"
+                onClick={handleNavigation("/Teacher/marks")}
                 sx={sidebarStyles}
-                onClick={() => setMobileDrawerOpen(false)}
             >
                 <ListItemIcon sx={iconStyles}>
                     <GradeIcon />
@@ -140,10 +135,8 @@ const TeacherSideBar = ({ open }) => {
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />
 
             <ListItemButton
-                component={Link}
-                to="/Teacher/profile"
+                onClick={handleNavigation("/Teacher/profile")}
                 sx={sidebarStyles}
-                onClick={() => setMobileDrawerOpen(false)}
             >
                 <ListItemIcon sx={iconStyles}>
                     <AccountCircleOutlinedIcon />
@@ -152,10 +145,8 @@ const TeacherSideBar = ({ open }) => {
             </ListItemButton>
 
             <ListItemButton
-                component={Link}
-                to="/logout"
+                onClick={handleNavigation("/logout")}
                 sx={sidebarStyles}
-                onClick={() => setMobileDrawerOpen(false)}
             >
                 <ListItemIcon sx={iconStyles}>
                     <ExitToAppIcon />
@@ -206,46 +197,46 @@ const TeacherSideBar = ({ open }) => {
     // desktop: permanent (icon-only when open === false)
     return (
         <>
-            <ListItemButton component={Link} to="/" sx={sidebarStyles}>
+            <ListItemButton onClick={handleNavigation("/")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><HomeIcon /></ListItemIcon>
                 {open && <ListItemText primary="Home" />}
             </ListItemButton>
 
-            <ListItemButton component={Link} to="/Teacher/class" sx={sidebarStyles}>
+            <ListItemButton onClick={handleNavigation("/Teacher/class")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><ClassOutlinedIcon /></ListItemIcon>
                 {open && <ListItemText primary="Classes" />}
             </ListItemButton>
 
-            <ListItemButton component={Link} to="/Teacher/subjects" sx={sidebarStyles}>
+            <ListItemButton onClick={handleNavigation("/Teacher/subjects")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><MenuBookIcon /></ListItemIcon>
                 {open && <ListItemText primary="Subjects" />}
             </ListItemButton>
 
-            <ListItemButton component={Link} to="/Teacher/timetable" sx={sidebarStyles}>
+            <ListItemButton onClick={handleNavigation("/Teacher/timetable")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><ScheduleIcon /></ListItemIcon>
                 {open && <ListItemText primary="Timetable" />}
             </ListItemButton>
 
             {isClassTeacher && (
-                <ListItemButton component={Link} to="/Teacher/attendance" sx={sidebarStyles}>
+                <ListItemButton onClick={handleNavigation("/Teacher/attendance")} sx={sidebarStyles}>
                     <ListItemIcon sx={iconStyles}><CheckCircleOutlineIcon /></ListItemIcon>
                     {open && <ListItemText primary="Attendance" />}
                 </ListItemButton>
             )}
 
-            <ListItemButton component={Link} to="/Teacher/marks" sx={sidebarStyles}>
+            <ListItemButton onClick={handleNavigation("/Teacher/marks")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><GradeIcon /></ListItemIcon>
                 {open && <ListItemText primary="Marks" />}
             </ListItemButton>
 
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />
 
-            <ListItemButton component={Link} to="/Teacher/profile" sx={sidebarStyles}>
+            <ListItemButton onClick={handleNavigation("/Teacher/profile")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><AccountCircleOutlinedIcon /></ListItemIcon>
                 {open && <ListItemText primary="Profile" />}
             </ListItemButton>
 
-            <ListItemButton component={Link} to="/logout" sx={sidebarStyles}>
+            <ListItemButton onClick={handleNavigation("/logout")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><ExitToAppIcon /></ListItemIcon>
                 {open && <ListItemText primary="Logout" />}
             </ListItemButton>

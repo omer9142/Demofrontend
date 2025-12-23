@@ -10,7 +10,7 @@ import {
     useTheme,
     useMediaQuery
 } from '@mui/material';
-import { Link, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import MenuIcon from '@mui/icons-material/Menu';
 
 import HomeIcon from '@mui/icons-material/Home';
@@ -27,11 +27,18 @@ const StudentSideBar = ({ open }) => {
     const location = useLocation();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const navigate = useNavigate(); // Add this hook
 
     const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
 
     const handleDrawerToggle = () => {
         setMobileDrawerOpen(!mobileDrawerOpen);
+    };
+
+    // Navigation handler function - same as admin sidebar
+    const handleNavigation = (path) => (e) => {
+        e.preventDefault();
+        navigate(path);
     };
 
     const sidebarStyles = {
@@ -56,10 +63,8 @@ const StudentSideBar = ({ open }) => {
                 <br/>
                 <br/>
                 <ListItemButton
-                    component={Link}
-                    to="/"
+                    onClick={handleNavigation("/")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <HomeIcon />
@@ -68,10 +73,8 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/subjects"
+                    onClick={handleNavigation("/Student/subjects")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AssignmentIcon />
@@ -80,10 +83,8 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/attendance"
+                    onClick={handleNavigation("/Student/attendance")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <ClassOutlinedIcon />
@@ -92,10 +93,8 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/marks"
+                    onClick={handleNavigation("/Student/marks")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <GradeIcon />
@@ -104,10 +103,8 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/timetable"
+                    onClick={handleNavigation("/Student/timetable")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <ScheduleIcon />
@@ -116,10 +113,8 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/fees"
+                    onClick={handleNavigation("/Student/fees")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AccountBalanceWalletIcon />
@@ -128,10 +123,8 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/complain"
+                    onClick={handleNavigation("/Student/complain")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AnnouncementOutlinedIcon />
@@ -144,10 +137,8 @@ const StudentSideBar = ({ open }) => {
 
             <React.Fragment>
                 <ListItemButton
-                    component={Link}
-                    to="/Student/profile"
+                    onClick={handleNavigation("/Student/profile")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AccountCircleOutlinedIcon />
@@ -156,10 +147,8 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/logout"
+                    onClick={handleNavigation("/logout")}
                     sx={sidebarStyles}
-                    onClick={() => setMobileDrawerOpen(false)}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <ExitToAppIcon />
@@ -220,8 +209,7 @@ const StudentSideBar = ({ open }) => {
             {/* Navigation Items */}
             <React.Fragment>
                 <ListItemButton
-                    component={Link}
-                    to="/"
+                    onClick={handleNavigation("/")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -231,8 +219,7 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/subjects"
+                    onClick={handleNavigation("/Student/subjects")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -242,8 +229,7 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/attendance"
+                    onClick={handleNavigation("/Student/attendance")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -253,8 +239,7 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/marks"
+                    onClick={handleNavigation("/Student/marks")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -264,8 +249,7 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/timetable"
+                    onClick={handleNavigation("/Student/timetable")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -275,8 +259,7 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/fees"
+                    onClick={handleNavigation("/Student/fees")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -286,8 +269,7 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/Student/complain"
+                    onClick={handleNavigation("/Student/complain")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -301,8 +283,7 @@ const StudentSideBar = ({ open }) => {
 
             <React.Fragment>
                 <ListItemButton
-                    component={Link}
-                    to="/Student/profile"
+                    onClick={handleNavigation("/Student/profile")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>
@@ -312,8 +293,7 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
-                    component={Link}
-                    to="/logout"
+                    onClick={handleNavigation("/logout")}
                     sx={sidebarStyles}
                 >
                     <ListItemIcon sx={iconStyles}>

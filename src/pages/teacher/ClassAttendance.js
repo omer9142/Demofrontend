@@ -36,6 +36,7 @@ import {
 import { useSelector, useDispatch } from "react-redux";
 import { getClassStudents } from "../../redux/sclassRelated/sclassHandle";
 import api from "../../api"; // Import your configured api instance
+import ScrollToTop from '../../components/ScrollToTop'; // Import ScrollToTop
 
 const ClassAttendance = () => {
   const dispatch = useDispatch();
@@ -169,307 +170,310 @@ const ClassAttendance = () => {
   });
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      {/* Header */}
-      <Card
-        sx={{
-          mb: 3,
-          background: "#000",
-          color: "white",
-          boxShadow: theme.shadows[8],
-        }}
-      >
-        <CardContent sx={{ p: 4 }}>
-          <Box display="flex" alignItems="center" mb={2}>
-            <School sx={{ fontSize: 40, mr: 2 }} />
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
-              Class Attendance
-            </Typography>
-          </Box>
-        </CardContent>
-      </Card>
-
-      {/* Class Info */}
-      {selectedClass && (
+    <>
+      <ScrollToTop /> {/* Add ScrollToTop here */}
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        {/* Header */}
         <Card
           sx={{
-            mb: 4,
-            backgroundColor: alpha(theme.palette.primary.main, 0.05),
-            border: `2px solid ${alpha(theme.palette.primary.main, 0.2)}`,
-            boxShadow: theme.shadows[2],
+            mb: 3,
+            background: "#000",
+            color: "white",
+            boxShadow: theme.shadows[8],
           }}
         >
-          <CardContent
-            sx={{
-              py: 2,
-              px: 3,
-              display: "flex",
-              flexDirection: isMobile ? "column" : "row",
-              justifyContent: "space-between",
-              alignItems: isMobile ? "flex-start" : "center",
-              gap: 2,
-            }}
-          >
-            <Box>
-              <Typography
-                variant="h5"
-                fontWeight="bold"
-                color="primary"
-                gutterBottom
-              >
-                Class: {selectedClass.sclassName}
-              </Typography>
-              <Typography
-                variant="h6"
-                color="text.secondary"
-                sx={{ display: "flex", alignItems: "center", gap: 1 }}
-              >
-                <CalendarToday fontSize="small" />
-                {formattedDate}
-              </Typography>
-            </Box>
-            <Box textAlign={isMobile ? "left" : "right"}>
-              <Typography variant="body1" color="text.secondary" gutterBottom>
-                Total Students
-              </Typography>
-              <Typography variant="h4" fontWeight="bold" color="primary">
-                {totalCount}
+          <CardContent sx={{ p: 4 }}>
+            <Box display="flex" alignItems="center" mb={2}>
+              <School sx={{ fontSize: 40, mr: 2 }} />
+              <Typography variant="h4" fontWeight="bold" gutterBottom>
+                Class Attendance
               </Typography>
             </Box>
           </CardContent>
         </Card>
-      )}
 
-      <Grid container spacing={3}>
-        {/* Sidebar */}
-        <Grid item xs={12} md={4}>
-          <Card sx={{ mb: 3, boxShadow: theme.shadows[3] }}>
-            <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" gutterBottom fontWeight="bold">
-                Class Selection
-              </Typography>
-
-              {classTeacherClasses.length > 1 && (
-                <FormControl fullWidth sx={{ mb: 3 }}>
-                  <InputLabel>Select Class</InputLabel>
-                  <Select
-                    value={selectedClassId}
-                    label="Select Class"
-                    onChange={(e) => setSelectedClassId(e.target.value)}
-                  >
-                    {classTeacherClasses.map((cls) => (
-                      <MenuItem key={cls._id} value={cls._id}>
-                        {cls.sclassName}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              )}
-
-              <Box
-                sx={{
-                  p: 2,
-                  bgcolor: alpha(theme.palette.primary.main, 0.1),
-                  borderRadius: 2,
-                }}
-              >
-                <Typography variant="subtitle2" color="primary" gutterBottom>
-                  Attendance Summary
+        {/* Class Info */}
+        {selectedClass && (
+          <Card
+            sx={{
+              mb: 4,
+              backgroundColor: alpha(theme.palette.primary.main, 0.05),
+              border: `2px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+              boxShadow: theme.shadows[2],
+            }}
+          >
+            <CardContent
+              sx={{
+                py: 2,
+                px: 3,
+                display: "flex",
+                flexDirection: isMobile ? "column" : "row",
+                justifyContent: "space-between",
+                alignItems: isMobile ? "flex-start" : "center",
+                gap: 2,
+              }}
+            >
+              <Box>
+                <Typography
+                  variant="h5"
+                  fontWeight="bold"
+                  color="primary"
+                  gutterBottom
+                >
+                  Class: {selectedClass.sclassName}
                 </Typography>
-                <Box display="flex" justifyContent="space-between" mb={1}>
-                  <Typography variant="body2">Present:</Typography>
-                  <Chip
-                    label={presentCount}
-                    size="small"
-                    color="success"
-                    variant="outlined"
-                  />
-                </Box>
-                <Box display="flex" justifyContent="space-between" mb={1}>
-                  <Typography variant="body2">Absent:</Typography>
-                  <Chip
-                    label={absentCount}
-                    size="small"
-                    color="error"
-                    variant="outlined"
-                  />
-                </Box>
-                <Box display="flex" justifyContent="space-between">
-                  <Typography variant="body2">Total:</Typography>
-                  <Chip
-                    label={totalCount}
-                    size="small"
-                    color="primary"
-                    variant="outlined"
-                  />
-                </Box>
+                <Typography
+                  variant="h6"
+                  color="text.secondary"
+                  sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                >
+                  <CalendarToday fontSize="small" />
+                  {formattedDate}
+                </Typography>
               </Box>
-
-              <Button
-                variant="contained"
-                fullWidth
-                size="large"
-                startIcon={saveLoading ? <CircularProgress size={20} /> : <Save />}
-                onClick={saveAttendance}
-                disabled={saveLoading || Object.keys(attendance).length === 0}
-                sx={{
-                  mt: 3,
-                  py: 1.5,
-                  background: `linear-gradient(45deg, ${theme.palette.success.main} 30%, ${theme.palette.success.dark} 90%)`,
-                  boxShadow: theme.shadows[4],
-                  "&:hover": { boxShadow: theme.shadows[8] },
-                }}
-              >
-                {saveLoading ? "Saving..." : "Save Attendance"}
-              </Button>
-
-              {saveSuccess && (
-                <Alert severity="success" sx={{ mt: 2 }}>
-                  Attendance saved successfully!
-                </Alert>
-              )}
+              <Box textAlign={isMobile ? "left" : "right"}>
+                <Typography variant="body1" color="text.secondary" gutterBottom>
+                  Total Students
+                </Typography>
+                <Typography variant="h4" fontWeight="bold" color="primary">
+                  {totalCount}
+                </Typography>
+              </Box>
             </CardContent>
           </Card>
-        </Grid>
+        )}
 
-        {/* Students Table */}
-        <Grid item xs={12} md={8}>
-          <Card sx={{ boxShadow: theme.shadows[3] }}>
-            <CardContent sx={{ p: 0 }}>
-              <Box
-                sx={{
-                  p: 3,
-                  borderBottom: 1,
-                  borderColor: "divider",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 1,
-                }}
-              >
-                <Typography variant="h6" fontWeight="bold">
-                  Students List
+        <Grid container spacing={3}>
+          {/* Sidebar */}
+          <Grid item xs={12} md={4}>
+            <Card sx={{ mb: 3, boxShadow: theme.shadows[3] }}>
+              <CardContent sx={{ p: 3 }}>
+                <Typography variant="h6" gutterBottom fontWeight="bold">
+                  Class Selection
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Click Present/Absent to mark attendance for each student
-                </Typography>
-              </Box>
 
-              <Box sx={{ width: "100%", overflowX: "auto" }}>
-                <Table size={isMobile ? "small" : "medium"}>
-                  <TableHead sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
-                    <TableRow>
-                      <TableCell sx={{ fontWeight: "bold" }}>Student</TableCell>
-                      <TableCell sx={{ fontWeight: "bold" }}>Roll No</TableCell>
-                      <TableCell align="center" sx={{ fontWeight: "bold" }}>
-                        Status
-                      </TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {Array.isArray(sclassStudents) && sclassStudents.length > 0 ? (
-                      sclassStudents.map((student) => (
-                        <TableRow key={student._id}>
-                          <TableCell>
-                            <Box display="flex" alignItems="center">
-                              <Avatar
-                                sx={{
-                                  width: 36,
-                                  height: 36,
-                                  mr: 1.5,
-                                  bgcolor: theme.palette.primary.main,
-                                }}
-                              >
-                                {student.name?.charAt(0) || "S"}
-                              </Avatar>
-                              <Typography
-                                variant="subtitle2"
-                                fontWeight="medium"
-                                noWrap={isMobile}
-                              >
-                                {student.name}
-                              </Typography>
-                            </Box>
-                          </TableCell>
-                          <TableCell>
-                            <Chip
-                              label={student.rollNum}
-                              size="small"
-                              variant="outlined"
-                            />
-                          </TableCell>
-                          <TableCell align="center">
-                            <Box
-                              display="flex"
-                              gap={isMobile ? 0.5 : 1}
-                              justifyContent="center"
-                              flexWrap="wrap"
-                            >
-                              <Button
-                                variant={
-                                  attendance[student._id] === "Present"
-                                    ? "contained"
-                                    : "outlined"
-                                }
-                                color="success"
-                                size="small"
-                                startIcon={!isMobile && <CheckCircle />}
-                                onClick={() => setStatus(student._id, "Present")}
-                                sx={{
-                                  minWidth: isMobile ? 70 : 100,
-                                  fontSize: isMobile ? "0.7rem" : "0.85rem",
-                                  borderRadius: 2,
-                                  textTransform: "none",
-                                }}
-                              >
-                                {isMobile ? "P" : "Present"}
-                              </Button>
-                              <Button
-                                variant={
-                                  attendance[student._id] === "Absent"
-                                    ? "contained"
-                                    : "outlined"
-                                }
-                                color="error"
-                                size="small"
-                                startIcon={!isMobile && <Cancel />}
-                                onClick={() => setStatus(student._id, "Absent")}
-                                sx={{
-                                  minWidth: isMobile ? 70 : 100,
-                                  fontSize: isMobile ? "0.7rem" : "0.85rem",
-                                  borderRadius: 2,
-                                  textTransform: "none",
-                                }}
-                              >
-                                {isMobile ? "A" : "Absent"}
-                              </Button>
-                            </Box>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
+                {classTeacherClasses.length > 1 && (
+                  <FormControl fullWidth sx={{ mb: 3 }}>
+                    <InputLabel>Select Class</InputLabel>
+                    <Select
+                      value={selectedClassId}
+                      label="Select Class"
+                      onChange={(e) => setSelectedClassId(e.target.value)}
+                    >
+                      {classTeacherClasses.map((cls) => (
+                        <MenuItem key={cls._id} value={cls._id}>
+                          {cls.sclassName}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                )}
+
+                <Box
+                  sx={{
+                    p: 2,
+                    bgcolor: alpha(theme.palette.primary.main, 0.1),
+                    borderRadius: 2,
+                  }}
+                >
+                  <Typography variant="subtitle2" color="primary" gutterBottom>
+                    Attendance Summary
+                  </Typography>
+                  <Box display="flex" justifyContent="space-between" mb={1}>
+                    <Typography variant="body2">Present:</Typography>
+                    <Chip
+                      label={presentCount}
+                      size="small"
+                      color="success"
+                      variant="outlined"
+                    />
+                  </Box>
+                  <Box display="flex" justifyContent="space-between" mb={1}>
+                    <Typography variant="body2">Absent:</Typography>
+                    <Chip
+                      label={absentCount}
+                      size="small"
+                      color="error"
+                      variant="outlined"
+                    />
+                  </Box>
+                  <Box display="flex" justifyContent="space-between">
+                    <Typography variant="body2">Total:</Typography>
+                    <Chip
+                      label={totalCount}
+                      size="small"
+                      color="primary"
+                      variant="outlined"
+                    />
+                  </Box>
+                </Box>
+
+                <Button
+                  variant="contained"
+                  fullWidth
+                  size="large"
+                  startIcon={saveLoading ? <CircularProgress size={20} /> : <Save />}
+                  onClick={saveAttendance}
+                  disabled={saveLoading || Object.keys(attendance).length === 0}
+                  sx={{
+                    mt: 3,
+                    py: 1.5,
+                    background: `linear-gradient(45deg, ${theme.palette.success.main} 30%, ${theme.palette.success.dark} 90%)`,
+                    boxShadow: theme.shadows[4],
+                    "&:hover": { boxShadow: theme.shadows[8] },
+                  }}
+                >
+                  {saveLoading ? "Saving..." : "Save Attendance"}
+                </Button>
+
+                {saveSuccess && (
+                  <Alert severity="success" sx={{ mt: 2 }}>
+                    Attendance saved successfully!
+                  </Alert>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Students Table */}
+          <Grid item xs={12} md={8}>
+            <Card sx={{ boxShadow: theme.shadows[3] }}>
+              <CardContent sx={{ p: 0 }}>
+                <Box
+                  sx={{
+                    p: 3,
+                    borderBottom: 1,
+                    borderColor: "divider",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1,
+                  }}
+                >
+                  <Typography variant="h6" fontWeight="bold">
+                    Students List
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Click Present/Absent to mark attendance for each student
+                  </Typography>
+                </Box>
+
+                <Box sx={{ width: "100%", overflowX: "auto" }}>
+                  <Table size={isMobile ? "small" : "medium"}>
+                    <TableHead sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
                       <TableRow>
-                        <TableCell colSpan={3} align="center" sx={{ py: 4 }}>
-                          <Group
-                            sx={{
-                              fontSize: 48,
-                              color: "text.secondary",
-                              mb: 1,
-                            }}
-                          />
-                          <Typography variant="h6" color="text.secondary">
-                            No students found
-                          </Typography>
+                        <TableCell sx={{ fontWeight: "bold" }}>Student</TableCell>
+                        <TableCell sx={{ fontWeight: "bold" }}>Roll No</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: "bold" }}>
+                          Status
                         </TableCell>
                       </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </Box>
-            </CardContent>
-          </Card>
+                    </TableHead>
+                    <TableBody>
+                      {Array.isArray(sclassStudents) && sclassStudents.length > 0 ? (
+                        sclassStudents.map((student) => (
+                          <TableRow key={student._id}>
+                            <TableCell>
+                              <Box display="flex" alignItems="center">
+                                <Avatar
+                                  sx={{
+                                    width: 36,
+                                    height: 36,
+                                    mr: 1.5,
+                                    bgcolor: theme.palette.primary.main,
+                                  }}
+                                >
+                                  {student.name?.charAt(0) || "S"}
+                                </Avatar>
+                                <Typography
+                                  variant="subtitle2"
+                                  fontWeight="medium"
+                                  noWrap={isMobile}
+                                >
+                                  {student.name}
+                                </Typography>
+                              </Box>
+                            </TableCell>
+                            <TableCell>
+                              <Chip
+                                label={student.rollNum}
+                                size="small"
+                                variant="outlined"
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <Box
+                                display="flex"
+                                gap={isMobile ? 0.5 : 1}
+                                justifyContent="center"
+                                flexWrap="wrap"
+                              >
+                                <Button
+                                  variant={
+                                    attendance[student._id] === "Present"
+                                      ? "contained"
+                                      : "outlined"
+                                  }
+                                  color="success"
+                                  size="small"
+                                  startIcon={!isMobile && <CheckCircle />}
+                                  onClick={() => setStatus(student._id, "Present")}
+                                  sx={{
+                                    minWidth: isMobile ? 70 : 100,
+                                    fontSize: isMobile ? "0.7rem" : "0.85rem",
+                                    borderRadius: 2,
+                                    textTransform: "none",
+                                  }}
+                                >
+                                  {isMobile ? "P" : "Present"}
+                                </Button>
+                                <Button
+                                  variant={
+                                    attendance[student._id] === "Absent"
+                                      ? "contained"
+                                      : "outlined"
+                                  }
+                                  color="error"
+                                  size="small"
+                                  startIcon={!isMobile && <Cancel />}
+                                  onClick={() => setStatus(student._id, "Absent")}
+                                  sx={{
+                                    minWidth: isMobile ? 70 : 100,
+                                    fontSize: isMobile ? "0.7rem" : "0.85rem",
+                                    borderRadius: 2,
+                                    textTransform: "none",
+                                  }}
+                                >
+                                  {isMobile ? "A" : "Absent"}
+                                </Button>
+                              </Box>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={3} align="center" sx={{ py: 4 }}>
+                            <Group
+                              sx={{
+                                fontSize: 48,
+                                color: "text.secondary",
+                                mb: 1,
+                              }}
+                            />
+                            <Typography variant="h6" color="text.secondary">
+                              No students found
+                            </Typography>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
         </Grid>
-      </Grid>
-    </Container>
+      </Container>
+    </>
   );
 };
 

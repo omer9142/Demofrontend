@@ -37,6 +37,7 @@ import {
   ArrowBackIos,
   ArrowForwardIos
 } from '@mui/icons-material';
+import ScrollToTop from '../../components/ScrollToTop'; // Import ScrollToTop
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const periods = [
@@ -267,192 +268,194 @@ const TeacherTimetable = () => {
   }
 
   return (
-    <Box sx={{ 
-      p: { xs: 1, sm: 2, md: 4 }, 
-      background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
-      minHeight: '100vh'
-    }}>
-      {/* Header Section */}
-      <Card sx={{ mb: 3, background: 'black', color: 'white' }}>
-        <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-          <Box display="flex" alignItems="center" gap={2} mb={2}>
-            <Avatar sx={{ 
-              bgcolor: 'rgba(255,255,255,0.2)', 
-              width: { xs: 40, sm: 56 }, 
-              height: { xs: 40, sm: 56 } 
-            }}>
-              <Schedule sx={{ fontSize: { xs: 24, sm: 32 } }} />
-            </Avatar>
-            <Box>
-              <Typography variant={isMobile ? "h5" : "h4"} fontWeight="bold">
-                Teaching Schedule
-              </Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                Weekly timetable for {currentUser?.name}
-              </Typography>
-            </Box>
-          </Box>
-          
-          {getCurrentDay() !== 'Sunday' && (
-            <Chip 
-              label={`Today is ${getCurrentDay()}`}
-              size={isMobile ? "small" : "medium"}
-              sx={{ 
+    <>
+      <ScrollToTop /> {/* Add ScrollToTop here */}
+      <Box sx={{ 
+        p: { xs: 1, sm: 2, md: 4 }, 
+        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+        minHeight: '100vh'
+      }}>
+        {/* Header Section */}
+        <Card sx={{ mb: 3, background: 'black', color: 'white' }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+            <Box display="flex" alignItems="center" gap={2} mb={2}>
+              <Avatar sx={{ 
                 bgcolor: 'rgba(255,255,255,0.2)', 
-                color: 'white',
-                fontWeight: 'bold'
-              }}
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Stats Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={6} sm={3}>
-          <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
-            <Avatar sx={{ 
-              bgcolor: '#e3f2fd', 
-              mr: 1.5,
-              width: { xs: 32, sm: 40 },
-              height: { xs: 32, sm: 40 }
-            }}>
-              <AccessTime sx={{ color: '#1976d2', fontSize: { xs: 18, sm: 24 } }} />
-            </Avatar>
-            <Box>
-              <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="primary">
-                {teachingSlots}
-              </Typography>
-              <Typography variant="caption" color="textSecondary">
-                Teaching Hours
-              </Typography>
-            </Box>
-          </Card>
-        </Grid>
-        <Grid item xs={6} sm={3}>
-          <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
-            <Avatar sx={{ 
-              bgcolor: '#e8f5e8', 
-              mr: 1.5,
-              width: { xs: 32, sm: 40 },
-              height: { xs: 32, sm: 40 }
-            }}>
-              <EventAvailable sx={{ color: '#388e3c', fontSize: { xs: 18, sm: 24 } }} />
-            </Avatar>
-            <Box>
-              <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="#388e3c">
-                {freeSlots}
-              </Typography>
-              <Typography variant="caption" color="textSecondary">
-                Free Periods
-              </Typography>
-            </Box>
-          </Card>
-        </Grid>
-        <Grid item xs={6} sm={3}>
-          <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
-            <Avatar sx={{ 
-              bgcolor: '#f3e5f5', 
-              mr: 1.5,
-              width: { xs: 32, sm: 40 },
-              height: { xs: 32, sm: 40 }
-            }}>
-              <CalendarToday sx={{ color: '#7b1fa2', fontSize: { xs: 18, sm: 24 } }} />
-            </Avatar>
-            <Box>
-              <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="#7b1fa2">
-                {teachingDays}
-              </Typography>
-              <Typography variant="caption" color="textSecondary">
-                Teaching Days
-              </Typography>
-            </Box>
-          </Card>
-        </Grid>
-        <Grid item xs={6} sm={3}>
-          <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
-            <Avatar sx={{ 
-              bgcolor: '#fff3e0', 
-              mr: 1.5,
-              width: { xs: 32, sm: 40 },
-              height: { xs: 32, sm: 40 }
-            }}>
-              <TrendingUp sx={{ color: '#f57c00', fontSize: { xs: 18, sm: 24 } }} />
-            </Avatar>
-            <Box>
-              <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="#f57c00">
-                {days.length}
-              </Typography>
-              <Typography variant="caption" color="textSecondary">
-                Total Days
-              </Typography>
-            </Box>
-          </Card>
-        </Grid>
-      </Grid>
-
-      {(!timetable || timetable.length === 0) ? (
-        <Card sx={{ textAlign: 'center', p: { xs: 3, sm: 6 } }}>
-          <Class sx={{ fontSize: { xs: 60, sm: 80 }, color: '#bdbdbd', mb: 2 }} />
-          <Typography variant={isMobile ? "h6" : "h5"} color="textSecondary" gutterBottom>
-            No Timetable Assigned
-          </Typography>
-          <Typography variant="body2" color="textSecondary">
-            Your teaching schedule will appear here once assigned.
-          </Typography>
-        </Card>
-      ) : isMobile ? (
-        // Mobile View - Single Day at a time
-        <Box>
-          {/* Day Navigation */}
-          <Card sx={{ mb: 2 }}>
-            <CardContent sx={{ p: 2 }}>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <IconButton onClick={handlePrevDay} size="small">
-                  <ArrowBackIos fontSize="small" />
-                </IconButton>
-                
-                <Tabs
-                  value={selectedDay}
-                  onChange={handleDayChange}
-                  variant="scrollable"
-                  scrollButtons="auto"
-                  sx={{ minHeight: 'auto' }}
-                >
-                  {days.map((day, index) => (
-                    <Tab 
-                      key={index}
-                      label={day.substring(0, 3)}
-                      sx={{ 
-                        minWidth: 'auto', 
-                        px: 1.5,
-                        fontSize: '0.8rem',
-                        minHeight: '40px',
-                      }}
-                    />
-                  ))}
-                </Tabs>
-                
-                <IconButton onClick={handleNextDay} size="small">
-                  <ArrowForwardIos fontSize="small" />
-                </IconButton>
+                width: { xs: 40, sm: 56 }, 
+                height: { xs: 40, sm: 56 } 
+              }}>
+                <Schedule sx={{ fontSize: { xs: 24, sm: 32 } }} />
+              </Avatar>
+              <Box>
+                <Typography variant={isMobile ? "h5" : "h4"} fontWeight="bold">
+                  Teaching Schedule
+                </Typography>
+                <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
+                  Weekly timetable for {currentUser?.name}
+                </Typography>
               </Box>
-            </CardContent>
-          </Card>
-
-          {/* Mobile Day Schedule */}
-          <MobileDayView day={days[selectedDay]} />
-        </Box>
-      ) : (
-        // Desktop/Tablet View - Full Timetable
-        <Card sx={{ borderRadius: 2, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
-          <CardContent sx={{ p: 0 }}>
-            <TableContainer sx={{ maxHeight: isTablet ? 500 : 'none' }}>
-              <Table 
+            </Box>
+            
+            {getCurrentDay() !== 'Sunday' && (
+              <Chip 
+                label={`Today is ${getCurrentDay()}`}
+                size={isMobile ? "small" : "medium"}
                 sx={{ 
-                  '& .MuiTableCell-root': { 
-                    borderColor: '#e0e0e0',
-                    py: { xs: 1, sm: 1.5, md: 2.5 }
+                  bgcolor: 'rgba(255,255,255,0.2)', 
+                  color: 'white',
+                  fontWeight: 'bold'
+                }}
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Stats Cards */}
+        <Grid container spacing={2} sx={{ mb: 3 }}>
+          <Grid item xs={6} sm={3}>
+            <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
+              <Avatar sx={{ 
+                bgcolor: '#e3f2fd', 
+                mr: 1.5,
+                width: { xs: 32, sm: 40 },
+                height: { xs: 32, sm: 40 }
+              }}>
+                <AccessTime sx={{ color: '#1976d2', fontSize: { xs: 18, sm: 24 } }} />
+              </Avatar>
+              <Box>
+                <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="primary">
+                  {teachingSlots}
+                </Typography>
+                <Typography variant="caption" color="textSecondary">
+                  Teaching Hours
+                </Typography>
+              </Box>
+            </Card>
+          </Grid>
+          <Grid item xs={6} sm={3}>
+            <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
+              <Avatar sx={{ 
+                bgcolor: '#e8f5e8', 
+                mr: 1.5,
+                width: { xs: 32, sm: 40 },
+                height: { xs: 32, sm: 40 }
+              }}>
+                <EventAvailable sx={{ color: '#388e3c', fontSize: { xs: 18, sm: 24 } }} />
+              </Avatar>
+              <Box>
+                <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="#388e3c">
+                  {freeSlots}
+                </Typography>
+                <Typography variant="caption" color="textSecondary">
+                  Free Periods
+                </Typography>
+              </Box>
+            </Card>
+          </Grid>
+          <Grid item xs={6} sm={3}>
+            <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
+              <Avatar sx={{ 
+                bgcolor: '#f3e5f5', 
+                mr: 1.5,
+                width: { xs: 32, sm: 40 },
+                height: { xs: 32, sm: 40 }
+              }}>
+                <CalendarToday sx={{ color: '#7b1fa2', fontSize: { xs: 18, sm: 24 } }} />
+              </Avatar>
+              <Box>
+                <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="#7b1fa2">
+                  {teachingDays}
+                </Typography>
+                <Typography variant="caption" color="textSecondary">
+                  Teaching Days
+                </Typography>
+              </Box>
+            </Card>
+          </Grid>
+          <Grid item xs={6} sm={3}>
+            <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
+              <Avatar sx={{ 
+                bgcolor: '#fff3e0', 
+                mr: 1.5,
+                width: { xs: 32, sm: 40 },
+                height: { xs: 32, sm: 40 }
+              }}>
+                <TrendingUp sx={{ color: '#f57c00', fontSize: { xs: 18, sm: 24 } }} />
+              </Avatar>
+              <Box>
+                <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color="#f57c00">
+                  {days.length}
+                </Typography>
+                <Typography variant="caption" color="textSecondary">
+                  Total Days
+                </Typography>
+              </Box>
+            </Card>
+          </Grid>
+        </Grid>
+
+        {(!timetable || timetable.length === 0) ? (
+          <Card sx={{ textAlign: 'center', p: { xs: 3, sm: 6 } }}>
+            <Class sx={{ fontSize: { xs: 60, sm: 80 }, color: '#bdbdbd', mb: 2 }} />
+            <Typography variant={isMobile ? "h6" : "h5"} color="textSecondary" gutterBottom>
+              No Timetable Assigned
+            </Typography>
+            <Typography variant="body2" color="textSecondary">
+              Your teaching schedule will appear here once assigned.
+            </Typography>
+          </Card>
+        ) : isMobile ? (
+          // Mobile View - Single Day at a time
+          <Box>
+            {/* Day Navigation */}
+            <Card sx={{ mb: 2 }}>
+              <CardContent sx={{ p: 2 }}>
+                <Box display="flex" alignItems="center" justifyContent="space-between">
+                  <IconButton onClick={handlePrevDay} size="small">
+                    <ArrowBackIos fontSize="small" />
+                  </IconButton>
+                  
+                  <Tabs
+                    value={selectedDay}
+                    onChange={handleDayChange}
+                    variant="scrollable"
+                    scrollButtons="auto"
+                    sx={{ minHeight: 'auto' }}
+                  >
+                    {days.map((day, index) => (
+                      <Tab 
+                        key={index}
+                        label={day.substring(0, 3)}
+                        sx={{ 
+                          minWidth: 'auto', 
+                          px: 1.5,
+                          fontSize: '0.8rem',
+                          minHeight: '40px',
+                        }}
+                      />
+                    ))}
+                  </Tabs>
+                  
+                  <IconButton onClick={handleNextDay} size="small">
+                    <ArrowForwardIos fontSize="small" />
+                  </IconButton>
+                </Box>
+              </CardContent>
+            </Card>
+
+            {/* Mobile Day Schedule */}
+            <MobileDayView day={days[selectedDay]} />
+          </Box>
+        ) : (
+          // Desktop/Tablet View - Full Timetable
+          <Card sx={{ borderRadius: 2, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
+            <CardContent sx={{ p: 0 }}>
+              <TableContainer sx={{ maxHeight: isTablet ? 500 : 'none' }}>
+                <Table 
+                  sx={{ 
+                    '& .MuiTableCell-root': { 
+                      borderColor: '#e0e0e0',
+                      py: { xs: 1, sm: 1.5, md: 2.5 }
                   } 
                 }}
                 size={isTablet ? "small" : "medium"}
@@ -604,7 +607,8 @@ const TeacherTimetable = () => {
           </Typography>
         </CardContent>
       </Card>
-    </Box>
+      </Box>
+    </>
   );
 };
 

@@ -2,29 +2,39 @@ import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from "react-router-dom";
 import { getSubjectList } from '../../../redux/sclassRelated/sclassHandle';
-import {deleteSubject} from '../../../redux/sclassRelated/sclassHandle'
+import { deleteSubject } from '../../../redux/sclassRelated/sclassHandle';
+import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import {
-    Paper, Box, IconButton, TextField, Typography, Table, TableBody, TableContainer, TableHead
+    Paper, Box, IconButton, TextField, Typography, Table, TableBody, TableContainer, TableHead,
+    MenuItem, Select, FormControl, InputLabel
 } from '@mui/material';
 import DeleteIcon from "@mui/icons-material/Delete";
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import { BlueButton, GreenButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
-import SearchIcon from '@mui/icons-material/Search';
+import FilterListIcon from '@mui/icons-material/FilterList';
 
 const ShowSubjects = () => {
-    const navigate = useNavigate()
+    const navigate = useNavigate();
     const dispatch = useDispatch();
-    const { subjectsList, loading, error, response } = useSelector((state) => state.sclass);
-    const { currentUser } = useSelector(state => state.user)
+    const { subjectsList, loading, error, response, sclassesList } = useSelector((state) => state.sclass);
+    const { currentUser } = useSelector(state => state.user);
 
-    const [searchTerm, setSearchTerm] = useState("");
+    const [selectedClass, setSelectedClass] = useState("");
 
     useEffect(() => {
         dispatch(getSubjectList(currentUser._id, "AllSubjects"));
+        dispatch(getAllSclasses(currentUser._id, "Sclass"));
     }, [currentUser._id, dispatch]);
+
+    // Automatically select the first class when sclassesList is available
+    useEffect(() => {
+        if (sclassesList && sclassesList.length > 0 && !selectedClass) {
+            setSelectedClass(sclassesList[0]._id);
+        }
+    }, [sclassesList, selectedClass]);
 
     if (error) {
         console.log(error);
@@ -33,34 +43,33 @@ const ShowSubjects = () => {
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
 
-   const deleteHandler = (deleteID, address) => {
-    if (window.confirm("Are you sure you want to delete this subject?")) {
-        dispatch(deleteSubject(deleteID, address))
-            .then(() => {
-                dispatch(getSubjectList(currentUser._id, "AllSubjects")); // refresh subject list
-            })
-            .catch((err) => {
-                console.error(err);
-                setMessage("Failed to delete subject.");
-                setShowPopup(true);
-            });
-    }
-};
+    const deleteHandler = (deleteID, address) => {
+        if (window.confirm("Are you sure you want to delete this subject?")) {
+            dispatch(deleteSubject(deleteID, address))
+                .then(() => {
+                    dispatch(getSubjectList(currentUser._id, "AllSubjects")); // refresh subject list
+                })
+                .catch((err) => {
+                    console.error(err);
+                    setMessage("Failed to delete subject.");
+                    setShowPopup(true);
+                });
+        }
+    };
 
-    // Filter subjects based on search term
-    const filteredSubjects = Array.isArray(subjectsList) 
-        ? subjectsList.filter(subject => 
-            subject?.subName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            subject?.sclassName?.sclassName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            subject?.sessions?.toString().toLowerCase().includes(searchTerm.toLowerCase())
-          )
+    // Filter subjects based on selected class
+    const filteredSubjects = Array.isArray(subjectsList)
+        ? subjectsList.filter(subject => {
+            if (!selectedClass) return true; // Show all if no class selected
+            return subject?.sclassName?._id === selectedClass;
+        })
         : [];
 
     const subjectColumns = [
         { id: 'subName', label: 'Subject Name', minWidth: 170 },
         { id: 'sessions', label: 'Sessions', minWidth: 170 },
         { id: 'sclassName', label: 'Class', minWidth: 170 },
-    ]
+    ];
 
     const subjectRows = filteredSubjects.map((subject) => {
         return {
@@ -98,22 +107,32 @@ const ShowSubjects = () => {
                         </Box>
                         :
                         <Paper sx={{ width: '100%', overflow: 'hidden', p: 2 }}>
-                            {/* Search Bar */}
+                            {/* Filter by Class */}
                             <Box sx={{ mb: 3 }}>
-                                <TextField
-                                    fullWidth
-                                    variant="outlined"
-                                    placeholder="Search by subject name, class name, or sessions..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    InputProps={{
-                                        startAdornment: <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />
-                                    }}
-                                    sx={{ mb: 2 }}
-                                />
+                                <FormControl fullWidth variant="outlined">
+                                    <InputLabel id="class-filter-label">Filter by Class</InputLabel>
+                                    <Select
+                                        labelId="class-filter-label"
+                                        value={selectedClass}
+                                        onChange={(e) => setSelectedClass(e.target.value)}
+                                        label="Filter by Class"
+                                        startAdornment={<FilterListIcon sx={{ color: 'text.secondary', mr: 1 }} />}
+                                        sx={{ mb: 2 }}
+                                    >
+                                        {Array.isArray(sclassesList) && sclassesList.length > 0 ? (
+                                            sclassesList.map((sclass) => (
+                                                <MenuItem key={sclass._id} value={sclass._id}>
+                                                    {sclass.sclassName}
+                                                </MenuItem>
+                                            ))
+                                        ) : (
+                                            <MenuItem value="" disabled>No classes available</MenuItem>
+                                        )}
+                                    </Select>
+                                </FormControl>
                                 <Typography variant="body2" color="text.secondary">
                                     {filteredSubjects.length} subject(s) found
-                                    {searchTerm && ` for "${searchTerm}"`}
+                                    {selectedClass && ` in selected class`}
                                 </Typography>
                             </Box>
 
@@ -131,7 +150,7 @@ const ShowSubjects = () => {
                                                         {column.label}
                                                     </StyledTableCell>
                                                 ))}
-                                                <StyledTableCell 
+                                                <StyledTableCell
                                                     align="center"
                                                     style={{ minWidth: '200px' }}
                                                 >
@@ -174,9 +193,8 @@ const ShowSubjects = () => {
                             ) : (
                                 <Box sx={{ textAlign: 'center', py: 4 }}>
                                     <Typography variant="h6" color="text.secondary">
-                                        {searchTerm ? 'No subjects found matching your search.' : 'No subjects found.'}
+                                        {selectedClass ? 'No subjects found in selected class.' : 'No classes available.'}
                                     </Typography>
-                                
                                 </Box>
                             )}
                             <SpeedDialTemplate actions={actions} />

@@ -16,10 +16,13 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
 
     // Calculate paginated rows
     const pageCount = Math.ceil(rows.length / rowsPerPage);
-    const paginatedRows = rows.slice(
-        (page - 1) * rowsPerPage,
-        page * rowsPerPage
-    );
+    
+    // ✅ Only show pagination if there are more than 15 rows
+    const shouldShowPagination = rows.length > 15;
+    
+    const paginatedRows = shouldShowPagination 
+        ? rows.slice((page - 1) * rowsPerPage, page * rowsPerPage)
+        : rows; // Show all rows if pagination is hidden
 
     const handlePrevious = () => {
         if (page > 1) {
@@ -81,11 +84,11 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                             ))}
                             {showActions && (
                                 <StyledTableCell 
-                                    align="right" // Changed from "center" to "right"
+                                    align="right"
                                     style={{ 
-                                        minWidth: '300px', // Increased width
-                                        paddingRight: '60px', // Added right padding
-                                        textAlign: 'right' // Added text align
+                                        minWidth: '300px',
+                                        paddingRight: '60px',
+                                        textAlign: 'right'
                                     }}
                                 >
                                     Actions
@@ -109,15 +112,15 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                                 })}
                                 {showActions && (
                                     <StyledTableCell 
-                                        align="right" // Changed from "center" to "right"
+                                        align="right"
                                         style={{ 
                                             textAlign: 'right',
-                                            paddingRight: '40px' // Added right padding
+                                            paddingRight: '40px'
                                         }}
                                     >
                                         <div style={{ 
                                             display: 'flex', 
-                                            justifyContent: 'flex-end', // Changed from default to "flex-end"
+                                            justifyContent: 'flex-end',
                                             alignItems: 'center',
                                             width: '100%',
                                             gap: '1rem'
@@ -132,104 +135,106 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows }) => {
                 </Table>
             </TableContainer>
 
-            {/* Page Navigation - Always Visible */}
-            <Box sx={{ 
-                display: 'flex', 
-                justifyContent: 'center', 
-                alignItems: 'center', 
-                mt: 3,
-                mb: 2,
-                gap: 1
-            }}>
-                {/* Previous Button - FIXED: Removed opacity and made disabled state darker */}
-                <IconButton
-                    onClick={handlePrevious}
-                    disabled={page === 1}
-                    sx={{ 
-                        border: '1px solid #757575', // Gray border
-                        borderRadius: 1,
-                        color: '#ffffff', // White arrow color
-                        backgroundColor: '#757575', // Gray background
-                        '&:hover:not(:disabled)': {
-                            backgroundColor: '#616161', // Darker gray on hover
-                            borderColor: '#616161',
-                        },
-                        '&:disabled': {
-                            color: '#ffffff', // White arrow when disabled
-                            backgroundColor: '#424242', // DARKER gray when disabled - NOT LIGHT
-                            borderColor: '#424242',
-                            opacity: 1, // Full opacity
-                            cursor: 'not-allowed'
-                        }
-                    }}
-                >
-                    <NavigateBeforeIcon />
-                </IconButton>
+            {/* Page Navigation - Only visible when rows > 15 */}
+            {shouldShowPagination && (
+                <Box sx={{ 
+                    display: 'flex', 
+                    justifyContent: 'center', 
+                    alignItems: 'center', 
+                    mt: 3,
+                    mb: 2,
+                    gap: 1
+                }}>
+                    {/* Previous Button */}
+                    <IconButton
+                        onClick={handlePrevious}
+                        disabled={page === 1}
+                        sx={{ 
+                            border: '1px solid #757575',
+                            borderRadius: 1,
+                            color: '#ffffff',
+                            backgroundColor: '#757575',
+                            '&:hover:not(:disabled)': {
+                                backgroundColor: '#616161',
+                                borderColor: '#616161',
+                            },
+                            '&:disabled': {
+                                color: '#ffffff',
+                                backgroundColor: '#424242',
+                                borderColor: '#424242',
+                                opacity: 1,
+                                cursor: 'not-allowed'
+                            }
+                        }}
+                    >
+                        <NavigateBeforeIcon />
+                    </IconButton>
 
-                {/* Page Numbers */}
-                {getPageNumbers().map((pageNum, index) => (
-                    pageNum === '...' ? (
-                        <Box 
-                            key={`ellipsis-${index}`}
-                            sx={{ 
-                                px: 2,
-                                py: 1,
-                                color: '#000',
-                                fontWeight: 600,
-                                fontSize: '16px'
-                            }}
-                        >
-                            ...
-                        </Box>
-                    ) : (
-                        <Button
-                            key={pageNum}
-                            onClick={() => handlePageClick(pageNum)}
-                            variant={page === pageNum ? 'contained' : 'outlined'}
-                            sx={{ 
-                                minWidth: '45px',
-                                height: '45px',
-                                color: page === pageNum ? '#fff' : '#000',
-                                backgroundColor: page === pageNum ? '#1976d2' : 'transparent',
-                                borderColor: '#9e9e9e', // Gray border for page buttons
-                                fontWeight: 700,
-                                fontSize: '16px',
-                                '&:hover': {
-                                    backgroundColor: page === pageNum ? '#1565c0' : '#f5f5f5',
-                                    borderColor: page === pageNum ? '#1976d2' : '#757575',
-                                }
-                            }}
-                        >
-                            {pageNum}
-                        </Button>
-                    )
-                ))}
+                    {/* Page Numbers */}
+                    {getPageNumbers().map((pageNum, index) => (
+                        pageNum === '...' ? (
+                            <Box 
+                                key={`ellipsis-${index}`}
+                                sx={{ 
+                                    px: 2,
+                                    py: 1,
+                                    color: '#000',
+                                    fontWeight: 600,
+                                    fontSize: '16px'
+                                }}
+                            >
+                                ...
+                            </Box>
+                        ) : (
+                            <Button
+                                key={pageNum}
+                                onClick={() => handlePageClick(pageNum)}
+                                variant={page === pageNum ? 'contained' : 'outlined'}
+                                sx={{ 
+                                    minWidth: '45px',
+                                    height: '45px',
+                                    color: page === pageNum ? '#fff' : '#000',
+                                    backgroundColor: page === pageNum ? '#1976d2' : 'transparent',
+                                    borderColor: '#9e9e9e',
+                                    fontWeight: 700,
+                                    fontSize: '16px',
+                                    '&:hover': {
+                                        backgroundColor: page === pageNum ? '#1565c0' : '#f5f5f5',
+                                        borderColor: page === pageNum ? '#1976d2' : '#757575',
+                                    }
+                                }}
+                            >
+                                {pageNum}
+                            </Button>
+                        )
+                    ))}
 
-                {/* Next Button - FIXED: Removed opacity and made disabled state darker */}
-                <IconButton
-                    onClick={handleNext}
-                    disabled={page >= pageCount}
-                    sx={{ 
-                        border: '1px solid #757575', // Gray border
-                        borderRadius: 1,
-                        color: '#ffffff', // White arrow color
-                        backgroundColor: '#757575', // Gray background
-                        '&:hover:not(:disabled)': {
-                            backgroundColor: '#616161', // Darker gray on hover
-                            borderColor: '#616161',
-                        },
-                        '&:disabled': {
-                            color: '#ffffff', // White arrow when disabled
-                            backgroundColor: '#424242', // DARKER gray when disabled - NOT LIGHT
-                            borderColor: '#424242',
-                            opacity: 1, // Full opacity
-                            cursor: 'not-allowed'
-                        }
-                    }}
-                >
-                    <NavigateNextIcon />
-                </IconButton>
-            </Box>
+                    {/* Next Button */}
+                    <IconButton
+                        onClick={handleNext}
+                        disabled={page >= pageCount}
+                        sx={{ 
+                            border: '1px solid #757575',
+                            borderRadius: 1,
+                            color: '#ffffff',
+                            backgroundColor: '#757575',
+                            '&:hover:not(:disabled)': {
+                                backgroundColor: '#616161',
+                                borderColor: '#616161',
+                            },
+                            '&:disabled': {
+                                color: '#ffffff',
+                                backgroundColor: '#424242',
+                                borderColor: '#424242',
+                                opacity: 1,
+                                cursor: 'not-allowed'
+                            }
+                        }}
+                    >
+                        <NavigateNextIcon />
+                    </IconButton>
+                </Box>
+            )}
         </>
     );
 };

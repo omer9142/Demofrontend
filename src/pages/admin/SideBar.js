@@ -21,6 +21,7 @@ import AssignmentIcon from "@mui/icons-material/Assignment";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import TrendingUp from "@mui/icons-material/TrendingUp";
+import MasterSubjectManager from "./subjectRelated/MasterSubjectManager";
 
 
 const SideBar = () => {
@@ -165,6 +166,19 @@ const SideBar = () => {
             />
           </ListItemIcon>
           <ListItemText primary="Fees" />
+        </ListItemButton>
+
+        <ListItemButton onClick={handleNavigation("/Admin/mastersubjects")}>
+          <ListItemIcon>
+            <AssignmentIcon
+              color={
+                location.pathname.startsWith("/Admin/mastersubjects")
+                  ? "primary"
+                  : "inherit"
+              }
+            />
+          </ListItemIcon>
+          <ListItemText primary="Subject Manager" />
         </ListItemButton>
 
         <ListItemButton onClick={handleNavigation("/Admin/complains")}>

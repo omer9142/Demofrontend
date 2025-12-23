@@ -11,6 +11,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import WelcomeImage from "../../assets/student-welcome.png";
 import { getTeacherTimetable } from '../../redux/timetableRelated/timetableHandle';
 import { Person, Schedule } from '@mui/icons-material';
+import ScrollToTop from '../../components/ScrollToTop'; // Import ScrollToTop
 
 const TeacherHomePage = () => {
   const dispatch = useDispatch();
@@ -297,98 +298,101 @@ const TeacherHomePage = () => {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Grid container spacing={3}>
-        {/* Welcome Card */}
-        <Grid item xs={12}>
-          <WelcomeCard>
-            <WelcomeContent>
-              <div>
-                <Typography
-                  variant="h4"
-                  sx={{ fontWeight: "bold", mb: 1, mt: -1, color: "black" }}
-                >
-                  Hey {currentUser?.name || "Teacher"}
-                </Typography>
-                <Typography
-                  variant="subtitle1"
-                  sx={{ color: "#666", fontFamily: "poppins" }}
-                >
-                  Welcome!
-                </Typography>
-              </div>
-              <TeacherAvatar>
-                <img
-                  src={WelcomeImage}
-                  alt="Welcome"
-                  style={{
-                    width: "100px",
-                    height: "140px",
-                    objectFit: "cover",
-                  }}
-                />
-              </TeacherAvatar>
-            </WelcomeContent>
-          </WelcomeCard>
-        </Grid>
+    <>
+      <ScrollToTop /> {/* Add ScrollToTop here */}
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Grid container spacing={3}>
+          {/* Welcome Card */}
+          <Grid item xs={12}>
+            <WelcomeCard>
+              <WelcomeContent>
+                <div>
+                  <Typography
+                    variant="h4"
+                    sx={{ fontWeight: "bold", mb: 1, mt: -1, color: "black" }}
+                  >
+                    Hey {currentUser?.name || "Teacher"}
+                  </Typography>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ color: "#666", fontFamily: "poppins" }}
+                  >
+                    Welcome!
+                  </Typography>
+                </div>
+                <TeacherAvatar>
+                  <img
+                    src={WelcomeImage}
+                    alt="Welcome"
+                    style={{
+                      width: "100px",
+                      height: "140px",
+                      objectFit: "cover",
+                    }}
+                  />
+                </TeacherAvatar>
+              </WelcomeContent>
+            </WelcomeCard>
+          </Grid>
 
-        {/* Stats Cards */}
-        <Grid item xs={12} md={4}>
-          <StyledPaper>
-            <CardIcon src={Students} alt="Students" />
-            <Title>Class Students</Title>
-            <Data start={0} end={numberOfStudents} duration={0.1} />
-          </StyledPaper>
+          {/* Stats Cards */}
+          <Grid item xs={12} md={4}>
+            <StyledPaper>
+              <CardIcon src={Students} alt="Students" />
+              <Title>Class Students</Title>
+              <Data start={0} end={numberOfStudents} duration={0.1} />
+            </StyledPaper>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <StyledPaper>
+              <CardIcon src={SubjectsIcon} alt="Subjects" />
+              <Title>Total Subjects</Title>
+              <Data start={0} end={numberOfSubjects} duration={0.1} />
+            </StyledPaper>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <StyledPaper>
+              <CardIcon src={ClassesIcon} alt="Classes" />
+              <Title>Total Classes</Title>
+              <Data start={0} end={numberOfClasses} duration={0.1} />
+            </StyledPaper>
+          </Grid>
+          
+          {/* Timetable Section */}
+          <Grid item xs={12}>
+            <Paper sx={{ 
+              p: 3, 
+              display: 'flex', 
+              flexDirection: 'column', 
+              borderRadius: '12px', 
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+              background: 'linear-gradient(135deg, #f5f7fa 0%, #ffffffff 100%)'
+            }}>
+              <Box display="flex" alignItems="center" gap={2} mb={3}>
+                <Schedule sx={{ fontSize: 32, color: 'black' }} />
+                <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'black' }}>
+                  Weekly Teaching Schedule
+                </Typography>
+              </Box>
+              <TimetableTable />
+            </Paper>
+          </Grid>
+          
+          {/* Notices Section */}
+          <Grid item xs={12}>
+            <Paper sx={{ 
+              p: 2, 
+              display: 'flex', 
+              flexDirection: 'column', 
+              borderRadius: '12px', 
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' 
+            }}>
+              <SeeNotice classId={selectedClassId} />
+            </Paper>
+          </Grid>
         </Grid>
-        <Grid item xs={12} md={4}>
-          <StyledPaper>
-            <CardIcon src={SubjectsIcon} alt="Subjects" />
-            <Title>Total Subjects</Title>
-            <Data start={0} end={numberOfSubjects} duration={0.1} />
-          </StyledPaper>
-        </Grid>
-        <Grid item xs={12} md={4}>
-          <StyledPaper>
-            <CardIcon src={ClassesIcon} alt="Classes" />
-            <Title>Total Classes</Title>
-            <Data start={0} end={numberOfClasses} duration={0.1} />
-          </StyledPaper>
-        </Grid>
-        
-        {/* Timetable Section */}
-        <Grid item xs={12}>
-          <Paper sx={{ 
-            p: 3, 
-            display: 'flex', 
-            flexDirection: 'column', 
-            borderRadius: '12px', 
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-            background: 'linear-gradient(135deg, #f5f7fa 0%, #ffffffff 100%)'
-          }}>
-            <Box display="flex" alignItems="center" gap={2} mb={3}>
-              <Schedule sx={{ fontSize: 32, color: 'black' }} />
-              <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'black' }}>
-                Weekly Teaching Schedule
-              </Typography>
-            </Box>
-            <TimetableTable />
-          </Paper>
-        </Grid>
-        
-        {/* Notices Section */}
-        <Grid item xs={12}>
-          <Paper sx={{ 
-            p: 2, 
-            display: 'flex', 
-            flexDirection: 'column', 
-            borderRadius: '12px', 
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' 
-          }}>
-            <SeeNotice classId={selectedClassId} />
-          </Paper>
-        </Grid>
-      </Grid>
-    </Container>
+      </Container>
+    </>
   );
 };
 

@@ -32,6 +32,7 @@ import ShowNotices from './noticeRelated/ShowNotices';
 import ShowSubjects from './subjectRelated/ShowSubjects';
 import SubjectForm from './subjectRelated/SubjectForm';
 import ViewSubject from './subjectRelated/ViewSubject';
+import MasterSubjectManager from './subjectRelated/MasterSubjectManager';
 
 import AddTeacher from './teacherRelated/AddTeacher';
 import ChooseClass from './teacherRelated/ChooseClass';
@@ -149,6 +150,8 @@ const AdminDashboard = () => {
                     <Route path="/Admin/subjects/subject/:classID/:subjectID" element={<ViewSubject />} />
                     <Route path="/Admin/subjects/chooseclass" element={<ChooseClass situation="Subject" />} />
                     <Route path="/Admin/addsubject/:id" element={<SubjectForm />} />
+                    <Route path="/Admin/mastersubjects" element={<MasterSubjectManager />} />
+
 
                     {/* Class */}
                     <Route path="/Admin/addclass" element={<AddClass />} />

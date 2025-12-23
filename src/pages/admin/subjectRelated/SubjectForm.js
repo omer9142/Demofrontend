@@ -13,7 +13,18 @@ import {
   Container,
   Alert,
   useTheme,
-  alpha
+  alpha,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Checkbox,
+  FormControlLabel,
+  Divider,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemIcon
 } from "@mui/material";
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -26,11 +37,18 @@ import {
   Save,
   Subject as SubjectIcon,
   Code,
-  Schedule
+  Schedule,
+  ListAlt,
+  Shuffle
 } from '@mui/icons-material';
+import axios from 'axios';
 
 const SubjectForm = () => {
     const [subjects, setSubjects] = useState([{ subName: "", subCode: "", sessions: "" }]);
+    const [masterListOpen, setMasterListOpen] = useState(false);
+    const [masterSubjects, setMasterSubjects] = useState([]);
+    const [selectedMasterSubjects, setSelectedMasterSubjects] = useState([]);
+    const [loadingMasterList, setLoadingMasterList] = useState(false);
 
     const dispatch = useDispatch()
     const navigate = useNavigate()
@@ -48,10 +66,79 @@ const SubjectForm = () => {
     const [message, setMessage] = useState("");
     const [loader, setLoader] = useState(false)
 
+    // Get current year
+    const currentYear = new Date().getFullYear().toString();
+
+    // Generate random 4-digit subject code
+    const generateSubjectCode = () => {
+        return Math.floor(1000 + Math.random() * 9000).toString();
+    };
+
+    // Fetch master subjects
+    const fetchMasterSubjects = async () => {
+        setLoadingMasterList(true);
+        try {
+            const result = await axios.get(`${process.env.REACT_APP_BASE_URL}/getMasterSubjects/${adminID}`);
+            if (Array.isArray(result.data)) {
+                setMasterSubjects(result.data);
+            } else {
+                setMasterSubjects([]);
+            }
+        } catch (err) {
+            console.error("Error fetching master subjects:", err);
+            setMasterSubjects([]);
+            setMessage("Error loading master subjects");
+            setShowPopup(true);
+        }
+        setLoadingMasterList(false);
+    };
+
+    const handleOpenMasterList = () => {
+        setMasterListOpen(true);
+        fetchMasterSubjects();
+    };
+
+    const handleCloseMasterList = () => {
+        setMasterListOpen(false);
+        setSelectedMasterSubjects([]);
+    };
+
+    const handleToggleMasterSubject = (subjectId) => {
+        setSelectedMasterSubjects(prev => {
+            if (prev.includes(subjectId)) {
+                return prev.filter(id => id !== subjectId);
+            } else {
+                return [...prev, subjectId];
+            }
+        });
+    };
+
+    const handleSelectAll = () => {
+        if (selectedMasterSubjects.length === masterSubjects.length) {
+            setSelectedMasterSubjects([]);
+        } else {
+            setSelectedMasterSubjects(masterSubjects.map(sub => sub._id));
+        }
+    };
+
+    const handleGenerateCodesAndAdd = () => {
+        const selectedSubjectsData = masterSubjects
+            .filter(ms => selectedMasterSubjects.includes(ms._id))
+            .map(ms => ({
+                subName: ms.subName,
+                subCode: generateSubjectCode(),
+                sessions: currentYear
+            }));
+
+        setSubjects(prev => [...prev, ...selectedSubjectsData]);
+        handleCloseMasterList();
+        setMessage(`${selectedSubjectsData.length} subject(s) added successfully!`);
+        setShowPopup(true);
+    };
+
     const handleSubjectNameChange = (index) => (event) => {
         const value = event.target.value;
         const newSubjects = [...subjects];
-        // Capitalize only the first letter
         newSubjects[index].subName = value.charAt(0).toUpperCase() + value.slice(1);
         setSubjects(newSubjects);
     };
@@ -285,6 +372,26 @@ const SubjectForm = () => {
                             >
                                 Cancel
                             </Button>
+                            
+                            <Button 
+                                variant="contained"
+                                onClick={handleOpenMasterList}
+                                startIcon={<ListAlt />}
+                                sx={{ 
+                                    px: 4, 
+                                    py: 1.5,
+                                    borderRadius: 2,
+                                    fontWeight: 'bold',
+                                    backgroundColor: '#4caf50',
+                                    color: 'white',
+                                    '&:hover': {
+                                        backgroundColor: '#45a049',
+                                    }
+                                }}
+                            >
+                                Master List
+                            </Button>
+
                             <Button 
                                 variant="contained" 
                                 color="primary" 
@@ -318,12 +425,130 @@ const SubjectForm = () => {
                         >
                             <Typography variant="body2">
                                 <strong>Tip:</strong> Subject codes are automatically converted to uppercase. 
-                                Each subject will be available for assignment to teachers.
+                                You can use the Master List to quickly add multiple subjects with auto-generated codes.
                             </Typography>
                         </Alert>
                     </CardContent>
                 </Card>
             </form>
+
+            {/* Master List Dialog */}
+            <Dialog 
+                open={masterListOpen} 
+                onClose={handleCloseMasterList}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        borderRadius: 3,
+                        boxShadow: theme.shadows[10]
+                    }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1
+                }}>
+                    <ListAlt />
+                    Master Subject List
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    {loadingMasterList ? (
+                        <Box display="flex" justifyContent="center" py={4}>
+                            <CircularProgress />
+                        </Box>
+                    ) : masterSubjects.length === 0 ? (
+                        <Alert severity="info" sx={{ borderRadius: 2 }}>
+                            No subjects in master list. Contact your administrator to add subjects.
+                        </Alert>
+                    ) : (
+                        <>
+                            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+                                <Typography variant="body2" color="text.secondary">
+                                    Select subjects to add ({selectedMasterSubjects.length} selected)
+                                </Typography>
+                                <Button 
+                                    size="small" 
+                                    onClick={handleSelectAll}
+                                    sx={{ textTransform: 'none' }}
+                                >
+                                    {selectedMasterSubjects.length === masterSubjects.length ? 'Deselect All' : 'Select All'}
+                                </Button>
+                            </Box>
+                            <Divider sx={{ mb: 2 }} />
+                            <List sx={{ maxHeight: 400, overflow: 'auto' }}>
+                                {masterSubjects.map((subject) => (
+                                    <ListItem 
+                                        key={subject._id}
+                                        sx={{
+                                            border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+                                            borderRadius: 2,
+                                            mb: 1,
+                                            backgroundColor: selectedMasterSubjects.includes(subject._id) 
+                                                ? alpha('#4caf50', 0.1) 
+                                                : 'transparent',
+                                            '&:hover': {
+                                                backgroundColor: alpha(theme.palette.primary.main, 0.05)
+                                            }
+                                        }}
+                                    >
+                                        <ListItemIcon>
+                                            <Checkbox
+                                                edge="start"
+                                                checked={selectedMasterSubjects.includes(subject._id)}
+                                                onChange={() => handleToggleMasterSubject(subject._id)}
+                                                sx={{
+                                                    color: '#4caf50',
+                                                    '&.Mui-checked': {
+                                                        color: '#4caf50',
+                                                    }
+                                                }}
+                                            />
+                                        </ListItemIcon>
+                                        <ListItemText 
+                                            primary={subject.subName}
+                                            primaryTypographyProps={{
+                                                fontWeight: selectedMasterSubjects.includes(subject._id) ? 'bold' : 'normal'
+                                            }}
+                                        />
+                                    </ListItem>
+                                ))}
+                            </List>
+                        </>
+                    )}
+                </DialogContent>
+                <DialogActions sx={{ p: 3, pt: 2 }}>
+                    <Button 
+                        onClick={handleCloseMasterList}
+                        sx={{ borderRadius: 2 }}
+                    >
+                        Cancel
+                    </Button>
+                    <Button 
+                        onClick={handleGenerateCodesAndAdd}
+                        variant="contained"
+                        disabled={selectedMasterSubjects.length === 0}
+                        startIcon={<Shuffle />}
+                        sx={{ 
+                            borderRadius: 2,
+                            backgroundColor: '#4caf50',
+                            color: 'white',
+                            fontWeight: 'bold',
+                            '&:hover': {
+                                backgroundColor: '#45a049',
+                            },
+                            '&:disabled': {
+                                backgroundColor: alpha('#4caf50', 0.3),
+                            }
+                        }}
+                    >
+                        Generate Codes & Add
+                    </Button>
+                </DialogActions>
+            </Dialog>
 
             <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
         </Container>

@@ -16,6 +16,7 @@ import { getStudentAttendance, getStudentTimetable } from "../../redux/studentRe
 import styled from "styled-components";
 import SeeNotice from "../../components/SeeNotice";
 import WelcomeImage from "../../assets/student-welcome.png";
+import ScrollToTop from "../../components/ScrollToTop";
 
 const COLORS = ["#1e4f8fff", "#c51e1eff"];
 
@@ -101,226 +102,229 @@ const StudentHomePage = () => {
   ];
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 1, mb: 4,mt:4  }}>
-      <Grid container spacing={3}>
-        {/* Welcome Card */}
-        <Grid item xs={12}>
-          <WelcomeCard>
-            <WelcomeContent>
-              <div>
-                <Typography variant="h4" sx={{ fontWeight: "bold", mb: 1, mt:-1, color: "black" }}>
-                  Hey {currentUser?.name || "Student"}
-                </Typography>
-                <Typography variant="subtitle1" sx={{ color: "#666", fontFamily: "poppins" }}>
-                  Welcome!
-                </Typography>
-              </div>
-              <StudentAvatar>
-                <img
-                  src={WelcomeImage}
-                  alt="Welcome"
-                  style={{ width: "100px", height: "140px", objectFit: "cover" }}
-                />
-              </StudentAvatar>
-            </WelcomeContent>
-          </WelcomeCard>
-        </Grid>
+    <>
+      <ScrollToTop />
+      <Container maxWidth="lg" sx={{ mt: 1, mb: 4,mt:4  }}>
+        <Grid container spacing={3}>
+          {/* Welcome Card */}
+          <Grid item xs={12}>
+            <WelcomeCard>
+              <WelcomeContent>
+                <div>
+                  <Typography variant="h4" sx={{ fontWeight: "bold", mb: 1, mt:-1, color: "black" }}>
+                    Hey {currentUser?.name || "Student"}
+                  </Typography>
+                  <Typography variant="subtitle1" sx={{ color: "#666", fontFamily: "poppins" }}>
+                    Welcome!
+                  </Typography>
+                </div>
+                <StudentAvatar>
+                  <img
+                    src={WelcomeImage}
+                    alt="Welcome"
+                    style={{ width: "100px", height: "140px", objectFit: "cover" }}
+                  />
+                </StudentAvatar>
+              </WelcomeContent>
+            </WelcomeCard>
+          </Grid>
 
-        {/* Attendance Chart */}
-        <Grid item xs={12} md={6}>
-          <AttendanceCard>
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: "bold" }}>
-              Attendance Overview
-            </Typography>
-            <ChartContainer>
-              {response ? (
-                <Typography variant="body1" sx={{ textAlign: "center" }}>
-                  No Attendance Found
-                </Typography>
-              ) : loading ? (
-                <Typography variant="body1" sx={{ textAlign: "center" }}>
-                  Loading...
-                </Typography>
-              ) : subjectAttendance && subjectAttendance.length > 0 ? (
-                <>
-                  <ResponsiveContainer width="100%" height={300}>
-                    <PieChart>
-                      <Pie
-                        data={chartData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={80}
-                        paddingAngle={5}
-                        dataKey="value"
-                        label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                      >
-                        {chartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(value) => [`${value}%`, "Percentage"]} />
-                      <Legend />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <Box sx={{ textAlign: "center", mt: 2 }}>
-                    <Typography variant="h6" color="textSecondary">
-                      Overall Attendance: {overallAttendancePercentage}%
-                    </Typography>
-                  </Box>
-                </>
+          {/* Attendance Chart */}
+          <Grid item xs={12} md={6}>
+            <AttendanceCard>
+              <Typography variant="h6" sx={{ mb: 2, fontWeight: "bold" }}>
+                Attendance Overview
+              </Typography>
+              <ChartContainer>
+                {response ? (
+                  <Typography variant="body1" sx={{ textAlign: "center" }}>
+                    No Attendance Found
+                  </Typography>
+                ) : loading ? (
+                  <Typography variant="body1" sx={{ textAlign: "center" }}>
+                    Loading...
+                  </Typography>
+                ) : subjectAttendance && subjectAttendance.length > 0 ? (
+                  <>
+                    <ResponsiveContainer width="100%" height={300}>
+                      <PieChart>
+                        <Pie
+                          data={chartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={80}
+                          paddingAngle={5}
+                          dataKey="value"
+                          label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                        >
+                          {chartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(value) => [`${value}%`, "Percentage"]} />
+                        <Legend />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <Box sx={{ textAlign: "center", mt: 2 }}>
+                      <Typography variant="h6" color="textSecondary">
+                        Overall Attendance: {overallAttendancePercentage}%
+                      </Typography>
+                    </Box>
+                  </>
+                ) : (
+                  <Typography variant="body1" sx={{ textAlign: "center" }}>
+                    No Attendance Found
+                  </Typography>
+                )}
+              </ChartContainer>
+            </AttendanceCard>
+          </Grid>
+
+          {/* Notifications Panel */}
+          <Grid item xs={12} md={6}>
+            <NotificationCard>
+              <NoticeContainer>
+                <SeeNotice />
+              </NoticeContainer>
+            </NotificationCard>
+          </Grid>
+
+          {/* Timetable Section */}
+          <Grid item xs={12}>
+            <TimetableCard>
+              <Typography variant="h6" sx={{ mb: 2, fontWeight: "bold", px: 3, pt: 2 }}>
+                Weekly Timetable
+              </Typography>
+              {timetableLoading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                  <CircularProgress />
+                </Box>
+              ) : (!timetable || timetable.length === 0) ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <Typography variant="body1" color="textSecondary">
+                    No timetable available yet
+                  </Typography>
+                </Box>
               ) : (
-                <Typography variant="body1" sx={{ textAlign: "center" }}>
-                  No Attendance Found
-                </Typography>
-              )}
-            </ChartContainer>
-          </AttendanceCard>
-        </Grid>
-
-        {/* Notifications Panel */}
-        <Grid item xs={12} md={6}>
-          <NotificationCard>
-            <NoticeContainer>
-              <SeeNotice />
-            </NoticeContainer>
-          </NotificationCard>
-        </Grid>
-
-        {/* Timetable Section */}
-        <Grid item xs={12}>
-          <TimetableCard>
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: "bold", px: 3, pt: 2 }}>
-              Weekly Timetable
-            </Typography>
-            {timetableLoading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress />
-              </Box>
-            ) : (!timetable || timetable.length === 0) ? (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <Typography variant="body1" color="textSecondary">
-                  No timetable available yet
-                </Typography>
-              </Box>
-            ) : (
-              <TableContainer>
-                <Table sx={{ '& .MuiTableCell-root': { borderColor: '#e0e0e0' } }}>
-                  <TableHead>
-                    <TableRow sx={{ bgcolor: '#fafafa' }}>
-                      <TableCell 
-                        sx={{ 
-                          fontWeight: 'bold', 
-                          fontSize: '1rem',
-                          py: 2,
-                          borderRight: '2px solid #e0e0e0'
-                        }}
-                      >
-                        Day
-                      </TableCell>
-                      {periods.map((period, index) => (
+                <TableContainer>
+                  <Table sx={{ '& .MuiTableCell-root': { borderColor: '#e0e0e0' } }}>
+                    <TableHead>
+                      <TableRow sx={{ bgcolor: '#fafafa' }}>
                         <TableCell 
-                          key={index} 
-                          align="center"
                           sx={{ 
                             fontWeight: 'bold', 
-                            fontSize: '0.85rem',
+                            fontSize: '1rem',
                             py: 2,
-                            minWidth: 100
+                            borderRight: '2px solid #e0e0e0'
                           }}
                         >
-                          {period}
+                          Day
                         </TableCell>
-                      ))}
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {days.map((day, rowIndex) => (
-                      <TableRow 
-                        key={rowIndex}
-                        sx={{ 
-                          '&:hover': { bgcolor: '#f8f9fa' },
-                          bgcolor: getCurrentDay() === day ? 'rgba(25, 118, 210, 0.08)' : 'inherit'
-                        }}
-                      >
-                        <TableCell 
+                        {periods.map((period, index) => (
+                          <TableCell 
+                            key={index} 
+                            align="center"
+                            sx={{ 
+                              fontWeight: 'bold', 
+                              fontSize: '0.85rem',
+                              py: 2,
+                              minWidth: 100
+                            }}
+                          >
+                            {period}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {days.map((day, rowIndex) => (
+                        <TableRow 
+                          key={rowIndex}
                           sx={{ 
-                            fontWeight: 'bold',
-                            fontSize: '0.95rem',
-                            py: 2,
-                            borderRight: '2px solid #e0e0e0',
-                            bgcolor: dayColors[day],
-                            color: 'white'
+                            '&:hover': { bgcolor: '#f8f9fa' },
+                            bgcolor: getCurrentDay() === day ? 'rgba(25, 118, 210, 0.08)' : 'inherit'
                           }}
                         >
-                          {day}
-                        </TableCell>
-                        {periods.map((_, colIndex) => {
-                          const subject = getCellData(day, colIndex);
-                          const isCurrent = isCurrentSlot(day, colIndex);
-                          
-                          return (
-                            <TableCell 
-                              key={colIndex} 
-                              align="center"
-                              sx={{ 
-                                py: 2,
-                                bgcolor: isCurrent ? '#e3f2fd' : 'inherit',
-                                border: isCurrent ? '2px solid #1976d2' : 'inherit'
-                              }}
-                            >
-                              {subject ? (
-                                <Box>
-                                  <Chip
-                                    label={subject}
-                                    size="small"
-                                    sx={{
-                                      bgcolor: subject === 'Unknown Subject' ? '#ffebee' : '#e8f5e8',
-                                      color: subject === 'Unknown Subject' ? '#d32f2f' : '#2e7d2e',
-                                      fontWeight: 'medium',
+                          <TableCell 
+                            sx={{ 
+                              fontWeight: 'bold',
+                              fontSize: '0.95rem',
+                              py: 2,
+                              borderRight: '2px solid #e0e0e0',
+                              bgcolor: dayColors[day],
+                              color: 'white'
+                            }}
+                          >
+                            {day}
+                          </TableCell>
+                          {periods.map((_, colIndex) => {
+                            const subject = getCellData(day, colIndex);
+                            const isCurrent = isCurrentSlot(day, colIndex);
+                            
+                            return (
+                              <TableCell 
+                                key={colIndex} 
+                                align="center"
+                                sx={{ 
+                                  py: 2,
+                                  bgcolor: isCurrent ? '#e3f2fd' : 'inherit',
+                                  border: isCurrent ? '2px solid #1976d2' : 'inherit'
+                                }}
+                              >
+                                {subject ? (
+                                  <Box>
+                                    <Chip
+                                      label={subject}
+                                      size="small"
+                                      sx={{
+                                        bgcolor: subject === 'Unknown Subject' ? '#ffebee' : '#e8f5e8',
+                                        color: subject === 'Unknown Subject' ? '#d32f2f' : '#2e7d2e',
+                                        fontWeight: 'medium',
+                                        fontSize: '0.75rem'
+                                      }}
+                                    />
+                                    {isCurrent && (
+                                      <Typography 
+                                        variant="caption" 
+                                        sx={{ 
+                                          display: 'block', 
+                                          mt: 0.5, 
+                                          color: '#1976d2',
+                                          fontWeight: 'bold',
+                                          fontSize: '0.7rem'
+                                        }}
+                                      >
+                                        Now
+                                      </Typography>
+                                    )}
+                                  </Box>
+                                ) : (
+                                  <Typography 
+                                    variant="body2" 
+                                    sx={{ 
+                                      color: '#bdbdbd',
+                                      fontStyle: 'italic',
                                       fontSize: '0.75rem'
                                     }}
-                                  />
-                                  {isCurrent && (
-                                    <Typography 
-                                      variant="caption" 
-                                      sx={{ 
-                                        display: 'block', 
-                                        mt: 0.5, 
-                                        color: '#1976d2',
-                                        fontWeight: 'bold',
-                                        fontSize: '0.7rem'
-                                      }}
-                                    >
-                                      Now
-                                    </Typography>
-                                  )}
-                                </Box>
-                              ) : (
-                                <Typography 
-                                  variant="body2" 
-                                  sx={{ 
-                                    color: '#bdbdbd',
-                                    fontStyle: 'italic',
-                                    fontSize: '0.75rem'
-                                  }}
-                                >
-                                  Free
-                                </Typography>
-                              )}
-                            </TableCell>
-                          );
-                        })}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </TimetableCard>
+                                  >
+                                    Free
+                                  </Typography>
+                                )}
+                              </TableCell>
+                            );
+                          })}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </TimetableCard>
+          </Grid>
         </Grid>
-      </Grid>
-    </Container>
+      </Container>
+    </>
   );
 };
 

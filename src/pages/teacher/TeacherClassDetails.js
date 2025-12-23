@@ -25,6 +25,7 @@ import { BlackButton, BlueButton } from "../../components/buttonStyles";
 import { getTeacherDetails } from "../../redux/teacherRelated/teacherHandle";
 import TableTemplate from "../../components/TableTemplate";
 import { KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
+import ScrollToTop from "../../components/ScrollToTop";
 
 const TeacherClassDetails = () => {
   const navigate = useNavigate();
@@ -145,92 +146,95 @@ const TeacherClassDetails = () => {
   };
 
   return (
-    <Container 
-      maxWidth={false} 
-      sx={{ 
-        width: '85%', 
-        marginLeft: 'auto', 
-        marginRight: 'auto',
-        mt: 2,
-        mb: 4
-      }}
-    >
-      {loading || teacherLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
-          <Typography variant="h6">Loading...</Typography>
-        </Box>
-      ) : (
-        <>
-          <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3 }}>
-            Class Details {classLabel ? ` - ${classLabel}` : ""}
-          </Typography>
+    <>
+      <ScrollToTop />
+      <Container 
+        maxWidth={false} 
+        sx={{ 
+          width: '85%', 
+          marginLeft: 'auto', 
+          marginRight: 'auto',
+          mt: 2,
+          mb: 4
+        }}
+      >
+        {loading || teacherLoading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
+            <Typography variant="h6">Loading...</Typography>
+          </Box>
+        ) : (
+          <>
+            <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3 }}>
+              Class Details {classLabel ? ` - ${classLabel}` : ""}
+            </Typography>
 
-          {/* class selector if multiple classes */}
-          {classIDs.length > 1 && (
-            <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
-              <FormControl size="small" sx={{ minWidth: 200 }}>
-                <InputLabel id="teacher-class-select">Class</InputLabel>
-                <Select
-                  labelId="teacher-class-select"
-                  value={selectedClassId || ""}
-                  label="Class"
-                  onChange={(e) => setSelectedClassId(e.target.value || null)}
-                >
-                  {classIDs.map((id) => {
-                    const cObj = teacherClasses.find(
-                      (c) => (typeof c === "string" ? c : c._id || c) === id
-                    );
-                    const label =
-                      cObj &&
-                        (typeof cObj === "string"
-                          ? cObj
-                          : cObj.sclassName) || id;
-                    return (
-                      <MenuItem key={id} value={id}>
-                        {label}
-                      </MenuItem>
-                    );
-                  })}
-                </Select>
-              </FormControl>
-            </Box>
-          )}
+            {/* class selector if multiple classes */}
+            {classIDs.length > 1 && (
+              <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
+                <FormControl size="small" sx={{ minWidth: 200 }}>
+                  <InputLabel id="teacher-class-select">Class</InputLabel>
+                  <Select
+                    labelId="teacher-class-select"
+                    value={selectedClassId || ""}
+                    label="Class"
+                    onChange={(e) => setSelectedClassId(e.target.value || null)}
+                  >
+                    {classIDs.map((id) => {
+                      const cObj = teacherClasses.find(
+                        (c) => (typeof c === "string" ? c : c._id || c) === id
+                      );
+                      const label =
+                        cObj &&
+                          (typeof cObj === "string"
+                            ? cObj
+                            : cObj.sclassName) || id;
+                      return (
+                        <MenuItem key={id} value={id}>
+                          {label}
+                        </MenuItem>
+                      );
+                    })}
+                  </Select>
+                </FormControl>
+              </Box>
+            )}
 
-          {/* Students Table */}
-          {getresponse ? (
-            <Box sx={{ 
-              display: "flex", 
-              justifyContent: "center", 
-              alignItems: "center", 
-              height: "200px",
-              mt: 3
-            }}>
-              <Typography variant="h6">No Students Found</Typography>
-            </Box>
-          ) : (
-            <Paper sx={{ 
-              width: "100%", 
-              overflow: "hidden", 
-              mb: 3,
-              p: 3,
-              borderRadius: 2,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-            }}>
-              <Typography variant="h5" gutterBottom sx={{ mb: 2 }}>
-                Students List:
-              </Typography>
-              {studentRows.length > 0 && (
-                <TableTemplate
-                  buttonHaver={StudentsButtonHaver}
-                  columns={studentColumns}
-                  rows={studentRows}
-                />
-              )}
-            </Paper>
-          )}
-        </>
-      )}
-    </Container>
+            {/* Students Table */}
+            {getresponse ? (
+              <Box sx={{ 
+                display: "flex", 
+                justifyContent: "center", 
+                alignItems: "center", 
+                height: "200px",
+                mt: 3
+              }}>
+                <Typography variant="h6">No Students Found</Typography>
+              </Box>
+            ) : (
+              <Paper sx={{ 
+                width: "100%", 
+                overflow: "hidden", 
+                mb: 3,
+                p: 3,
+                borderRadius: 2,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+              }}>
+                <Typography variant="h5" gutterBottom sx={{ mb: 2 }}>
+                  Students List:
+                </Typography>
+                {studentRows.length > 0 && (
+                  <TableTemplate
+                    buttonHaver={StudentsButtonHaver}
+                    columns={studentColumns}
+                    rows={studentRows}
+                  />
+                )}
+              </Paper>
+            )}
+          </>
+        )}
+      </Container>
+    </>
   );
 };
 
