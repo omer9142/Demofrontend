@@ -21,6 +21,14 @@ import {
   Container,
   IconButton,
   Tooltip,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  List,
+  ListItem,
+  ListItemText,
+  Button,
 } from "@mui/material";
 import {
   CheckCircle,
@@ -31,10 +39,17 @@ import {
   AccessTime,
   Refresh,
   TrendingUp,
+  Visibility,
+  Close,
+  PersonOutline,
+  Schedule,
 } from "@mui/icons-material";
 
 import { useSelector, useDispatch } from "react-redux";
-import { getDailyAttendanceTracker } from "../../../redux/AttendanceTracker/attendanceTrackerHandle";
+import { 
+  getDailyAttendanceTracker,
+  getClassAttendanceDetails 
+} from "../../../redux/AttendanceTracker/attendanceTrackerHandle";
 
 const AdminAttendanceTracker = () => {
   const dispatch = useDispatch();
@@ -47,6 +62,9 @@ const AdminAttendanceTracker = () => {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  const [selectedClassDetails, setSelectedClassDetails] = useState(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
 
   useEffect(() => {
     dispatch(getDailyAttendanceTracker(selectedDate));
@@ -54,6 +72,40 @@ const AdminAttendanceTracker = () => {
 
   const handleRefresh = () => {
     dispatch(getDailyAttendanceTracker(selectedDate));
+  };
+
+  const handleViewDetails = async (classData) => {
+    setDetailsDialogOpen(true);
+    setLoadingDetails(true);
+    
+    try {
+      console.log("Fetching details for class:", classData.classId, "date:", selectedDate);
+      
+      // Use Redux action with proper authentication
+      const response = await dispatch(getClassAttendanceDetails(classData.classId, selectedDate));
+      
+      console.log("Received response:", response);
+      
+      setSelectedClassDetails({
+        ...classData,
+        trackerInfo: response.trackerInfo,
+        attendanceRecords: response.attendanceRecords || []
+      });
+    } catch (err) {
+      console.error("Error fetching class details:", err);
+      setSelectedClassDetails({
+        ...classData,
+        trackerInfo: null,
+        attendanceRecords: []
+      });
+    } finally {
+      setLoadingDetails(false);
+    }
+  };
+
+  const handleCloseDialog = () => {
+    setDetailsDialogOpen(false);
+    setSelectedClassDetails(null);
   };
 
   const takenCount = dailyTracker.filter((c) => c.status === "Taken").length;
@@ -148,12 +200,6 @@ const AdminAttendanceTracker = () => {
             </CardContent>
           </Card>
         </Grid>
-
-    
-
-       
-
-       
       </Grid>
 
       {/* Error Alert */}
@@ -203,80 +249,109 @@ const AdminAttendanceTracker = () => {
                     </Box>
                   </TableCell>
                   <TableCell align="center" sx={{ fontWeight: "bold" }}>
-                    Count
+                    <Tooltip title="Number of times attendance was taken">
+                      <Box display="flex" alignItems="center" justifyContent="center" gap={0.5}>
+                        Times Taken
+                      </Box>
+                    </Tooltip>
                   </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {dailyTracker.length > 0 ? (
-                  dailyTracker.map((classData) => (
-                    <TableRow
-                      key={classData.classId}
-                      sx={{
-                        "&:hover": {
-                          bgcolor: alpha(theme.palette.primary.main, 0.05),
-                        },
-                      }}
-                    >
-                      <TableCell>
-                        <Box display="flex" alignItems="center" gap={1}>
-                          <School color="primary" fontSize="small" />
-                          <Typography variant="body2" fontWeight="medium">
-                            {classData.className}
-                          </Typography>
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" color="text.secondary">
-                          {classData.classTeacher}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="center">
-                        {classData.status === "Taken" ? (
-                          <Chip
-                            icon={<CheckCircle />}
-                            label="Taken"
-                            color="success"
-                            size="small"
-                            sx={{ fontWeight: "bold" }}
-                          />
-                        ) : (
-                          <Chip
-                            icon={<Cancel />}
-                            label="Not Taken"
-                            color="error"
-                            size="small"
-                            sx={{ fontWeight: "bold" }}
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {classData.markedAt ? (
+                  dailyTracker.map((classData) => {
+                    const timesTakenValue = classData.timesTaken || 0;
+                    
+                    return (
+                      <TableRow
+                        key={classData.classId}
+                        sx={{
+                          "&:hover": {
+                            bgcolor: alpha(theme.palette.primary.main, 0.05),
+                          },
+                        }}
+                      >
+                        <TableCell>
+                          <Box display="flex" alignItems="center" gap={1}>
+                            <School color="primary" fontSize="small" />
+                            <Typography variant="body2" fontWeight="medium">
+                              {classData.className}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell>
                           <Typography variant="body2" color="text.secondary">
-                            {new Date(classData.markedAt).toLocaleTimeString(
-                              "en-US",
-                              {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              }
+                            {classData.classTeacher}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="center">
+                          {classData.status === "Taken" ? (
+                            <Chip
+                              icon={<CheckCircle />}
+                              label="Taken"
+                              color="success"
+                              size="small"
+                              sx={{ fontWeight: "bold" }}
+                            />
+                          ) : (
+                            <Chip
+                              icon={<Cancel />}
+                              label="Not Taken"
+                              color="error"
+                              size="small"
+                              sx={{ fontWeight: "bold" }}
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {classData.markedAt ? (
+                            <Typography variant="body2" color="text.secondary">
+                              {new Date(classData.markedAt).toLocaleTimeString(
+                                "en-US",
+                                {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                }
+                              )}
+                            </Typography>
+                          ) : (
+                            <Typography variant="body2" color="text.disabled">
+                              —
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell align="center">
+                          <Box display="flex" alignItems="center" justifyContent="center" gap={1}>
+                            <Chip
+                              label={timesTakenValue}
+                              size="small"
+                              variant="outlined"
+                              color={timesTakenValue > 0 ? "success" : "default"}
+                              sx={{ fontWeight: "bold", minWidth: "40px" }}
+                            />
+                            {timesTakenValue > 0 && (
+                              <Tooltip title="View Details">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleViewDetails(classData)}
+                                  sx={{
+                                    color: theme.palette.primary.main,
+                                    border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
+                                    "&:hover": {
+                                      bgcolor: alpha(theme.palette.primary.main, 0.1),
+                                      borderColor: theme.palette.primary.main,
+                                    },
+                                  }}
+                                >
+                                  <Visibility fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                             )}
-                          </Typography>
-                        ) : (
-                          <Typography variant="body2" color="text.disabled">
-                            —
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell align="center">
-                        <Chip
-                          label={classData.attendanceCount || 0}
-                          size="small"
-                          variant="outlined"
-                          color="primary"
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 ) : (
                   <TableRow>
                     <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
@@ -301,6 +376,309 @@ const AdminAttendanceTracker = () => {
           </Box>
         </CardContent>
       </Card>
+
+      {/* Details Dialog */}
+      <Dialog
+        open={detailsDialogOpen}
+        onClose={handleCloseDialog}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            bgcolor: theme.palette.mode === "dark" ? "#1a1a1a" : "#fff",
+            minHeight: "70vh",
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            bgcolor: theme.palette.mode === "dark" ? "#000" : "#f5f5f5",
+            borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <Typography variant="h6" fontWeight="bold">
+            Attendance Details
+          </Typography>
+          <IconButton onClick={handleCloseDialog} size="small">
+            <Close />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ p: 0 }}>
+          {loadingDetails ? (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
+              <CircularProgress />
+            </Box>
+          ) : selectedClassDetails ? (
+            <Grid container sx={{ minHeight: "500px" }}>
+              {/* Left Side - Tracker Info */}
+              <Grid
+                item
+                xs={12}
+                md={5}
+                sx={{
+                  bgcolor: theme.palette.mode === "dark" ? "#0a0a0a" : "#fafafa",
+                  borderRight: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+                  p: 3,
+                }}
+              >
+                <Typography variant="h6" fontWeight="bold" mb={2}>
+                  Class Information
+                </Typography>
+                <List dense>
+                  <ListItem sx={{ px: 0 }}>
+                    <ListItemText
+                      primary={
+                        <Typography variant="caption" color="text.secondary">
+                          Class Name
+                        </Typography>
+                      }
+                      secondary={
+                        <Typography variant="body1" fontWeight="medium">
+                          {selectedClassDetails.className}
+                        </Typography>
+                      }
+                    />
+                  </ListItem>
+                  <Divider sx={{ my: 1, borderColor: alpha(theme.palette.divider, 0.3) }} />
+                  
+                  <ListItem sx={{ px: 0 }}>
+                    <ListItemText
+                      primary={
+                        <Typography variant="caption" color="text.secondary">
+                          Class Teacher
+                        </Typography>
+                      }
+                      secondary={
+                        <Typography variant="body1" fontWeight="medium">
+                          {selectedClassDetails.trackerInfo?.teacherName || selectedClassDetails.classTeacher}
+                        </Typography>
+                      }
+                    />
+                  </ListItem>
+                  <Divider sx={{ my: 1, borderColor: alpha(theme.palette.divider, 0.3) }} />
+                  
+                  <ListItem sx={{ px: 0 }}>
+                    <ListItemText
+                      primary={
+                        <Typography variant="caption" color="text.secondary">
+                          Times Taken Today
+                        </Typography>
+                      }
+                      secondary={
+                        <Chip
+                          label={selectedClassDetails.trackerInfo?.timesTaken || selectedClassDetails.timesTaken || 0}
+                          color="primary"
+                          size="small"
+                          sx={{ fontWeight: "bold", mt: 0.5 }}
+                        />
+                      }
+                    />
+                  </ListItem>
+                  <Divider sx={{ my: 1, borderColor: alpha(theme.palette.divider, 0.3) }} />
+                  
+                  <ListItem sx={{ px: 0 }}>
+                    <ListItemText
+                      primary={
+                        <Typography variant="caption" color="text.secondary">
+                          Total Students
+                        </Typography>
+                      }
+                      secondary={
+                        <Typography variant="body1" fontWeight="medium">
+                          {selectedClassDetails.trackerInfo?.totalStudents || selectedClassDetails.attendanceRecords?.length || 0}
+                        </Typography>
+                      }
+                    />
+                  </ListItem>
+                  <Divider sx={{ my: 1, borderColor: alpha(theme.palette.divider, 0.3) }} />
+                  
+                  {/* All Timestamps */}
+                  <ListItem sx={{ px: 0, flexDirection: "column", alignItems: "flex-start" }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>
+                      Attendance Marked At
+                    </Typography>
+                    <Box sx={{ width: "100%" }}>
+                      {selectedClassDetails.trackerInfo?.markedAtHistory && 
+                       selectedClassDetails.trackerInfo.markedAtHistory.length > 0 ? (
+                        selectedClassDetails.trackerInfo.markedAtHistory.map((timestamp, index) => (
+                          <Box 
+                            key={index}
+                            sx={{ 
+                              display: "flex", 
+                              alignItems: "center",
+                              gap: 1,
+                              mb: 0.5,
+                              p: 1,
+                              borderRadius: 1,
+                              bgcolor: alpha(theme.palette.primary.main, 0.05),
+                            }}
+                          >
+                            <Schedule fontSize="small" color="primary" />
+                            <Typography variant="body2" fontWeight="medium">
+                              {new Date(timestamp).toLocaleString("en-US", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                second: "2-digit",
+                                month: "short",
+                                day: "numeric"
+                              })}
+                            </Typography>
+                            {index === 0 && (
+                              <Chip 
+                                label="First" 
+                                size="small" 
+                                color="primary"
+                                sx={{ ml: "auto", fontSize: "0.7rem", height: "20px" }}
+                              />
+                            )}
+                          </Box>
+                        ))
+                      ) : selectedClassDetails.markedAtHistory && selectedClassDetails.markedAtHistory.length > 0 ? (
+                        // Fallback to classData markedAtHistory if trackerInfo doesn't have it
+                        selectedClassDetails.markedAtHistory.map((timestamp, index) => (
+                          <Box 
+                            key={index}
+                            sx={{ 
+                              display: "flex", 
+                              alignItems: "center",
+                              gap: 1,
+                              mb: 0.5,
+                              p: 1,
+                              borderRadius: 1,
+                              bgcolor: alpha(theme.palette.primary.main, 0.05),
+                            }}
+                          >
+                            <Schedule fontSize="small" color="primary" />
+                            <Typography variant="body2" fontWeight="medium">
+                              {new Date(timestamp).toLocaleString("en-US", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                second: "2-digit",
+                                month: "short",
+                                day: "numeric"
+                              })}
+                            </Typography>
+                            {index === 0 && (
+                              <Chip 
+                                label="First" 
+                                size="small" 
+                                color="primary"
+                                sx={{ ml: "auto", fontSize: "0.7rem", height: "20px" }}
+                              />
+                            )}
+                          </Box>
+                        ))
+                      ) : (
+                        <Typography variant="body2" color="text.disabled">
+                          No timestamps available
+                        </Typography>
+                      )}
+                    </Box>
+                  </ListItem>
+                </List>
+              </Grid>
+
+              {/* Right Side - Attendance Records */}
+              <Grid item xs={12} md={7} sx={{ p: 3 }}>
+                <Typography variant="h6" fontWeight="bold" mb={2}>
+                  Student Attendance
+                </Typography>
+                <Box
+                  sx={{
+                    maxHeight: "500px",
+                    overflowY: "auto",
+                    "&::-webkit-scrollbar": {
+                      width: "8px",
+                    },
+                    "&::-webkit-scrollbar-track": {
+                      bgcolor: alpha(theme.palette.grey[500], 0.1),
+                    },
+                    "&::-webkit-scrollbar-thumb": {
+                      bgcolor: alpha(theme.palette.grey[500], 0.3),
+                      borderRadius: "4px",
+                    },
+                  }}
+                >
+                  {selectedClassDetails.attendanceRecords && selectedClassDetails.attendanceRecords.length > 0 ? (
+                    <List dense>
+                      {selectedClassDetails.attendanceRecords.map((record, index) => (
+                        <React.Fragment key={record.studentId || index}>
+                          <ListItem
+                            sx={{
+                              border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+                              borderRadius: 1,
+                              mb: 1,
+                              bgcolor:
+                                record.status === "Present"
+                                  ? alpha(theme.palette.success.main, 0.05)
+                                  : alpha("#f44336", 0.05),
+                            }}
+                          >
+                            <PersonOutline
+                              sx={{
+                                mr: 2,
+                                color:
+                                  record.status === "Present"
+                                    ? theme.palette.success.main
+                                    : "#f44336",
+                              }}
+                            />
+                            <ListItemText
+                              primary={
+                                <Box display="flex" justifyContent="space-between" alignItems="center">
+                                  <Typography variant="body1" fontWeight="medium">
+                                    {record.studentName}
+                                  </Typography>
+                                  <Chip
+                                    label={record.status}
+                                    size="small"
+                                    sx={{
+                                      fontWeight: "bold",
+                                      bgcolor:
+                                        record.status === "Present"
+                                          ? theme.palette.success.main
+                                          : "#f44336",
+                                      color: "#fff",
+                                    }}
+                                  />
+                                </Box>
+                              }
+                              secondary={
+                                <Typography variant="caption" color="text.secondary">
+                                  Roll No: {record.rollNo} • Marked by: {record.markedBy}
+                                </Typography>
+                              }
+                            />
+                          </ListItem>
+                        </React.Fragment>
+                      ))}
+                    </List>
+                  ) : (
+                    <Box
+                      display="flex"
+                      flexDirection="column"
+                      alignItems="center"
+                      justifyContent="center"
+                      minHeight="300px"
+                    >
+                      <PersonOutline sx={{ fontSize: 64, color: "text.disabled", mb: 2 }} />
+                      <Typography variant="h6" color="text.secondary">
+                        No attendance records found
+                      </Typography>
+                      <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
+                        Students have not been marked for this date
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+              </Grid>
+            </Grid>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </Container>
   );
 };

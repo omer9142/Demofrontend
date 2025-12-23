@@ -129,18 +129,7 @@ const SideBar = () => {
           <ListItemText primary="Finance" />
         </ListItemButton>
 
-        <ListItemButton onClick={handleNavigation("/Admin/notices")}>
-          <ListItemIcon>
-            <AnnouncementOutlinedIcon
-              color={
-                location.pathname.startsWith("/Admin/notices")
-                  ? "primary"
-                  : "inherit"
-              }
-            />
-          </ListItemIcon>
-          <ListItemText primary="Notices" />
-        </ListItemButton>
+      
 
         <ListItemButton onClick={handleNavigation("/Admin/attendance-tracker")}>
           <ListItemIcon>
@@ -192,6 +181,19 @@ const SideBar = () => {
             />
           </ListItemIcon>
           <ListItemText primary="Complains" />
+        </ListItemButton>
+
+          <ListItemButton onClick={handleNavigation("/Admin/notices")}>
+          <ListItemIcon>
+            <AnnouncementOutlinedIcon
+              color={
+                location.pathname.startsWith("/Admin/notices")
+                  ? "primary"
+                  : "inherit"
+              }
+            />
+          </ListItemIcon>
+          <ListItemText primary="Notices" />
         </ListItemButton>
 
         <Divider sx={{ my: 1 }} />

@@ -14,6 +14,7 @@ import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import { BlueButton, GreenButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
+import Typography from '@mui/material/Typography';
 
 const ShowTeachers = () => {
     const [searchTerm, setSearchTerm] = useState('');
@@ -128,6 +129,13 @@ const ShowTeachers = () => {
                     }}
                      sx={{ width: '100%' }}
                 />
+            </Box>
+
+            {/* Total teachers found - between search filter and table */}
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2 }}>
+                <Typography variant="body2" color="text.secondary">
+                    {filteredRows.length} Teacher(s) found
+                </Typography>
             </Box>
 
             <TableContainer>

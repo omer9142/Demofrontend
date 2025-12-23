@@ -62,29 +62,63 @@ import WarningIcon from "@mui/icons-material/Warning";
 import GroupsIcon from "@mui/icons-material/Groups";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 
-// small CSV exporter
 const exportToCsv = (filename, rows) => {
-  if (!rows || !rows.length) return;
-  const header = Object.keys(rows[0]);
-  const csv = [
-    header.join(","),
-    ...rows.map((r) =>
-      header.map((k) => {
-        const val = r[k] === null || r[k] === undefined ? "" : `${r[k]}`.replace(/"/g, '""');
-        return `"${val}"`;
-      }).join(",")
-    ),
-  ].join("\n");
-
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(blob);
-  link.setAttribute("href", url);
-  link.setAttribute("download", filename);
-  link.style.visibility = "hidden";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  if (!rows || !rows.length) {
+    console.warn("No data to export");
+    return;
+  }
+  
+  // Get headers from first row
+  const headers = Object.keys(rows[0]);
+  
+  // Function to properly escape CSV values
+  const escapeCSVValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+      return '';
+    }
+    
+    // Convert to string
+    let stringValue = String(value);
+    
+    // Remove line breaks and trim
+    stringValue = stringValue.replace(/(\r\n|\n|\r)/g, ' ').trim();
+    
+    // Always wrap in quotes to ensure Excel compatibility
+    // Escape existing quotes by doubling them
+    stringValue = stringValue.replace(/"/g, '""');
+    return `"${stringValue}"`;
+  };
+  
+  // Build CSV content
+  const csvRows = [];
+  
+  // Add header row
+  csvRows.push(headers.map(escapeCSVValue).join(','));
+  
+  // Add data rows
+  rows.forEach(row => {
+    const values = headers.map(header => escapeCSVValue(row[header]));
+    csvRows.push(values.join(','));
+  });
+  
+  const csvContent = csvRows.join('\r\n'); // Use Windows line endings for better Excel compatibility
+  
+  // Create blob with UTF-8 BOM for Excel compatibility
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+  
+  // Create download link
+  const link = document.createElement('a');
+  if (link.download !== undefined) {
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
 };
 
 const STATUS_OPTIONS = ["Paid", "Unpaid", "Discounted"];
@@ -468,39 +502,154 @@ const FinanceHome = () => {
     }
   };
 
-  const handleExportSelected = () => {
-    const rows = filteredFees
-      .filter((f) => selected.has(f._id))
-      .map((f) => ({
-        student: f.student?.name || "",
-        class: getReadableClassName(f.student?.sclassName),
-        roll: f.student?.rollNum || "",
-        amount: getDisplayAmount(f), // Use the helper function
-        originalAmount: f.originalAmount || f.amount || "",
-        discountedAmount: f.discountedAmount || "",
-        dueDate: f.dueDate ? new Date(f.dueDate).toLocaleDateString() : "",
-        status: getComputedStatus(f) || "",
-        paymentDate: f.paymentDate ? new Date(f.paymentDate).toLocaleDateString() : "",
-        remarks: f.remarks || "",
-      }));
-    exportToCsv(`fees_selected_${Date.now()}.csv`, rows);
-  };
+const handleExportSelected = () => {
+  const selectedFees = filteredFees.filter((f) => selected.has(f._id));
+  
+  if (selectedFees.length === 0) {
+    setSnack({ open: true, message: "No fees selected for export" });
+    return;
+  }
+  
+  const rows = selectedFees.map((fee) => {
+    // Get student details
+    const studentName = fee.student?.name || "N/A";
+    const rollNum = fee.student?.rollNum?.toString() || "N/A";
+    
+    // Get class name
+    const className = getReadableClassName(fee.student?.sclassName, sclassesList);
+    
+    // Get amounts - handle discounted fees properly
+    let originalAmount = "";
+    let discountedAmount = "";
+    let amountPaid = "";
+    
+    if (fee.status === "Discounted") {
+      originalAmount = fee.originalAmount || fee.amount || "";
+      discountedAmount = fee.discountedAmount || "";
+      amountPaid = fee.discountedAmount || fee.amount || "";
+    } else {
+      originalAmount = fee.amount || "";
+      discountedAmount = "";
+      amountPaid = fee.amount || "";
+    }
+    
+    // Format dates properly
+    const formatDate = (dateStr) => {
+      if (!dateStr) return "";
+      try {
+        const date = new Date(dateStr);
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${month}/${day}/${year}`;
+      } catch (e) {
+        return "";
+      }
+    };
+    
+    const dueDate = formatDate(fee.dueDate);
+    const paymentDate = formatDate(fee.paymentDate);
+    
+    // Get computed status
+    const status = getComputedStatus(fee);
+    
+    // Clean remarks
+    const remarks = fee.remarks ? fee.remarks.replace(/[\r\n]+/g, ' ').trim() : "";
+    
+    // Return clean object with consistent field order
+    return {
+      "Student Name": studentName,
+      "Class": className,
+      "Roll Number": rollNum,
+      "Month": fee.month || "N/A",
+      "Original Amount": originalAmount,
+      "Discounted Amount": discountedAmount,
+      "Amount Paid": amountPaid,
+      "Due Date": dueDate,
+      "Status": status,
+      "Payment Date": paymentDate,
+      "Remarks": remarks,
+    };
+  });
+  
+  const timestamp = new Date().toISOString().split('T')[0];
+  exportToCsv(`selected_fees_${timestamp}.csv`, rows);
+  setSnack({ open: true, message: `${selectedFees.length} record(s) exported successfully` });
+};
 
-  const handleExportAll = () => {
-    const rows = filteredFees.map((f) => ({
-      student: f.student?.name || "",
-      class: getReadableClassName(f.student?.sclassName),
-      roll: f.student?.rollNum || "",
-      amount: getDisplayAmount(f), // Use the helper function
-      originalAmount: f.originalAmount || f.amount || "",
-      discountedAmount: f.discountedAmount || "",
-      dueDate: f.dueDate ? new Date(f.dueDate).toLocaleDateString() : "",
-      status: getComputedStatus(f) || "",
-      paymentDate: f.paymentDate ? new Date(f.paymentDate).toLocaleDateString() : "",
-      remarks: f.remarks || "",
-    }));
-    exportToCsv(`fees_all_${Date.now()}.csv`, rows);
-  };
+
+const handleExportAll = () => {
+  if (filteredFees.length === 0) {
+    setSnack({ open: true, message: "No fee records to export" });
+    return;
+  }
+  
+  const rows = filteredFees.map((fee) => {
+    // Get student details
+    const studentName = fee.student?.name || "N/A";
+    const rollNum = fee.student?.rollNum?.toString() || "N/A";
+    
+    // Get class name
+    const className = getReadableClassName(fee.student?.sclassName, sclassesList);
+    
+    // Get amounts - handle discounted fees properly
+    let originalAmount = "";
+    let discountedAmount = "";
+    let amountPaid = "";
+    
+    if (fee.status === "Discounted") {
+      originalAmount = fee.originalAmount || fee.amount || "";
+      discountedAmount = fee.discountedAmount || "";
+      amountPaid = fee.discountedAmount || fee.amount || "";
+    } else {
+      originalAmount = fee.amount || "";
+      discountedAmount = "";
+      amountPaid = fee.amount || "";
+    }
+    
+    // Format dates properly
+    const formatDate = (dateStr) => {
+      if (!dateStr) return "";
+      try {
+        const date = new Date(dateStr);
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${month}/${day}/${year}`;
+      } catch (e) {
+        return "";
+      }
+    };
+    
+    const dueDate = formatDate(fee.dueDate);
+    const paymentDate = formatDate(fee.paymentDate);
+    
+    // Get computed status
+    const status = getComputedStatus(fee);
+    
+    // Clean remarks
+    const remarks = fee.remarks ? fee.remarks.replace(/[\r\n]+/g, ' ').trim() : "";
+    
+    // Return clean object with consistent field order
+    return {
+      "Student Name": studentName,
+      "Class": className,
+      "Roll Number": rollNum,
+      "Month": fee.month || "N/A",
+      "Original Amount": originalAmount,
+      "Discounted Amount": discountedAmount,
+      "Amount Paid": amountPaid,
+      "Due Date": dueDate,
+      "Status": status,
+      "Payment Date": paymentDate,
+      "Remarks": remarks,
+    };
+  });
+  
+  const timestamp = new Date().toISOString().split('T')[0];
+  exportToCsv(`all_fees_${timestamp}.csv`, rows);
+  setSnack({ open: true, message: `${rows.length} record(s) exported successfully` });
+};
 
   const studentCount = filteredFees.length;
   const totalFees = computedSummary.totalFees;
@@ -510,7 +659,45 @@ const FinanceHome = () => {
   const discountedCount = computedSummary.discountedCount;
 
   const paymentRate = totalFees > 0 ? ((paidCount + discountedCount) / totalFees) * 100 : 0;
+const getCurrentMonthName = () => {
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const currentDate = new Date();
+  return months[currentDate.getMonth()];
+};
 
+const getTotalAccumulatedAmount = () => {
+  const currentMonth = getCurrentMonthName();
+  const currentYear = new Date().getFullYear();
+  
+  // Filter fees for current month
+  const currentMonthFees = fees.filter((fee) => {
+    if (!fee.month) return false;
+    
+    // Check if fee month matches current month (case-insensitive, partial match)
+    const feeMonth = fee.month.toLowerCase();
+    const checkMonth = currentMonth.toLowerCase();
+    
+    // Match patterns like "January", "Jan", "January 2024", "Jan-2024", etc.
+    return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0, 3));
+  });
+  
+  // Calculate total amount
+  const total = currentMonthFees.reduce((sum, fee) => {
+    const amount = parseFloat(fee.amount) || 0;
+    return sum + amount;
+  }, 0);
+  
+  return {
+    total: total,
+    count: currentMonthFees.length
+  };
+};
+
+const currentMonthName = getCurrentMonthName();
+const accumulatedData = getTotalAccumulatedAmount();
   return (
     <Box sx={{ p: 3, backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
       {/* Header Section */}
@@ -548,15 +735,7 @@ const FinanceHome = () => {
                 >
                   Generate Challans
                 </Button>
-                <Button 
-                  variant="outlined" 
-                  startIcon={<DoneAllIcon />} 
-                  onClick={handleBulkMarkPaid}
-                  disabled={selected.size === 0}
-                  size="small"
-                >
-                  Mark Paid ({selected.size})
-                </Button>
+            
                 <Button 
                   variant="outlined" 
                   startIcon={<DownloadIcon />} 
@@ -726,39 +905,109 @@ const FinanceHome = () => {
       </Grid>
 
       {/* Payment Progress */}
-      <Card sx={{ mb: 3, boxShadow: 1 }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography variant="h6" fontWeight="600">
-              Payment Collection Rate
-            </Typography>
-            <Typography variant="h6" color="#1976d2" fontWeight="600">
-              {paymentRate.toFixed(1)}%
-            </Typography>
-          </Box>
-          <LinearProgress 
-            variant="determinate" 
-            value={paymentRate} 
-            sx={{ 
-              height: 8, 
-              borderRadius: 4,
-              backgroundColor: '#e0e0e0',
-              '& .MuiLinearProgress-bar': {
+     <Card sx={{ mb: 3, boxShadow: 1 }}>
+  <CardContent>
+    <Typography variant="h6" fontWeight="600" gutterBottom sx={{ mb: 3 }}>
+      Payment Collection Rate
+    </Typography>
+    
+    <Grid container spacing={3}>
+      {/* Current Month Box */}
+      <Grid item xs={12} md={6}>
+        <Card sx={{ 
+          backgroundColor: '#e3f2fd',
+          borderLeft: '4px solid #1976d2',
+          height: '100%'
+        }}>
+          <CardContent>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Typography variant="body2" color="text.secondary" gutterBottom>
+                  Current Month
+                </Typography>
+                <Typography variant="h4" fontWeight="bold" color="#1976d2">
+                  {currentMonthName}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                  {new Date().getFullYear()}
+                </Typography>
+              </Box>
+              <Box sx={{ 
+                width: 60, 
+                height: 60, 
+                borderRadius: '50%', 
                 backgroundColor: '#1976d2',
-                borderRadius: 4
-              }
-            }}
-          />
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-            <Typography variant="caption" color="text.secondary">
-              Collected: {paidCount + discountedCount} / {totalFees}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Pending: {unpaidCount + overdueCount}
-            </Typography>
-          </Box>
-        </CardContent>
-      </Card>
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
+                fontSize: '1.5rem',
+                fontWeight: 'bold'
+              }}>
+                {new Date().getMonth() + 1}
+              </Box>
+            </Box>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      {/* Total Accumulated Amount Box */}
+      <Grid item xs={12} md={6}>
+        <Card sx={{ 
+          backgroundColor: '#e8f5e9',
+          borderLeft: '4px solid #2e7d32',
+          height: '100%'
+        }}>
+          <CardContent>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Typography variant="body2" color="text.secondary" gutterBottom>
+                  Total Accumulated Amount
+                </Typography>
+                <Typography variant="h4" fontWeight="bold" color="#2e7d32">
+                  Rs. {accumulatedData.total.toLocaleString()}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                  {accumulatedData.count} fee record(s) for {currentMonthName}
+                </Typography>
+              </Box>
+              <AccountBalanceWalletIcon sx={{ fontSize: 48, color: '#2e7d32', opacity: 0.3 }} />
+            </Box>
+          </CardContent>
+        </Card>
+      </Grid>
+    </Grid>
+    
+    {/* Collection Statistics */}
+    <Box sx={{ 
+      mt: 3, 
+      pt: 2, 
+      borderTop: '1px solid #e0e0e0',
+      display: 'flex', 
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 2
+    }}>
+      <Box>
+        <Typography variant="caption" color="text.secondary">
+          Collected
+        </Typography>
+        <Typography variant="body1" fontWeight="600" color="#2e7d32">
+          {paidCount + discountedCount} / {totalFees}
+        </Typography>
+      </Box>
+      <Box>
+        <Typography variant="caption" color="text.secondary">
+          Pending
+        </Typography>
+        <Typography variant="body1" fontWeight="600" color="#616161">
+          {unpaidCount + overdueCount}
+        </Typography>
+      </Box>
+   
+    </Box>
+  </CardContent>
+</Card>
 
       {/* Fees Table */}
       <Card sx={{ boxShadow: 2 }}>
@@ -778,22 +1027,39 @@ const FinanceHome = () => {
               </Grid>
               <Grid item>
                 <Stack direction="row" spacing={1}>
-                  <Button 
-                    size="small" 
-                    onClick={selectAllOnPage}
-                    sx={{ color: 'white', borderColor: 'white' }}
-                    variant="outlined"
-                  >
-                    Select All
-                  </Button>
-                  <Button 
-                    size="small" 
-                    onClick={clearSelection}
-                    sx={{ color: 'white', borderColor: 'white' }}
-                    variant="outlined"
-                  >
-                    Clear
-                  </Button>
+
+
+
+<Button 
+  variant="contained" // Changed from "outlined" to "contained" for better prominence
+  startIcon={<DoneAllIcon />} 
+  onClick={handleBulkMarkPaid}
+  disabled={selected.size === 0}
+  size="small"
+  sx={{ 
+    backgroundColor: selected.size > 0 ? '#4caf50' : '#e0f2e9', // Green when selected, light green when disabled
+    color: selected.size > 0 ? 'white' : '#757575', // White when selected, gray when disabled
+    '&:hover': selected.size > 0 ? {
+      backgroundColor: '#388e3c', // Darker green on hover when selected
+    } : {},
+    '&.Mui-disabled': {
+      backgroundColor: '#f5f5f5', // Very light gray when completely disabled
+      color: '#bdbdbd',
+    }
+  }}
+>
+  Mark Paid ({selected.size})
+</Button>
+
+<Button 
+  size="small" 
+  onClick={filteredFees.length > 0 && selected.size === filteredFees.length ? clearSelection : selectAllOnPage}
+  sx={{ color: 'white', borderColor: 'white' }}
+  variant="outlined"
+>
+  {filteredFees.length > 0 && selected.size === filteredFees.length ? 'Deselect All' : 'Select All'}
+</Button>
+             
                 </Stack>
               </Grid>
             </Grid>

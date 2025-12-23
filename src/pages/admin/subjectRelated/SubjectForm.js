@@ -1,30 +1,30 @@
 import React, { useEffect, useState } from "react";
 import {
-  Button,
-  TextField,
-  Grid,
-  Box,
-  Typography,
-  CircularProgress,
-  Card,
-  CardContent,
-  Paper,
-  IconButton,
-  Container,
-  Alert,
-  useTheme,
-  alpha,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Checkbox,
-  FormControlLabel,
-  Divider,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemIcon
+    Button,
+    TextField,
+    Grid,
+    Box,
+    Typography,
+    CircularProgress,
+    Card,
+    CardContent,
+    Paper,
+    IconButton,
+    Container,
+    Alert,
+    useTheme,
+    alpha,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    Checkbox,
+    FormControlLabel,
+    Divider,
+    List,
+    ListItem,
+    ListItemText,
+    ListItemIcon
 } from "@mui/material";
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -32,14 +32,14 @@ import { addStuff } from '../../../redux/userRelated/userHandle';
 import { underControl } from '../../../redux/userRelated/userSlice';
 import Popup from '../../../components/Popup';
 import {
-  AddCircleOutline,
-  RemoveCircleOutline,
-  Save,
-  Subject as SubjectIcon,
-  Code,
-  Schedule,
-  ListAlt,
-  Shuffle
+    AddCircleOutline,
+    RemoveCircleOutline,
+    Save,
+    Subject as SubjectIcon,
+    Code,
+    Schedule,
+    ListAlt,
+    Shuffle
 } from '@mui/icons-material';
 import axios from 'axios';
 
@@ -81,12 +81,16 @@ const SubjectForm = () => {
             const result = await axios.get(`${process.env.REACT_APP_BASE_URL}/getMasterSubjects/${adminID}`);
             if (Array.isArray(result.data)) {
                 setMasterSubjects(result.data);
+                // Select all subjects by default
+                setSelectedMasterSubjects(result.data.map(sub => sub._id));
             } else {
                 setMasterSubjects([]);
+                setSelectedMasterSubjects([]);
             }
         } catch (err) {
             console.error("Error fetching master subjects:", err);
             setMasterSubjects([]);
+            setSelectedMasterSubjects([]);
             setMessage("Error loading master subjects");
             setShowPopup(true);
         }
@@ -121,20 +125,38 @@ const SubjectForm = () => {
         }
     };
 
-    const handleGenerateCodesAndAdd = () => {
-        const selectedSubjectsData = masterSubjects
-            .filter(ms => selectedMasterSubjects.includes(ms._id))
-            .map(ms => ({
-                subName: ms.subName,
-                subCode: generateSubjectCode(),
-                sessions: currentYear
-            }));
+ const handleGenerateCodesAndAdd = () => {
+    const selectedSubjectsData = masterSubjects
+        .filter(ms => selectedMasterSubjects.includes(ms._id))
+        .map(ms => ({
+            subName: ms.subName,
+            subCode: generateSubjectCode(),
+            sessions: currentYear
+        }));
 
+    // Check if the first subject form is empty
+    const isFirstSubjectEmpty = subjects.length === 1 && 
+        subjects[0].subName === "" && 
+        subjects[0].subCode === "" && 
+        subjects[0].sessions === "";
+
+    if (isFirstSubjectEmpty && selectedSubjectsData.length > 0) {
+        // If first form is empty and we have subjects to add
+        const remainingSubjects = selectedSubjectsData.slice(1); // All subjects except first
+        const newSubjects = [
+            selectedSubjectsData[0], // First master subject goes into first form
+            ...remainingSubjects // Remaining subjects get added as new forms
+        ];
+        setSubjects(newSubjects);
+    } else {
+        // If first form is not empty, add all master subjects to the end
         setSubjects(prev => [...prev, ...selectedSubjectsData]);
-        handleCloseMasterList();
-        setMessage(`${selectedSubjectsData.length} subject(s) added successfully!`);
-        setShowPopup(true);
-    };
+    }
+
+    handleCloseMasterList();
+    setMessage(`${selectedSubjectsData.length} subject(s) added successfully!`);
+    setShowPopup(true);
+};
 
     const handleSubjectNameChange = (index) => (event) => {
         const value = event.target.value;
@@ -202,9 +224,9 @@ const SubjectForm = () => {
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
             {/* Header Section */}
-            <Card 
-                sx={{ 
-                    mb: 4, 
+            <Card
+                sx={{
+                    mb: 4,
                     background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
                     color: "white",
                     boxShadow: theme.shadows[8]
@@ -230,21 +252,21 @@ const SubjectForm = () => {
                     <CardContent sx={{ p: 4 }}>
                         {/* Subjects List */}
                         {subjects.map((subject, index) => (
-                            <Paper 
+                            <Paper
                                 key={index}
                                 elevation={2}
-                                sx={{ 
-                                    p: 3, 
-                                    mb: 3, 
+                                sx={{
+                                    p: 3,
+                                    mb: 3,
                                     borderRadius: 2,
                                     border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
                                     backgroundColor: alpha(theme.palette.background.paper, 0.5)
                                 }}
                             >
                                 <Box display="flex" alignItems="center" mb={2}>
-                                    <Typography 
-                                        variant="h6" 
-                                        color="primary" 
+                                    <Typography
+                                        variant="h6"
+                                        color="primary"
                                         fontWeight="bold"
                                         sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                                     >
@@ -274,11 +296,11 @@ const SubjectForm = () => {
                                             required
                                             InputProps={{
                                                 startAdornment: (
-                                                    <SubjectIcon 
-                                                        sx={{ 
-                                                            color: theme.palette.primary.main, 
-                                                            mr: 1 
-                                                        }} 
+                                                    <SubjectIcon
+                                                        sx={{
+                                                            color: theme.palette.primary.main,
+                                                            mr: 1
+                                                        }}
                                                     />
                                                 ),
                                             }}
@@ -296,11 +318,11 @@ const SubjectForm = () => {
                                             required
                                             InputProps={{
                                                 startAdornment: (
-                                                    <Code 
-                                                        sx={{ 
-                                                            color: theme.palette.secondary.main, 
-                                                            mr: 1 
-                                                        }} 
+                                                    <Code
+                                                        sx={{
+                                                            color: theme.palette.secondary.main,
+                                                            mr: 1
+                                                        }}
                                                     />
                                                 ),
                                             }}
@@ -320,11 +342,11 @@ const SubjectForm = () => {
                                             required
                                             InputProps={{
                                                 startAdornment: (
-                                                    <Schedule 
-                                                        sx={{ 
-                                                            color: theme.palette.info.main, 
-                                                            mr: 1 
-                                                        }} 
+                                                    <Schedule
+                                                        sx={{
+                                                            color: theme.palette.info.main,
+                                                            mr: 1
+                                                        }}
                                                     />
                                                 ),
                                             }}
@@ -359,12 +381,12 @@ const SubjectForm = () => {
 
                         {/* Action Buttons */}
                         <Box display="flex" gap={2} justifyContent="flex-end" flexWrap="wrap">
-                            <Button 
-                                variant="outlined" 
+                            <Button
+                                variant="outlined"
                                 color="secondary"
                                 onClick={() => navigate("/Admin/subjects")}
-                                sx={{ 
-                                    px: 4, 
+                                sx={{
+                                    px: 4,
                                     py: 1.5,
                                     borderRadius: 2,
                                     fontWeight: 'bold'
@@ -372,13 +394,13 @@ const SubjectForm = () => {
                             >
                                 Cancel
                             </Button>
-                            
-                            <Button 
+
+                            <Button
                                 variant="contained"
                                 onClick={handleOpenMasterList}
                                 startIcon={<ListAlt />}
-                                sx={{ 
-                                    px: 4, 
+                                sx={{
+                                    px: 4,
                                     py: 1.5,
                                     borderRadius: 2,
                                     fontWeight: 'bold',
@@ -392,14 +414,14 @@ const SubjectForm = () => {
                                 Master List
                             </Button>
 
-                            <Button 
-                                variant="contained" 
-                                color="primary" 
-                                type="submit" 
+                            <Button
+                                variant="contained"
+                                color="primary"
+                                type="submit"
                                 disabled={loader}
                                 startIcon={loader ? <CircularProgress size={20} /> : <Save />}
-                                sx={{ 
-                                    px: 4, 
+                                sx={{
+                                    px: 4,
                                     py: 1.5,
                                     borderRadius: 2,
                                     fontWeight: 'bold',
@@ -415,16 +437,16 @@ const SubjectForm = () => {
                         </Box>
 
                         {/* Info Alert */}
-                        <Alert 
-                            severity="info" 
-                            sx={{ 
+                        <Alert
+                            severity="info"
+                            sx={{
                                 mt: 3,
                                 borderRadius: 2,
                                 backgroundColor: alpha(theme.palette.info.main, 0.1)
                             }}
                         >
                             <Typography variant="body2">
-                                <strong>Tip:</strong> Subject codes are automatically converted to uppercase. 
+                                <strong>Tip:</strong> Subject codes are automatically converted to uppercase.
                                 You can use the Master List to quickly add multiple subjects with auto-generated codes.
                             </Typography>
                         </Alert>
@@ -433,8 +455,8 @@ const SubjectForm = () => {
             </form>
 
             {/* Master List Dialog */}
-            <Dialog 
-                open={masterListOpen} 
+            <Dialog
+                open={masterListOpen}
                 onClose={handleCloseMasterList}
                 maxWidth="sm"
                 fullWidth
@@ -445,7 +467,7 @@ const SubjectForm = () => {
                     }
                 }}
             >
-                <DialogTitle sx={{ 
+                <DialogTitle sx={{
                     background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
                     color: 'white',
                     display: 'flex',
@@ -470,25 +492,26 @@ const SubjectForm = () => {
                                 <Typography variant="body2" color="text.secondary">
                                     Select subjects to add ({selectedMasterSubjects.length} selected)
                                 </Typography>
-                                <Button 
-                                    size="small" 
+                                <Button
+                                    size="small"
                                     onClick={handleSelectAll}
                                     sx={{ textTransform: 'none' }}
                                 >
-                                    {selectedMasterSubjects.length === masterSubjects.length ? 'Deselect All' : 'Select All'}
+                                    {selectedMasterSubjects.length === 0 ? 'Select All' :
+                                        selectedMasterSubjects.length === masterSubjects.length ? 'Deselect All' : 'Clear Selection'}
                                 </Button>
                             </Box>
                             <Divider sx={{ mb: 2 }} />
                             <List sx={{ maxHeight: 400, overflow: 'auto' }}>
                                 {masterSubjects.map((subject) => (
-                                    <ListItem 
+                                    <ListItem
                                         key={subject._id}
                                         sx={{
                                             border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
                                             borderRadius: 2,
                                             mb: 1,
-                                            backgroundColor: selectedMasterSubjects.includes(subject._id) 
-                                                ? alpha('#4caf50', 0.1) 
+                                            backgroundColor: selectedMasterSubjects.includes(subject._id)
+                                                ? alpha('#4caf50', 0.1)
                                                 : 'transparent',
                                             '&:hover': {
                                                 backgroundColor: alpha(theme.palette.primary.main, 0.05)
@@ -508,7 +531,7 @@ const SubjectForm = () => {
                                                 }}
                                             />
                                         </ListItemIcon>
-                                        <ListItemText 
+                                        <ListItemText
                                             primary={subject.subName}
                                             primaryTypographyProps={{
                                                 fontWeight: selectedMasterSubjects.includes(subject._id) ? 'bold' : 'normal'
@@ -521,18 +544,18 @@ const SubjectForm = () => {
                     )}
                 </DialogContent>
                 <DialogActions sx={{ p: 3, pt: 2 }}>
-                    <Button 
+                    <Button
                         onClick={handleCloseMasterList}
                         sx={{ borderRadius: 2 }}
                     >
                         Cancel
                     </Button>
-                    <Button 
+                    <Button
                         onClick={handleGenerateCodesAndAdd}
                         variant="contained"
                         disabled={selectedMasterSubjects.length === 0}
                         startIcon={<Shuffle />}
-                        sx={{ 
+                        sx={{
                             borderRadius: 2,
                             backgroundColor: '#4caf50',
                             color: 'white',

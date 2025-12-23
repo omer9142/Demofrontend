@@ -5,6 +5,8 @@ import {
   getSuccess,
   getRangeSuccess,
   getFailed,
+  getDetailsSuccess,
+  getDetailsFailed,
 } from "./attendanceTrackerSlice";
 
 const REACT_APP_BASE_URL = process.env.REACT_APP_BASE_URL || "";
@@ -44,3 +46,22 @@ export const getAttendanceTrackerRange = (startDate, endDate, classId = null) =>
       dispatch(getFailed(error.response?.data?.message || error.message));
     }
   };
+
+// 🆕 NEW: Get class attendance details for a specific class and date
+export const getClassAttendanceDetails = (sclassId, date) => async (dispatch, getState) => {
+  try {
+    const { token } = getState().user;
+    const response = await axios.get(
+      `${REACT_APP_BASE_URL}/Attendance/class-details?sclassId=${sclassId}&date=${date}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    
+    console.log("Class Attendance Details Response:", response.data);
+    return response.data; // Return the data directly
+  } catch (error) {
+    console.error("Error fetching class attendance details:", error);
+    throw error;
+  }
+};

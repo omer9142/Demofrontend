@@ -4,9 +4,11 @@ import { createSlice } from "@reduxjs/toolkit";
 const initialState = {
   dailyTracker: [],
   rangeTracker: [],
+  classDetails: null,
   loading: false,
+  loadingDetails: false,
   error: null,
-  selectedDate: new Date().toISOString().split("T")[0],
+  detailsError: null,
 };
 
 const attendanceTrackerSlice = createSlice({
@@ -31,13 +33,22 @@ const attendanceTrackerSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
-    setSelectedDate: (state, action) => {
-      state.selectedDate = action.payload;
+    getDetailsRequest: (state) => {
+      state.loadingDetails = true;
+      state.detailsError = null;
     },
-    clearTracker: (state) => {
-      state.dailyTracker = [];
-      state.rangeTracker = [];
-      state.error = null;
+    getDetailsSuccess: (state, action) => {
+      state.classDetails = action.payload;
+      state.loadingDetails = false;
+      state.detailsError = null;
+    },
+    getDetailsFailed: (state, action) => {
+      state.loadingDetails = false;
+      state.detailsError = action.payload;
+    },
+    clearDetails: (state) => {
+      state.classDetails = null;
+      state.detailsError = null;
     },
   },
 });
@@ -47,8 +58,10 @@ export const {
   getSuccess,
   getRangeSuccess,
   getFailed,
-  setSelectedDate,
-  clearTracker,
+  getDetailsRequest,
+  getDetailsSuccess,
+  getDetailsFailed,
+  clearDetails,
 } = attendanceTrackerSlice.actions;
 
-export default attendanceTrackerSlice.reducer;
+export const attendanceTrackerReducer = attendanceTrackerSlice.reducer;

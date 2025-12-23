@@ -128,8 +128,16 @@ const TimetableManager = () => {
             {classesLoading || loadingTimetable ? (
                 <CircularProgress />
             ) : timetable.length === 0 ? (
-                <Box sx={{ textAlign: 'center', py: 4 }}>
-                    <Typography variant="h5" color="primary" sx={{ fontWeight: 600 }}>
+                <Box 
+                    sx={{ 
+                        textAlign: 'center', 
+                        py: 4,
+                        border: '1px solid #e0e0e0', // Gray border
+                        borderRadius: 1,
+                        backgroundColor: '#fafafa'
+                    }}
+                >
+                    <Typography variant="h6" color="text.secondary">
                         No timetable assigned yet
                     </Typography>
                 </Box>

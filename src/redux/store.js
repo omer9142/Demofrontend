@@ -9,7 +9,7 @@ import timetableReducer  from './timetableRelated/timetableSlice';
 import marksReducer from './marksRelated/marksSlice';
 import financeReducer from './financeRelated/financeSlice';
 import feeReducer  from './feeRelated/feeSlice';
-import attendanceTrackerReducer from './AttendanceTracker/attendanceTrackerSlice';
+import {attendanceTrackerReducer} from './AttendanceTracker/attendanceTrackerSlice';
 
 const store = configureStore({
     reducer: {
