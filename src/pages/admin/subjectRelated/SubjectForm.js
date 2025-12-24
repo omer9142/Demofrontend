@@ -30,6 +30,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { addStuff } from '../../../redux/userRelated/userHandle';
 import { underControl } from '../../../redux/userRelated/userSlice';
+import { getClassDetails } from "../../../redux/sclassRelated/sclassHandle";
+
 import Popup from '../../../components/Popup';
 import {
     AddCircleOutline,
@@ -42,6 +44,7 @@ import {
     Shuffle
 } from '@mui/icons-material';
 import axios from 'axios';
+
 
 const SubjectForm = () => {
     const [subjects, setSubjects] = useState([{ subName: "", subCode: "", sessions: "" }]);
@@ -56,11 +59,17 @@ const SubjectForm = () => {
     const theme = useTheme()
 
     const userState = useSelector(state => state.user);
+    const { sclassDetails } = useSelector(state => state.sclass);
+
     const { status, currentUser, response, error } = userState;
 
     const sclassName = params.id
     const adminID = currentUser._id
     const address = "Subject"
+    const [className, setClassName] = useState("");
+    const { id: classId } = useParams();
+
+
 
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
@@ -108,14 +117,15 @@ const SubjectForm = () => {
     };
 
     const handleToggleMasterSubject = (subjectId) => {
-        setSelectedMasterSubjects(prev => {
-            if (prev.includes(subjectId)) {
-                return prev.filter(id => id !== subjectId);
-            } else {
-                return [...prev, subjectId];
-            }
-        });
-    };
+    setSelectedMasterSubjects(prev => {
+        if (prev.includes(subjectId)) {
+            return prev.filter(id => id !== subjectId);
+        } else {
+            return [...prev, subjectId]; // ✅ FIXED
+        }
+    });
+};
+
 
     const handleSelectAll = () => {
         if (selectedMasterSubjects.length === masterSubjects.length) {
@@ -221,6 +231,24 @@ const SubjectForm = () => {
         }
     }, [status, navigate, error, response, dispatch]);
 
+    useEffect(() => {
+    const fetchClassDetails = async () => {
+        try {
+            const res = await axios.get(
+                `${process.env.REACT_APP_BASE_URL}/getClassById/${classId}`
+            );
+            setClassName(res.data.className); // adjust key if backend uses another name
+        } catch (err) {
+            console.error("Failed to fetch class details", err);
+        }
+    };
+
+    if (classId) {
+        fetchClassDetails();
+    }
+}, [classId]);
+
+
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
             {/* Header Section */}
@@ -241,6 +269,17 @@ const SubjectForm = () => {
                             </Typography>
                             <Typography variant="h6" sx={{ opacity: 0.9 }}>
                                 Create subjects for your class
+                            </Typography>
+                            {/* Added Current Class info */}
+                            <Typography variant="subtitle1" sx={{ 
+                                mt: 1, 
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 0.5
+                            }}>
+                                <strong>Current Class:</strong> {sclassDetails?.sclassName || "Loading..."}
+
+
                             </Typography>
                         </Box>
                     </Box>

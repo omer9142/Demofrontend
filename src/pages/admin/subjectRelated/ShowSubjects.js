@@ -6,7 +6,7 @@ import { deleteSubject } from '../../../redux/sclassRelated/sclassHandle';
 import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import {
-    Paper, Box, IconButton, TextField, Typography, Table, TableBody, TableContainer, TableHead,
+    Paper, Box, IconButton, Typography, Table, TableBody, TableContainer, TableHead,
     MenuItem, Select, FormControl, InputLabel
 } from '@mui/material';
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -99,11 +99,55 @@ const ShowSubjects = () => {
                 :
                 <>
                     {response ?
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                            <GreenButton variant="contained"
-                                onClick={() => navigate("/Admin/subjects/chooseclass")}>
-                                Add Subjects
-                            </GreenButton>
+                        // When there are no subjects available
+                        <Box sx={{ 
+                            display: 'flex', 
+                            justifyContent: 'center', 
+                            alignItems: 'center', 
+                            minHeight: '60vh',
+                            position: 'relative'
+                        }}>
+                            <Box 
+                                sx={{ 
+                                    border: '2px solid',
+                                    borderColor: 'grey.300',
+                                    borderRadius: 2,
+                                    p: 6,
+                                    textAlign: 'center',
+                                    width: '100%',
+                                    maxWidth: 800,
+                                    boxShadow: 1,
+                                    position: 'relative'
+                                }}
+                            >
+                                <Typography 
+                                    variant="h5" 
+                                    sx={{ 
+                                        color: 'text.primary',
+                                        mb: 2,
+                                        fontWeight: 'medium'
+                                    }}
+                                >
+                                    No subjects available.
+                                </Typography>
+                                <Typography 
+                                    variant="body1" 
+                                    sx={{ 
+                                        color: 'text.secondary',
+                                        mb: 4
+                                    }}
+                                >
+                                    Create Subjects to get started
+                                </Typography>
+                                <Box sx={{ position: 'absolute', bottom: 16, left: 16 }}>
+                                    <GreenButton 
+                                        variant="contained"
+                                        onClick={() => navigate("/Admin/subjects/chooseclass")}
+                                    >
+                                        Add Subjects
+                                    </GreenButton>
+                                </Box>
+                            </Box>
                         </Box>
                         :
                         <Paper sx={{ width: '100%', overflow: 'hidden', p: 2 }}>
@@ -191,10 +235,55 @@ const ShowSubjects = () => {
                                     </Table>
                                 </TableContainer>
                             ) : (
-                                <Box sx={{ textAlign: 'center', py: 4 }}>
-                                    <Typography variant="h6" color="text.secondary">
-                                        {selectedClass ? 'No subjects found in selected class.' : 'No classes available.'}
-                                    </Typography>
+                                // When there are classes but no subjects in the selected class
+                                <Box sx={{ 
+                                    display: 'flex', 
+                                    justifyContent: 'center', 
+                                    alignItems: 'center', 
+                                    minHeight: '50vh',
+                                    position: 'relative'
+                                }}>
+                                    <Box 
+                                        sx={{ 
+                                            border: '2px solid',
+                                            borderColor: 'grey.300',
+                                            borderRadius: 2,
+                                            p: 6,
+                                            textAlign: 'center',
+                                            width: '100%',
+                                            maxWidth: 800,
+                                            boxShadow: 1,
+                                            position: 'relative'
+                                        }}
+                                    >
+                                        <Typography 
+                                            variant="h5" 
+                                            sx={{ 
+                                                color: 'text.primary',
+                                                mb: 2,
+                                                fontWeight: 'medium'
+                                            }}
+                                        >
+                                            No subjects available.
+                                        </Typography>
+                                        <Typography 
+                                            variant="body1" 
+                                            sx={{ 
+                                                color: 'text.secondary',
+                                                mb: 4
+                                            }}
+                                        >
+                                            Create Subjects to get started
+                                        </Typography>
+                                        <Box sx={{ position: 'absolute', bottom: 16, left: 16 }}>
+                                            <GreenButton 
+                                                variant="contained"
+                                                onClick={() => navigate("/Admin/subjects/chooseclass")}
+                                            >
+                                                Add Subjects
+                                            </GreenButton>
+                                        </Box>
+                                    </Box>
                                 </Box>
                             )}
                             <SpeedDialTemplate actions={actions} />
