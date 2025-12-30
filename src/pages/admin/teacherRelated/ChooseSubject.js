@@ -32,7 +32,7 @@ const ChooseSubject = ({ situation }) => {
   const [submittingId, setSubmittingId] = useState(null);
   const [selectedSubject, setSelectedSubject] = useState(null);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [chosenSubjects, setChosenSubjects] = useState(new Set()); // Track multiple chosen subjects
+  const [chosenSubjects, setChosenSubjects] = useState(new Set());
 
   const { subjectsList, loading, error, response } = useSelector((state) => state.sclass);
 
@@ -80,9 +80,10 @@ const ChooseSubject = ({ situation }) => {
     
     try {
       await dispatch(updateTeachSubject(teacherId, subjectId));
-      // Add to chosen subjects set
+      // Add to chosen subjects set without showing green popup
       setChosenSubjects(prev => new Set([...prev, subjectId]));
-      setShowSuccess(true);
+      // Don't show success alert
+      // setShowSuccess(true); // REMOVED
     } catch (error) {
       console.error("Failed to assign subject:", error);
     } finally {
@@ -92,10 +93,8 @@ const ChooseSubject = ({ situation }) => {
 
   const handleChooseSubject = (subjectId, subjectName) => {
     if (situation === "Norm") {
-      // For normal flow, navigate immediately
       navigate("/Admin/teachers/addteacher/" + subjectId);
     } else {
-      // For teacher flow, assign the subject
       updateSubjectHandler(teacherID, subjectId, subjectName);
     }
   };
@@ -110,21 +109,7 @@ const ChooseSubject = ({ situation }) => {
 
   return (
     <Paper sx={{ width: '100%', overflow: 'hidden', p: 3 }}>
-      {/* Success Message */}
-      <Snackbar 
-        open={showSuccess} 
-        autoHideDuration={3000} 
-        onClose={handleCloseSuccess}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert 
-          onClose={handleCloseSuccess} 
-          severity="success" 
-          sx={{ width: '100%' }}
-        >
-          Successfully assigned {selectedSubject} to teacher!
-        </Alert>
-      </Snackbar>
+      {/* REMOVED Success Message Snackbar */}
 
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
@@ -143,11 +128,11 @@ const ChooseSubject = ({ situation }) => {
         </PurpleButton>
       </Box>
 
-      {/* Chosen Subjects Indicator */}
+      {/* Chosen Subjects Indicator - Simplified without green background */}
       {situation === "Teacher" && chosenSubjects.size > 0 && (
-        <Box sx={{ mb: 2, p: 2, bgcolor: 'success.light', borderRadius: 1 }}>
-          <Typography variant="body1" sx={{ fontWeight: 500, color: 'success.dark', mb: 1 }}>
-            ✅ {chosenSubjects.size} subject(s) assigned successfully
+        <Box sx={{ mb: 2, p: 2, bgcolor: 'background.paper', border: '1px solid #e0e0e0', borderRadius: 1 }}>
+          <Typography variant="body1" sx={{ fontWeight: 500, mb: 1 }}>
+            ✅ {chosenSubjects.size} subject(s) assigned
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             {subjectsList
@@ -156,7 +141,6 @@ const ChooseSubject = ({ situation }) => {
                 <Chip
                   key={subject._id}
                   label={`${subject.subName} (${subject.subCode})`}
-                  color="success"
                   variant="outlined"
                   size="small"
                 />
@@ -186,20 +170,19 @@ const ChooseSubject = ({ situation }) => {
                 <StyledTableRow 
                   key={subject._id}
                   sx={{
-                    backgroundColor: isChosen ? 'success.light' : 'transparent',
-                    transition: 'background-color 0.3s ease',
+                    // REMOVED green background styling
                     '&:hover': {
-                      backgroundColor: isChosen ? 'success.light' : 'action.hover',
+                      backgroundColor: 'action.hover',
                     }
                   }}
                 >
-                  <StyledTableCell component="th" scope="row" style={{ color: "white" }}>
+                  <StyledTableCell component="th" scope="row">
                     {index + 1}
                   </StyledTableCell>
                   
                   <StyledTableCell align="center">
                     {isChosen ? (
-                      <CheckCircleIcon color="success" sx={{ fontSize: 24 }} />
+                      <CheckCircleIcon color="primary" sx={{ fontSize: 24 }} /> // Changed from success to primary
                     ) : (
                       <RadioButtonUncheckedIcon color="disabled" sx={{ fontSize: 24 }} />
                     )}
@@ -210,7 +193,7 @@ const ChooseSubject = ({ situation }) => {
                       variant="body1" 
                       sx={{ 
                         fontWeight: isChosen ? 600 : 400,
-                        color: isChosen ? 'success.dark' : 'text.primary'
+                        // REMOVED green text color
                       }}
                     >
                       {subject.subName}
@@ -222,7 +205,6 @@ const ChooseSubject = ({ situation }) => {
                       variant="body2"
                       sx={{ 
                         fontFamily: 'monospace',
-                        color: isChosen ? 'success.dark' : 'text.primary'
                       }}
                     >
                       {subject.subCode}
@@ -245,12 +227,7 @@ const ChooseSubject = ({ situation }) => {
                         onClick={() => handleChooseSubject(subject._id, subject.subName)}
                         startIcon={isChosen ? <CheckCircleIcon /> : <RadioButtonUncheckedIcon />}
                         sx={{
-                          backgroundColor: isChosen ? 'transparent' : undefined,
-                          color: isChosen ? 'success.main' : undefined,
-                          borderColor: isChosen ? 'success.main' : undefined,
-                          '&:hover': {
-                            backgroundColor: isChosen ? 'success.light' : undefined,
-                          }
+                          // Simplified button styling without green colors
                         }}
                       >
                         {isSubmitting ? (

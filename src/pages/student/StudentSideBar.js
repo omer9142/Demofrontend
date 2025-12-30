@@ -22,12 +22,13 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import GradeIcon from '@mui/icons-material/Grade';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
+import CampaignIcon from '@mui/icons-material/Campaign'; // Add this icon for Notices
 
 const StudentSideBar = ({ open }) => {
     const location = useLocation();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-    const navigate = useNavigate(); // Add this hook
+    const navigate = useNavigate();
 
     const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
 
@@ -35,7 +36,7 @@ const StudentSideBar = ({ open }) => {
         setMobileDrawerOpen(!mobileDrawerOpen);
     };
 
-    // Navigation handler function - same as admin sidebar
+    // Navigation handler function
     const handleNavigation = (path) => (e) => {
         e.preventDefault();
         navigate(path);
@@ -113,6 +114,16 @@ const StudentSideBar = ({ open }) => {
                 </ListItemButton>
 
                 <ListItemButton
+                    onClick={handleNavigation("/Student/notices")}
+                    sx={sidebarStyles}
+                >
+                    <ListItemIcon sx={iconStyles}>
+                        <CampaignIcon />
+                    </ListItemIcon>
+                    <ListItemText primary="Notices" />
+                </ListItemButton>
+
+                <ListItemButton
                     onClick={handleNavigation("/Student/fees")}
                     sx={sidebarStyles}
                 >
@@ -163,15 +174,11 @@ const StudentSideBar = ({ open }) => {
     if (isMobile) {
         return (
             <>
-                {/* Mobile Toggle Button - White when drawer is open, Black when closed */}
+                {/* Mobile Toggle Button */}
                 <IconButton
                     onClick={handleDrawerToggle}
                     sx={{
                         color: mobileDrawerOpen ? 'white' : 'black',
-                       
-                        '&:hover': {
-                          
-                        },
                         border: mobileDrawerOpen ? '1px solid white' : '1px solid transparent',
                         transition: 'all 0.3s ease'
                     }}
@@ -258,6 +265,8 @@ const StudentSideBar = ({ open }) => {
                     {open && <ListItemText primary="Timetable" />}
                 </ListItemButton>
 
+               
+
                 <ListItemButton
                     onClick={handleNavigation("/Student/fees")}
                     sx={sidebarStyles}
@@ -276,6 +285,16 @@ const StudentSideBar = ({ open }) => {
                         <AnnouncementOutlinedIcon />
                     </ListItemIcon>
                     {open && <ListItemText primary="Complain" />}
+                </ListItemButton>
+                
+                <ListItemButton
+                    onClick={handleNavigation("/Student/notices")}
+                    sx={sidebarStyles}
+                >
+                    <ListItemIcon sx={iconStyles}>
+                        <CampaignIcon />
+                    </ListItemIcon>
+                    {open && <ListItemText primary="Notices" />}
                 </ListItemButton>
             </React.Fragment>
 

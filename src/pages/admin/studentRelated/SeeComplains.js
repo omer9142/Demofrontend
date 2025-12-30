@@ -31,13 +31,10 @@ import {
   RadioButtonUnchecked,
   Delete,
   Refresh,
-  Visibility,
-  MarkEmailRead,
   TrendingUp,
   Comment,
-  Person,
   AccessTime,
-  Email
+  CheckCircleOutline as CheckCircleOutlineIcon
 } from '@mui/icons-material';
 import { 
   getAllComplains, 
@@ -54,7 +51,6 @@ const SeeComplains = () => {
   const { complainsList, loading, error, response } = useSelector((state) => state.complain);
   const { currentUser } = useSelector(state => state.user);
 
-  const [selectedComplain, setSelectedComplain] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" });
 
   useEffect(() => {
@@ -86,10 +82,6 @@ const SeeComplains = () => {
     }
   };
 
-  const handleViewDetails = (row) => {
-    setSelectedComplain(row);
-  };
-
   const handleMarkAllPending = async () => {
     const resolvedComplains = complainsList.filter(complain => complain.status === 'resolved');
     const resolvedIds = resolvedComplains.map(complain => complain._id);
@@ -111,7 +103,6 @@ const SeeComplains = () => {
       try {
         await dispatch(deleteComplain(complainId, currentUser._id));
         setSnackbar({ open: true, message: "Complaint deleted successfully", severity: "success" });
-        setSelectedComplain(null);
       } catch (error) {
         setSnackbar({ open: true, message: "Failed to delete complaint", severity: "error" });
       }
@@ -120,7 +111,6 @@ const SeeComplains = () => {
 
   const handleRefresh = () => {
     dispatch(getAllComplains(currentUser._id, "Complain"));
-    setSelectedComplain(null);
   };
 
   const handleCloseSnackbar = () => {
@@ -129,7 +119,7 @@ const SeeComplains = () => {
 
   const complainColumns = [
     { id: 'user', label: 'User', minWidth: 150 },
-    { id: 'complaint', label: 'Complaint', minWidth: 200 },
+    { id: 'complaint', label: 'Complaint', minWidth: 250 }, // Increased width to show more text
     { id: 'date', label: 'Date', minWidth: 120 },
     { id: 'status', label: 'Status', minWidth: 100 },
   ];
@@ -139,27 +129,21 @@ const SeeComplains = () => {
     const date = new Date(complain.date);
     const dateString = date.toString() !== "Invalid Date" ? date.toISOString().substring(0, 10) : "Invalid Date";
 
+    // Show more text in the complaint column since we don't have details view
+    const complaintText = complain.complaint.length > 80 ? complain.complaint.substring(0, 80) + '...' : complain.complaint;
+
     return {
       user: userName,
-      complaint: complain.complaint.length > 50 ? complain.complaint.substring(0, 50) + '...' : complain.complaint,
+      complaint: complaintText,
       date: dateString,
       status: complain.status,
       id: complain._id,
-      fullComplaint: complain.complaint,
       dbStatus: complain.status,
     };
   }) || [];
 
   const ComplainButtonHaver = ({ row }) => (
     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-      <IconButton
-        size="small"
-        onClick={() => handleViewDetails(row)}
-        color="primary"
-        disabled={loading}
-      >
-        <Visibility />
-      </IconButton>
       <IconButton
         size="small"
         onClick={() => handleDeleteComplain(row.id)}
@@ -187,30 +171,6 @@ const SeeComplains = () => {
   const resolvedComplains = complainRows.filter(row => row.dbStatus === 'resolved');
   const pendingComplains = complainRows.filter(row => row.dbStatus === 'pending');
 
-  const getInitials = (name) => {
-    if (!name || name === 'Unknown User') return '??';
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .substring(0, 2);
-  };
-
-  const getRandomColor = (str) => {
-    if (!str) return '#666666';
-    const colors = [
-      '#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5',
-      '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4caf50',
-      '#8bc34a', '#cddc39', '#ffeb3b', '#ffc107', '#ff9800'
-    ];
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return colors[Math.abs(hash) % colors.length];
-  };
-
   const getStatusChip = (status) => {
     const statusConfig = {
       pending: { label: 'Pending', color: 'default' },
@@ -232,7 +192,7 @@ const SeeComplains = () => {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      {/* Header - Updated to match Attendance Tracker style */}
+      {/* Header */}
       <Card
         sx={{
           mb: 3,
@@ -309,9 +269,9 @@ const SeeComplains = () => {
         </Grid>
         <Grid item xs={12} md={4}>
           <Card sx={{ height: "100%", boxShadow: 3 }}>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <CardContent sx={{ display: 'flex', alignItems:"center", gap: 2 }}>
               <Avatar sx={{ bgcolor: alpha('#4caf50', 0.1), color: '#4caf50' }}>
-                <CheckCircleOutline />
+                <CheckCircleOutlineIcon />
               </Avatar>
               <Box>
                 <Typography variant="h4" fontWeight="bold">
@@ -332,8 +292,8 @@ const SeeComplains = () => {
         </Alert>
       ) : (
         <Grid container spacing={3}>
-          {/* Pending Complaints Table */}
-          <Grid item xs={12} lg={12}>
+          {/* Pending Complaints Table - Full width */}
+          <Grid item xs={12}>
             <Card sx={{ boxShadow: 3, borderRadius: 2, mb: 3 }}>
               <CardContent sx={{ p: 0 }}>
                 <Box sx={{ 
@@ -355,16 +315,18 @@ const SeeComplains = () => {
                   />
                 ) : (
                   <Box sx={{ p: 4, textAlign: 'center' }}>
-                    <CheckCircleOutline sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
-                    <Typography variant="h6" color="text.secondary">
+                    <CheckCircleOutlineIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
+                    <Typography variant="h6" color="textSecondary">
                       All complaints are resolved!
                     </Typography>
                   </Box>
                 )}
               </CardContent>
             </Card>
+          </Grid>
 
-            {/* Resolved Complaints Table - Now below Pending Complaints and same size */}
+          {/* Resolved Complaints Table - Full width, placed under Pending Complaints */}
+          <Grid item xs={12}>
             <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
               <CardContent sx={{ p: 0 }}>
                 <Box sx={{ 
@@ -376,7 +338,7 @@ const SeeComplains = () => {
                 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge badgeContent={resolvedComplains.length} color="error">
-                      <CheckCircleOutline />
+                      <CheckCircleOutlineIcon />
                     </Badge>
                     <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
                       Resolved Complaints ({resolvedComplains.length})
@@ -409,7 +371,7 @@ const SeeComplains = () => {
                 ) : (
                   <Box sx={{ p: 4, textAlign: 'center' }}>
                     <RadioButtonUnchecked sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
-                    <Typography variant="h6" color="text.secondary">
+                    <Typography variant="h6" color="textSecondary">
                       No resolved complaints yet
                     </Typography>
                   </Box>
@@ -417,53 +379,6 @@ const SeeComplains = () => {
               </CardContent>
             </Card>
           </Grid>
-
-          {/* Selected Complaint Details Card - Now in a separate column */}
-          {selectedComplain && (
-            <Grid item xs={12} lg={12}>
-              <Card sx={{ boxShadow: 3, borderRadius: 2, mt: 3 }}>
-                <CardContent sx={{ p: 0 }}>
-                  <Box sx={{ 
-                    p: 2, 
-                    backgroundColor: '#2196f3', 
-                    color: 'white' 
-                  }}>
-                    <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                      Complaint Details
-                    </Typography>
-                  </Box>
-                  <Box sx={{ p: 3 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                      <Avatar sx={{ bgcolor: getRandomColor(selectedComplain.user), mr: 2 }}>
-                        {getInitials(selectedComplain.user)}
-                      </Avatar>
-                      <Box>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                          {selectedComplain.user}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {selectedComplain.date}
-                        </Typography>
-                      </Box>
-                    </Box>
-                    <Typography variant="body2" sx={{ mb: 2, lineHeight: 1.6, p: 2, backgroundColor: '#f9f9f9', borderRadius: 1 }}>
-                      {selectedComplain.fullComplaint || selectedComplain.complaint}
-                    </Typography>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      {getStatusChip(selectedComplain.dbStatus)}
-                      <Button
-                        size="small"
-                        onClick={() => setSelectedComplain(null)}
-                        color="inherit"
-                      >
-                        Close Details
-                      </Button>
-                    </Box>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-          )}
         </Grid>
       )}
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getStudentTimetable } from '../../redux/studentRelated/studentHandle';
 import {
+  Box,
   Paper,
   Table,
   TableBody,
@@ -10,15 +11,13 @@ import {
   TableHead,
   TableRow,
   Typography,
-  Box,
   CircularProgress,
   Card,
   CardContent,
   Chip,
-  Grid,
   Avatar,
-  useTheme,
   useMediaQuery,
+  useTheme,
   Tabs,
   Tab,
   IconButton,
@@ -26,11 +25,7 @@ import {
 import { 
   Schedule, 
   Class, 
-  Person, 
-  AccessTime,
-  EventAvailable,
-  CalendarToday,
-  TrendingUp,
+  Person,
   ArrowBackIos,
   ArrowForwardIos 
 } from '@mui/icons-material';
@@ -38,145 +33,76 @@ import ScrollToTop from '../../components/ScrollToTop';
 
 // Constants outside component
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const PERIODS = [
-  "Period 1",
-  "Period 2", 
-  "Period 3",
-  "Period 4",
-  "Period 5",
-  "Period 6",
-  "Period 7",
-  "Period 8",
+const PERIODS = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"];
+const FULL_PERIODS = [
+  "Period 1", "Period 2", "Period 3", "Period 4", 
+  "Period 5", "Period 6", "Period 7", "Period 8"
 ];
-const SHORT_PERIODS = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"];
-
-const DAY_COLORS = {
-  Monday: '#1976d2',
-  Tuesday: '#388e3c',
-  Wednesday: '#f57c00',
-  Thursday: '#7b1fa2',
-  Friday: '#d32f2f',
-};
 
 // Memoized components
-const StatsCard = React.memo(({ icon: Icon, value, label, color, isMobile }) => (
-  <Card sx={{ p: 1.5, display: 'flex', alignItems: 'center', height: '100%' }}>
-    <Avatar sx={{ 
-      bgcolor: `${color}15`, 
-      mr: 1.5,
-      width: { xs: 32, sm: 40 },
-      height: { xs: 32, sm: 40 }
-    }}>
-      <Icon sx={{ color, fontSize: { xs: 18, sm: 24 } }} />
-    </Avatar>
-    <Box>
-      <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold" color={color}>
-        {value}
-      </Typography>
-      <Typography variant="caption" color="textSecondary">
-        {label}
-      </Typography>
-    </Box>
-  </Card>
-));
-
-const DesktopTableCell = React.memo(({ day, colIndex, timetable, isCurrentDay }) => {
-  const subject = useMemo(() => {
-    const entry = timetable?.find(
-      (t) => t.day === day && t.periodNumber === colIndex + 1
-    );
-    return entry?.subjectName || null;
-  }, [day, colIndex, timetable]);
-
-  if (subject) {
+const TimetableCell = React.memo(({ cellData, isCurrent, isTablet, periodIndex }) => {
+  if (!cellData) {
     return (
-      <Box>
-        <Chip
-          label={subject}
-          sx={{
-            bgcolor: subject === 'Unknown Subject' ? '#ffebee' : '#e8f5e8',
-            color: subject === 'Unknown Subject' ? '#d32f2f' : '#2e7d2e',
-            fontWeight: 'medium',
-            minWidth: 80,
-            '&:hover': {
-              transform: 'scale(1.05)',
-              transition: 'transform 0.2s'
-            }
-          }}
-        />
-      </Box>
+      <Typography 
+        variant="body2" 
+        sx={{ 
+          color: '#bdbdbd',
+          fontStyle: 'italic',
+          fontSize: { xs: '0.7rem', sm: '0.8rem' }
+        }}
+      >
+        Free
+      </Typography>
     );
   }
 
   return (
-    <Typography 
-      variant="body2" 
-      sx={{ 
-        color: '#bdbdbd',
-        fontStyle: 'italic'
-      }}
-    >
-      Free Period
-    </Typography>
+    <Box>
+      <Chip
+        label={cellData.subject}
+        size={isTablet ? "small" : "medium"}
+        sx={{
+          bgcolor: '#e8f5e8',
+          color: '#2e7d32',
+          fontWeight: 'medium',
+          mb: 0.5,
+          fontSize: { xs: '0.7rem', sm: '0.8rem' },
+          maxWidth: '100%',
+          '& .MuiChip-label': {
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }
+        }}
+      />
+      <Typography 
+        variant="caption" 
+        display="block" 
+        color="textSecondary"
+        sx={{ fontSize: { xs: '0.6rem', sm: '0.7rem' } }}
+      >
+        {cellData.className}
+      </Typography>
+      {isCurrent && (
+        <Typography 
+          variant="caption" 
+          sx={{ 
+            display: 'block', 
+            mt: 0.5, 
+            color: '#000000ff',
+            fontWeight: 'bold',
+            fontSize: { xs: '0.6rem', sm: '0.7rem' }
+          }}
+        >
+          Current
+        </Typography>
+      )}
+    </Box>
   );
 });
 
-const MobilePeriodCard = React.memo(({ period, periodIndex, day, timetable }) => {
-  const subject = useMemo(() => {
-    const entry = timetable?.find(
-      (t) => t.day === day && t.periodNumber === periodIndex + 1
-    );
-    return entry?.subjectName || null;
-  }, [day, periodIndex, timetable]);
-
-  return (
-    <Card 
-      sx={{ 
-        mb: 2,
-        border: '1px solid',
-        borderColor: 'divider',
-        bgcolor: 'background.paper',
-        boxShadow: 1,
-      }}
-    >
-      <CardContent sx={{ p: 2 }}>
-        <Box display="flex" justifyContent="space-between" alignItems="flex-start">
-          <Box flex={1}>
-            <Typography variant="subtitle1" fontWeight="bold" color="primary">
-              {period}
-            </Typography>
-            {subject ? (
-              <Box mt={1}>
-                <Chip
-                  label={subject}
-                  size="small"
-                  color="primary"
-                  sx={{ mb: 1 }}
-                />
-                <Typography variant="body2" color="textSecondary">
-                  {subject === 'Unknown Subject' ? 'Subject not specified' : 'Class in session'}
-                </Typography>
-              </Box>
-            ) : (
-              <Typography 
-                variant="body2" 
-                color="textSecondary"
-                fontStyle="italic"
-                mt={1}
-              >
-                Free Period
-              </Typography>
-            )}
-          </Box>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-});
-
-const MobileDayView = React.memo(({ day, currentDay }) => (
+const MobileDayView = React.memo(({ day, timetableGrid, currentPeriod, currentDay }) => (
   <Box>
-    <Card sx={{ mb: 2, bgcolor: DAY_COLORS[day], color: 'white' }}>
+    <Card sx={{ mb: 2, bgcolor: 'primary.main', color: 'white' }}>
       <CardContent sx={{ textAlign: 'center', py: 2 }}>
         <Typography variant="h6" fontWeight="bold">
           {day}
@@ -188,10 +114,68 @@ const MobileDayView = React.memo(({ day, currentDay }) => (
         )}
       </CardContent>
     </Card>
+
+    {PERIODS.map((period, periodIndex) => {
+      const periodNumber = periodIndex + 1;
+      const slot = timetableGrid[day] && timetableGrid[day][periodNumber];
+      const isCurrent = day === currentDay && periodNumber === currentPeriod;
+      
+      return (
+        <Card 
+          key={periodIndex}
+          sx={{ 
+            mb: 2,
+            border: isCurrent ? '2px solid' : '1px solid',
+            borderColor: isCurrent ? 'primary.main' : 'divider',
+            bgcolor: isCurrent ? 'primary.light' : 'background.paper'
+          }}
+        >
+          <CardContent sx={{ p: 2 }}>
+            <Box display="flex" justifyContent="space-between" alignItems="flex-start">
+              <Box>
+                <Typography variant="subtitle1" fontWeight="bold">
+                  {FULL_PERIODS[periodIndex]}
+                </Typography>
+                {slot && !slot.free ? (
+                  <Box mt={1}>
+                    <Chip
+                      label={slot.subject}
+                      size="small"
+                      color="primary"
+                      sx={{ mb: 1 }}
+                    />
+                    <Typography variant="body2" color="textSecondary">
+                      Class: {slot.className}
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Typography 
+                    variant="body2" 
+                    color="textSecondary"
+                    fontStyle="italic"
+                    mt={1}
+                  >
+                    Free Period
+                  </Typography>
+                )}
+              </Box>
+              {isCurrent && (
+                <Chip 
+                  label="Now" 
+                  size="small" 
+                  color="secondary" 
+                  variant="filled"
+                />
+              )}
+            </Box>
+          </CardContent>
+        </Card>
+      );
+    })}
   </Box>
 ));
 
-const StudentTimeTable = () => {
+const StudentTimetable = () => {
   const dispatch = useDispatch();
   const { loading, error, timetable } = useSelector((state) => state.student);
   const { currentUser } = useSelector((state) => state.user);
@@ -200,36 +184,57 @@ const StudentTimeTable = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isSmallMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
 
   const [selectedDay, setSelectedDay] = useState(0);
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
 
-  // Memoize current day calculation
-  const currentDay = useMemo(() => {
+  // Memoize current day and period calculations
+  const { currentDay, currentPeriod } = useMemo(() => {
     const today = new Date();
     const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    return dayNames[today.getDay()];
+    const currentDay = dayNames[today.getDay()];
+    
+    const hour = today.getHours();
+    let currentPeriod = null;
+    if (hour >= 8 && hour < 9) currentPeriod = 1;
+    else if (hour >= 9 && hour < 10) currentPeriod = 2;
+    else if (hour >= 10 && hour < 11) currentPeriod = 3;
+    else if (hour >= 11 && hour < 12) currentPeriod = 4;
+    else if (hour >= 13 && hour < 14) currentPeriod = 5;
+    else if (hour >= 14 && hour < 15) currentPeriod = 6;
+    else if (hour >= 15 && hour < 16) currentPeriod = 7;
+    else if (hour >= 16 && hour < 17) currentPeriod = 8;
+    
+    return { currentDay, currentPeriod };
   }, []);
 
-  // Memoize statistics
-  const stats = useMemo(() => {
-    const totalSlots = DAYS.length * PERIODS.length;
-    const classSlots = timetable?.length || 0;
-    const freeSlots = totalSlots - classSlots;
-    const classDays = new Set(timetable?.map(slot => slot.day) || []).size;
+  // Optimize timetable grid creation
+  const timetableGrid = useMemo(() => {
+    const grid = {};
     
-    return { totalSlots, classSlots, freeSlots, classDays };
-  }, [timetable]);
+    DAYS.forEach(day => {
+      grid[day] = {};
+      PERIODS.forEach((_, index) => {
+        grid[day][index + 1] = { free: true };
+      });
+    });
 
-  // Optimize cell data function
-  const getCellData = useCallback((day, periodIndex) => {
-    const entry = timetable?.find(
-      (t) => t.day === day && t.periodNumber === periodIndex + 1
-    );
-    return entry?.subjectName || null;
-  }, [timetable]);
+    timetable?.forEach(slot => {
+      if (grid[slot.day] && grid[slot.day][slot.periodNumber]) {
+        grid[slot.day][slot.periodNumber] = {
+          free: false,
+          subject: slot.subjectName,
+          className: slot.classId?.sclassName || currentUser?.sclassName?.sclassName || "N/A",
+          period: slot.periodNumber
+        };
+      }
+    });
 
-  // Optimize handlers
+    return grid;
+  }, [timetable, currentUser]);
+
+  // Optimize handler functions
   const handleDayChange = useCallback((event, newValue) => {
     setSelectedDay(newValue);
   }, []);
@@ -241,6 +246,23 @@ const StudentTimeTable = () => {
   const handlePrevDay = useCallback(() => {
     setSelectedDay((prev) => (prev - 1 + DAYS.length) % DAYS.length);
   }, []);
+
+  // Optimize cell data function
+  const getCellData = useCallback((day, periodIndex) => {
+    const periodNumber = periodIndex + 1;
+    const slot = timetableGrid[day] && timetableGrid[day][periodNumber];
+    
+    if (!slot || slot.free) return null;
+    return {
+      subject: slot.subject,
+      className: slot.className
+    };
+  }, [timetableGrid]);
+
+  // Check if slot is current
+  const isCurrentSlot = useCallback((day, periodIndex) => {
+    return day === currentDay && (periodIndex + 1) === currentPeriod;
+  }, [currentDay, currentPeriod]);
 
   useEffect(() => {
     if (studentId) {
@@ -263,7 +285,7 @@ const StudentTimeTable = () => {
         alignItems="center" 
         justifyContent="center" 
         minHeight="400px"
-        sx={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
+        sx={{ background: 'black' }}
       >
         <CircularProgress size={60} sx={{ color: 'white', mb: 2 }} />
         <Typography variant="h6" sx={{ color: 'white' }}>
@@ -275,13 +297,13 @@ const StudentTimeTable = () => {
 
   if (error) {
     return (
-      <Box sx={{ p: 4 }}>
+      <Box sx={{ p: 2 }}>
         <Card sx={{ backgroundColor: '#ffebee', border: '1px solid #f44336' }}>
-          <CardContent sx={{ textAlign: 'center' }}>
-            <Typography color="error" variant="h6">
+          <CardContent sx={{ textAlign: 'center', p: 3 }}>
+            <Typography color="error" variant="h6" gutterBottom>
               Oops! Something went wrong
             </Typography>
-            <Typography color="error" sx={{ mt: 1 }}>
+            <Typography color="error" variant="body2">
               {error}
             </Typography>
           </CardContent>
@@ -296,16 +318,11 @@ const StudentTimeTable = () => {
       <Box sx={{ 
         p: { xs: 1, sm: 2, md: 4 }, 
         background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
-        minHeight: '100vh',
-        marginTop: { xs: '-20px', md: '-64px'}
+        minHeight: '100vh'
       }}>
-        <br/>
-        <br/>
-        <br/>
-        
         {/* Header Section */}
-        <Card sx={{ mb: 1, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
-          <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 }}}>
+        <Card sx={{ mb: 3, background: 'black', color: 'white' }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
             <Box display="flex" alignItems="center" gap={2} mb={2}>
               <Avatar sx={{ 
                 bgcolor: 'rgba(255,255,255,0.2)', 
@@ -316,15 +333,15 @@ const StudentTimeTable = () => {
               </Avatar>
               <Box>
                 <Typography variant={isMobile ? "h5" : "h4"} fontWeight="bold">
-                  My Class Timetable
+                  Class Timetable
                 </Typography>
                 <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
-                  Welcome back, {currentUser?.name || 'Student'}! Here's your weekly schedule.
+                  Weekly schedule for {currentUser?.name || 'Student'}
                 </Typography>
               </Box>
             </Box>
             
-            {currentDay !== 'Saturday' && currentDay !== 'Sunday' && (
+            {currentDay !== 'Sunday' && currentDay !== 'Saturday' && (
               <Chip 
                 label={`Today is ${currentDay}`}
                 size={isMobile ? "small" : "medium"}
@@ -337,46 +354,6 @@ const StudentTimeTable = () => {
             )}
           </CardContent>
         </Card>
-
-        {/* Stats Cards */}
-        {/* <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={6} sm={3}>
-            <StatsCard
-              icon={AccessTime}
-              value={stats.classSlots}
-              label="Class Hours"
-              color="#1976d2"
-              isMobile={isMobile}
-            />
-          </Grid>
-          <Grid item xs={6} sm={3}>
-            <StatsCard
-              icon={EventAvailable}
-              value={stats.freeSlots}
-              label="Free Periods"
-              color="#388e3c"
-              isMobile={isMobile}
-            />
-          </Grid>
-          <Grid item xs={6} sm={3}>
-            <StatsCard
-              icon={CalendarToday}
-              value={stats.classDays}
-              label="Class Days"
-              color="#7b1fa2"
-              isMobile={isMobile}
-            />
-          </Grid>
-          <Grid item xs={6} sm={3}>
-            <StatsCard
-              icon={TrendingUp}
-              value={DAYS.length}
-              label="Total Days"
-              color="#f57c00"
-              isMobile={isMobile}
-            />
-          </Grid>
-        </Grid> */}
 
         {(!timetable || timetable.length === 0) ? (
           <Card sx={{ textAlign: 'center', p: { xs: 3, sm: 6 } }}>
@@ -414,7 +391,7 @@ const StudentTimeTable = () => {
                           minWidth: 'auto', 
                           px: 1.5,
                           fontSize: '0.8rem',
-                          minHeight: '40px'
+                          minHeight: '40px',
                         }}
                       />
                     ))}
@@ -427,134 +404,131 @@ const StudentTimeTable = () => {
               </CardContent>
             </Card>
 
-            {/* Mobile Day Header */}
-            <MobileDayView day={DAYS[selectedDay]} currentDay={currentDay} />
-            
-            {/* Mobile Period Cards */}
-            {PERIODS.map((period, periodIndex) => (
-              <MobilePeriodCard
-                key={periodIndex}
-                period={period}
-                periodIndex={periodIndex}
-                day={DAYS[selectedDay]}
-                timetable={timetable}
-              />
-            ))}
+            {/* Mobile Day Schedule */}
+            <MobileDayView 
+              day={DAYS[selectedDay]} 
+              timetableGrid={timetableGrid}
+              currentPeriod={currentPeriod}
+              currentDay={currentDay}
+            />
           </Box>
         ) : (
-          // Desktop View - Full Timetable
-          <Card sx={{ borderRadius: 3, boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
+          // Desktop/Tablet View - Full Timetable
+          <Card sx={{ borderRadius: 2, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
             <CardContent sx={{ p: 0 }}>
-              <TableContainer>
-                <Table sx={{ '& .MuiTableCell-root': { borderColor: '#e0e0e0' } }}>
-                  <TableHead>
-                    <TableRow sx={{ bgcolor: '#fafafa' }}>
+              <TableContainer sx={{ maxHeight: isTablet ? 500 : 'none' }}>
+                <Table 
+                  sx={{ 
+                    '& .MuiTableCell-root': { 
+                      borderColor: '#e0e0e0',
+                      py: { xs: 1, sm: 1.5, md: 2.5 }
+                  } 
+                }}
+                size={isTablet ? "small" : "medium"}
+              >
+                <TableHead>
+                  <TableRow sx={{ bgcolor: '#fafafa' }}>
+                    <TableCell 
+                      sx={{ 
+                        fontWeight: 'bold', 
+                        fontSize: { xs: '0.8rem', sm: '0.9rem', md: '1.1rem' },
+                        py: 2,
+                        borderRight: '2px solid #e0e0e0',
+                        minWidth: { xs: 80, sm: 100, md: 120 }
+                      }}
+                    >
+                      <Box display="flex" alignItems="center" gap={0.5}>
+                        <Person sx={{ fontSize: { xs: 16, sm: 20 }, color: '#666' }} />
+                        <Typography variant="inherit">
+                          Day / Period
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                    {PERIODS.map((period, index) => (
                       <TableCell 
+                        key={index} 
+                        align="center"
                         sx={{ 
                           fontWeight: 'bold', 
-                          fontSize: '1.1rem',
+                          fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.95rem' },
                           py: 2,
-                          borderRight: '2px solid #e0e0e0'
+                          minWidth: { xs: 60, sm: 80, md: 100 }
                         }}
                       >
-                        <Box display="flex" alignItems="center" gap={1}>
-                          <Person sx={{ color: '#666' }} />
-                          Day
-                        </Box>
+                        {isTablet ? period : FULL_PERIODS[index]}
                       </TableCell>
-                      {PERIODS.map((period, index) => (
-                        <TableCell 
-                          key={index} 
-                          align="center"
-                          sx={{ 
-                            fontWeight: 'bold', 
-                            fontSize: '0.95rem',
-                            py: 2,
-                            minWidth: 120
-                          }}
-                        >
-                          {period}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHead>
 
-                  <TableBody>
-                    {DAYS.map((day, rowIndex) => {
-                      const isCurrent = currentDay === day;
-                      return (
-                        <TableRow 
-                          key={rowIndex}
-                          sx={{ 
-                            '&:hover': { bgcolor: '#f8f9fa' },
-                            bgcolor: isCurrent ? 'rgba(25, 118, 210, 0.08)' : 'inherit'
-                          }}
-                        >
+                <TableBody>
+                  {DAYS.map((day, dayIndex) => (
+                    <TableRow 
+                      key={dayIndex}
+                      sx={{ 
+                        '&:hover': { bgcolor: '#f8f9fa' }
+                      }}
+                    >
+                      <TableCell 
+                        sx={{ 
+                          fontWeight: 'bold',
+                          fontSize: { xs: '0.8rem', sm: '0.9rem', md: '1rem' },
+                          py: 2,
+                          borderRight: '2px solid #e0e0e0',
+                          bgcolor: '#f5f5f5'
+                        }}
+                      >
+                        {day}
+                      </TableCell>
+                      {PERIODS.map((period, periodIndex) => {
+                        const cellData = getCellData(day, periodIndex);
+                        const isCurrent = isCurrentSlot(day, periodIndex);
+                        
+                        return (
                           <TableCell 
+                            key={periodIndex} 
+                            align="center"
                             sx={{ 
-                              fontWeight: 'bold',
-                              fontSize: '1rem',
-                              py: 2.5,
-                              borderRight: '2px solid #e0e0e0',
-                              bgcolor: DAY_COLORS[day],
-                              color: 'white',
-                              position: 'relative'
+                              py: 2,
+                              position: 'relative',
+                              bgcolor: isCurrent ? '#e3f2fd' : 'inherit',
+                              border: isCurrent ? '2px solid #1976d2' : 'inherit'
                             }}
                           >
-                            {day}
-                            {isCurrent && (
-                              <Chip 
-                                label="Today"
-                                size="small"
-                                sx={{ 
-                                  position: 'absolute',
-                                  bottom: 4,
-                                  right: 8,
-                                  bgcolor: 'rgba(255,255,255,0.3)',
-                                  color: 'white',
-                                  fontSize: '0.7rem'
-                                }}
-                              />
-                            )}
+                            <TimetableCell 
+                              cellData={cellData}
+                              isCurrent={isCurrent}
+                              isTablet={isTablet}
+                              periodIndex={periodIndex}
+                            />
                           </TableCell>
-                          {PERIODS.map((_, colIndex) => (
-                            <TableCell 
-                              key={colIndex} 
-                              align="center"
-                              sx={{ 
-                                py: 2.5,
-                                position: 'relative'
-                              }}
-                            >
-                              <DesktopTableCell
-                                day={day}
-                                colIndex={colIndex}
-                                timetable={timetable}
-                                isCurrentDay={isCurrent}
-                              />
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </CardContent>
-          </Card>
-        )}
-        
-        {/* Footer Info */}
-        <Card sx={{ mt: 3, bgcolor: '#f8f9fa' }}>
-          <CardContent sx={{ py: 2 }}>
-            <Typography variant="body2" color="textSecondary" align="center">
-              Timetable updates automatically. Contact your class teacher for any schedule changes.
-            </Typography>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </CardContent>
         </Card>
+      )}
+      
+      {/* Footer Info */}
+      <Card sx={{ mt: 3, bgcolor: '#f8f9fa' }}>
+        <CardContent sx={{ py: 1.5 }}>
+          <Typography 
+            variant="body2" 
+            color="textSecondary" 
+            align="center"
+            sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+          >
+            Timetable updates automatically. Contact administration for any schedule changes.
+          </Typography>
+        </CardContent>
+      </Card>
       </Box>
     </>
   );
 };
 
-export default React.memo(StudentTimeTable);
+export default React.memo(StudentTimetable);

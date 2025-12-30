@@ -25,6 +25,7 @@ import { AppBar, Drawer } from '../../components/styles';
 import StudentTimeTable from './StudentTimeTable';
 import StudentMarksPage from './StudentMarks';
 import StudentFeesDashboard from './StudentFees';
+import StudentShowNotices from './StudentNotices';
 import ScrollWrapper from '../../components/ScrollWrapper';
 
 const StudentDashboard = () => {
@@ -122,6 +123,7 @@ const StudentDashboard = () => {
                         <Route path="/Student/timetable" element={<StudentTimeTable />} />
                         <Route path="/Student/Marks" element={<StudentMarksPage sidebarOpen={open} />} />
                         <Route path="/Student/fees" element={<StudentFeesDashboard />} />
+                        <Route path="/Student/notices" element={<StudentShowNotices />} />
 
                         <Route path="/logout" element={<Logout />} />
                     </Routes>

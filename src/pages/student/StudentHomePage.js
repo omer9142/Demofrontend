@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Container, Grid, Paper, Typography, Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, CircularProgress } from "@mui/material";
+import { Container, Grid, Paper, Typography, Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, CircularProgress, useMediaQuery, useTheme } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { calculateOverallAttendancePercentage } from "../../components/attendanceCalculator";
 import {
@@ -17,22 +17,18 @@ import styled from "styled-components";
 import SeeNotice from "../../components/SeeNotice";
 import WelcomeImage from "../../assets/student-welcome.png";
 import ScrollToTop from "../../components/ScrollToTop";
+import { Person, Schedule } from '@mui/icons-material';
 
 const COLORS = ["#1e4f8fff", "#c51e1eff"];
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const periods = ["Period 1", "Period 2", "Period 3", "Period 4", "Period 5", "Period 6", "Period 7", "Period 8"];
-
-const dayColors = {
-  Monday: '#1976d2',
-  Tuesday: '#388e3c',
-  Wednesday: '#f57c00',
-  Thursday: '#7b1fa2',
-  Friday: '#d32f2f',
-};
+const periods = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"];
+const fullPeriods = ["Period 1", "Period 2", "Period 3", "Period 4", "Period 5", "Period 6", "Period 7", "Period 8"];
 
 const StudentHomePage = () => {
   const dispatch = useDispatch();
+  const theme = useTheme();
+  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
 
   const { userDetails, currentUser, loading, response } = useSelector((state) => state.user);
   const { subjectsList } = useSelector((state) => state.sclass);
@@ -64,7 +60,10 @@ const StudentHomePage = () => {
       (t) => t.day === day && t.periodNumber === periodIndex + 1
     );
     if (!entry) return null;
-    return entry.subjectName || "Unknown Subject";
+    return {
+      subject: entry.subjectName || "Unknown Subject",
+      className: entry.classId?.sclassName || currentUser?.sclassName?.sclassName || "N/A"
+    };
   };
 
   const getCurrentDay = () => {
@@ -101,10 +100,186 @@ const StudentHomePage = () => {
     { name: "Absent", value: overallAbsentPercentage },
   ];
 
+  // Timetable Table Component (Updated to match teacher homepage)
+  const TimetableTable = () => {
+    if (timetableLoading) {
+      return (
+        <Box display="flex" justifyContent="center" alignItems="center" py={6}>
+          <Typography variant="h6" color="textSecondary">
+            Loading timetable...
+          </Typography>
+        </Box>
+      );
+    }
+
+    if (!timetable || timetable.length === 0) {
+      return (
+        <Box display="flex" flexDirection="column" justifyContent="center" alignItems="center" py={6}>
+          <Schedule sx={{ fontSize: 60, color: '#bdbdbd', mb: 2 }} />
+          <Typography variant="h6" color="textSecondary" gutterBottom>
+            No Timetable Assigned
+          </Typography>
+          <Typography variant="body2" color="textSecondary">
+            Your class schedule will appear here once assigned.
+          </Typography>
+        </Box>
+      );
+    }
+
+    return (
+      <TableContainer 
+        sx={{ 
+          borderRadius: 2, 
+          boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+          maxHeight: isTablet ? 500 : 'none'
+        }}
+      >
+        <Table 
+          sx={{ 
+            '& .MuiTableCell-root': { 
+              borderColor: '#e0e0e0',
+              py: { xs: 1, sm: 1.5, md: 2 }
+            } 
+          }}
+          size={isTablet ? "small" : "medium"}
+        >
+          <TableHead>
+            <TableRow sx={{ bgcolor: '#fafafa' }}>
+              <TableCell 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  fontSize: { xs: '0.8rem', sm: '0.9rem', md: '1rem' },
+                  py: 2,
+                  borderRight: '2px solid #e0e0e0',
+                  minWidth: { xs: 80, sm: 100, md: 120 }
+                }}
+              >
+                <Box display="flex" alignItems="center" gap={0.5}>
+                  <Person sx={{ fontSize: { xs: 16, sm: 20 }, color: '#666' }} />
+                  <Typography variant="inherit">
+                    Day / Period
+                  </Typography>
+                </Box>
+              </TableCell>
+              {periods.map((period, index) => (
+                <TableCell 
+                  key={index} 
+                  align="center"
+                  sx={{ 
+                    fontWeight: 'bold', 
+                    fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.9rem' },
+                    py: 2,
+                    minWidth: { xs: 60, sm: 80, md: 100 }
+                  }}
+                >
+                  {isTablet ? period : fullPeriods[index]}
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+
+          <TableBody>
+            {days.map((day, dayIndex) => (
+              <TableRow 
+                key={dayIndex}
+                sx={{ 
+                  '&:hover': { bgcolor: '#f8f9fa' }
+                }}
+              >
+                <TableCell 
+                  sx={{ 
+                    fontWeight: 'bold',
+                    fontSize: { xs: '0.8rem', sm: '0.9rem', md: '0.95rem' },
+                    py: 2,
+                    borderRight: '2px solid #e0e0e0',
+                    bgcolor: '#f5f5f5'
+                  }}
+                >
+                  {day}
+                </TableCell>
+                {periods.map((period, periodIndex) => {
+                  const cellData = getCellData(day, periodIndex);
+                  const isCurrent = isCurrentSlot(day, periodIndex);
+                  
+                  return (
+                    <TableCell 
+                      key={periodIndex} 
+                      align="center"
+                      sx={{ 
+                        py: 2,
+                        position: 'relative',
+                        bgcolor: isCurrent ? '#e3f2fd' : 'inherit',
+                        border: isCurrent ? '2px solid #1976d2' : 'inherit'
+                      }}
+                    >
+                      {cellData ? (
+                        <Box>
+                          <Chip
+                            label={cellData.subject}
+                            size={isTablet ? "small" : "medium"}
+                            sx={{
+                              bgcolor: cellData.subject === 'Unknown Subject' ? '#ffebee' : '#e8f5e8',
+                              color: cellData.subject === 'Unknown Subject' ? '#d32f2f' : '#2e7d32',
+                              fontWeight: 'medium',
+                              mb: 0.5,
+                              fontSize: { xs: '0.7rem', sm: '0.8rem' },
+                              maxWidth: '100%',
+                              '& .MuiChip-label': {
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis'
+                              }
+                            }}
+                          />
+                          <Typography 
+                            variant="caption" 
+                            display="block" 
+                            color="textSecondary"
+                            sx={{ fontSize: { xs: '0.6rem', sm: '0.7rem' } }}
+                          >
+                            {cellData.className}
+                          </Typography>
+                          {isCurrent && (
+                            <Typography 
+                              variant="caption" 
+                              sx={{ 
+                                display: 'block', 
+                                mt: 0.5, 
+                                color: '#1976d2',
+                                fontWeight: 'bold',
+                                fontSize: { xs: '0.6rem', sm: '0.7rem' }
+                              }}
+                            >
+                              Current
+                            </Typography>
+                          )}
+                        </Box>
+                      ) : (
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            color: '#bdbdbd',
+                            fontStyle: 'italic',
+                            fontSize: { xs: '0.7rem', sm: '0.8rem' }
+                          }}
+                        >
+                          Free
+                        </Typography>
+                      )}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    );
+  };
+
   return (
     <>
       <ScrollToTop />
-      <Container maxWidth="lg" sx={{ mt: 1, mb: 4,mt:4  }}>
+      <Container maxWidth="lg" sx={{ mt: 1, mb: 4, mt: 4 }}>
         <Grid container spacing={3}>
           {/* Welcome Card */}
           <Grid item xs={12}>
@@ -190,142 +365,25 @@ const StudentHomePage = () => {
             </NotificationCard>
           </Grid>
 
-          {/* Timetable Section */}
-        <Grid item xs={12}>
-  <TimetableCard>
-    <Box sx={{ backgroundColor: "#000000", color: "white", px: 3, py: 2 }}>
-      <Typography variant="h6" sx={{ fontWeight: "bold" }}>
-        My Class Timetable
-      </Typography>
-    </Box>
-    {timetableLoading ? (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-        <CircularProgress />
-      </Box>
-    ) : (!timetable || timetable.length === 0) ? (
-      <Box sx={{ textAlign: 'center', py: 4 }}>
-        <Typography variant="body1" color="textSecondary">
-          No timetable available yet
-        </Typography>
-      </Box>
-    ) : (
-      <TableContainer>
-        <Table sx={{ '& .MuiTableCell-root': { borderColor: '#e0e0e0' } }}>
-          <TableHead>
-            <TableRow sx={{ bgcolor: '#e3f2fd' }}>
-              <TableCell 
-                sx={{ 
-                  fontWeight: 'bold', 
-                  fontSize: '1rem',
-                  py: 2,
-                  borderRight: '2px solid #e0e0e0',
-                  color: '#0d47a1'
-                }}
-              >
-                Day
-              </TableCell>
-              {periods.map((period, index) => (
-                <TableCell 
-                  key={index} 
-                  align="center"
-                  sx={{ 
-                    fontWeight: 'bold', 
-                    fontSize: '0.85rem',
-                    py: 2,
-                    minWidth: 100,
-                    color: '#0d47a1'
-                  }}
-                >
-                  {period}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {days.map((day, rowIndex) => (
-              <TableRow 
-                key={rowIndex}
-                sx={{ 
-                  '&:hover': { bgcolor: '#f0f7ff' },
-                  bgcolor: getCurrentDay() === day ? 'rgba(25, 118, 210, 0.08)' : 'inherit'
-                }}
-              >
-                <TableCell 
-                  sx={{ 
-                    fontWeight: 'bold',
-                    fontSize: '0.95rem',
-                    py: 2,
-                    borderRight: '2px solid #e0e0e0',
-                    bgcolor: '#1976d2',
-                    color: 'white'
-                  }}
-                >
-                  {day}
-                </TableCell>
-                {periods.map((_, colIndex) => {
-                  const subject = getCellData(day, colIndex);
-                  const isCurrent = isCurrentSlot(day, colIndex);
-                  
-                  return (
-                    <TableCell 
-                      key={colIndex} 
-                      align="center"
-                      sx={{ 
-                        py: 2,
-                        bgcolor: isCurrent ? '#e3f2fd' : 'inherit',
-                        border: isCurrent ? '2px solid #1976d2' : 'inherit'
-                      }}
-                    >
-                      {subject ? (
-                        <Box>
-                          <Chip
-                            label={subject}
-                            size="small"
-                            sx={{
-                              bgcolor: subject === 'Unknown Subject' ? '#ffebee' : '#1976d2',
-                              color: subject === 'Unknown Subject' ? '#d32f2f' : 'white',
-                              fontWeight: 'medium',
-                              fontSize: '0.75rem'
-                            }}
-                          />
-                          {isCurrent && (
-                            <Typography 
-                              variant="caption" 
-                              sx={{ 
-                                display: 'block', 
-                                mt: 0.5, 
-                                color: '#1976d2',
-                                fontWeight: 'bold',
-                                fontSize: '0.7rem'
-                              }}
-                            >
-                              Now
-                            </Typography>
-                          )}
-                        </Box>
-                      ) : (
-                        <Typography 
-                          variant="body2" 
-                          sx={{ 
-                            color: '#bdbdbd',
-                            fontStyle: 'italic',
-                            fontSize: '0.75rem'
-                          }}
-                        >
-                          Free
-                        </Typography>
-                      )}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-    )}
-  </TimetableCard>
-</Grid>
+          {/* Timetable Section - UPDATED */}
+          <Grid item xs={12}>
+            <Paper sx={{ 
+              p: 3, 
+              display: 'flex', 
+              flexDirection: 'column', 
+              borderRadius: '12px', 
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+              background: 'linear-gradient(135deg, #f5f7fa 0%, #ffffffff 100%)'
+            }}>
+              <Box display="flex" alignItems="center" gap={2} mb={3}>
+                <Schedule sx={{ fontSize: 32, color: 'black' }} />
+                <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'black' }}>
+                  My Class Timetable
+                </Typography>
+              </Box>
+              <TimetableTable />
+            </Paper>
+          </Grid>
         </Grid>
       </Container>
     </>
@@ -380,12 +438,6 @@ const NotificationCard = styled(Paper)`
 const NoticeContainer = styled.div`
   flex: 1;
   overflow-y: auto;
-`;
-
-const TimetableCard = styled(Paper)`
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
 `;
 
 export default StudentHomePage;
