@@ -250,7 +250,7 @@ const AdminAttendanceTracker = () => {
                   </TableCell>
                   <TableCell align="center" sx={{ fontWeight: "bold" }}>
                     <Tooltip title="Number of times attendance was taken">
-                      <Box display="flex" alignItems="center" justifyContent="center" gap={0.5}>
+                      <Box display="flex" alignItems="center" justifyContent="left" marginLeft={2} >
                         Times Taken
                       </Box>
                     </Tooltip>
@@ -329,24 +329,24 @@ const AdminAttendanceTracker = () => {
                               color={timesTakenValue > 0 ? "success" : "default"}
                               sx={{ fontWeight: "bold", minWidth: "40px" }}
                             />
-                            {timesTakenValue > 0 && (
-                              <Tooltip title="View Details">
-                                <IconButton
-                                  size="small"
+                            <Box sx={{ width: "85px", display: "flex", justifyContent: "flex-start" }}>
+                              {timesTakenValue > 0 && (
+                                <Button
+                                  size="medium"
+                                  variant="outlined"
                                   onClick={() => handleViewDetails(classData)}
                                   sx={{
-                                    color: theme.palette.primary.main,
-                                    border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
-                                    "&:hover": {
-                                      bgcolor: alpha(theme.palette.primary.main, 0.1),
-                                      borderColor: theme.palette.primary.main,
-                                    },
+                                    fontSize: "0.7rem",
+                                    textTransform: "none",
+                                    px: 1.5,
+                                    py: 0.5,
+                                    minWidth: "auto",
                                   }}
                                 >
-                                  <Visibility fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
-                            )}
+                                  View More
+                                </Button>
+                              )}
+                            </Box>
                           </Box>
                         </TableCell>
                       </TableRow>
@@ -387,6 +387,7 @@ const AdminAttendanceTracker = () => {
           sx: {
             bgcolor: theme.palette.mode === "dark" ? "#1a1a1a" : "#fff",
             minHeight: "70vh",
+            maxHeight: "90vh",
           },
         }}
       >
@@ -406,7 +407,25 @@ const AdminAttendanceTracker = () => {
             <Close />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ p: 0 }}>
+        <DialogContent 
+          sx={{ 
+            p: 0,
+            overflowY: "auto",
+            "&::-webkit-scrollbar": {
+              width: "10px",
+            },
+            "&::-webkit-scrollbar-track": {
+              bgcolor: alpha(theme.palette.grey[500], 0.1),
+            },
+            "&::-webkit-scrollbar-thumb": {
+              bgcolor: alpha(theme.palette.grey[500], 0.4),
+              borderRadius: "5px",
+              "&:hover": {
+                bgcolor: alpha(theme.palette.grey[500], 0.6),
+              },
+            },
+          }}
+        >
           {loadingDetails ? (
             <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
               <CircularProgress />
@@ -521,7 +540,6 @@ const AdminAttendanceTracker = () => {
                               {new Date(timestamp).toLocaleString("en-US", {
                                 hour: "2-digit",
                                 minute: "2-digit",
-                                second: "2-digit",
                                 month: "short",
                                 day: "numeric"
                               })}
@@ -556,7 +574,6 @@ const AdminAttendanceTracker = () => {
                               {new Date(timestamp).toLocaleString("en-US", {
                                 hour: "2-digit",
                                 minute: "2-digit",
-                                second: "2-digit",
                                 month: "short",
                                 day: "numeric"
                               })}
@@ -586,22 +603,7 @@ const AdminAttendanceTracker = () => {
                 <Typography variant="h6" fontWeight="bold" mb={2}>
                   Student Attendance
                 </Typography>
-                <Box
-                  sx={{
-                    maxHeight: "500px",
-                    overflowY: "auto",
-                    "&::-webkit-scrollbar": {
-                      width: "8px",
-                    },
-                    "&::-webkit-scrollbar-track": {
-                      bgcolor: alpha(theme.palette.grey[500], 0.1),
-                    },
-                    "&::-webkit-scrollbar-thumb": {
-                      bgcolor: alpha(theme.palette.grey[500], 0.3),
-                      borderRadius: "4px",
-                    },
-                  }}
-                >
+                <Box>
                   {selectedClassDetails.attendanceRecords && selectedClassDetails.attendanceRecords.length > 0 ? (
                     <List dense>
                       {selectedClassDetails.attendanceRecords.map((record, index) => (
@@ -648,7 +650,7 @@ const AdminAttendanceTracker = () => {
                               }
                               secondary={
                                 <Typography variant="caption" color="text.secondary">
-                                  Roll No: {record.rollNo} • Marked by: {record.markedBy}
+                                  Marked by: {record.markedBy}
                                 </Typography>
                               }
                             />

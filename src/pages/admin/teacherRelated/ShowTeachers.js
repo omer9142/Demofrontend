@@ -10,6 +10,8 @@ import {
 import SearchIcon from '@mui/icons-material/Search';
 import { deleteUser } from '../../../redux/userRelated/userHandle';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
+import PersonAddIcon from '@mui/icons-material/PersonAdd'; // Add this import
+import DeleteIcon from '@mui/icons-material/Delete'; // Add this import
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import { BlueButton, GreenButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
@@ -98,13 +100,14 @@ const ShowTeachers = () => {
 
     const actions = [
         {
-            icon: <PersonRemoveIcon color="error" />,
-            name: 'Delete All Teachers',
-            action: () => deleteHandler(currentUser._id, "Teachers")
-        },
-        {
+            icon: <PersonAddIcon color="primary" />, // Changed icon
             name: 'Add Teacher',
             action: () => navigate("/Admin/teachers/chooseclass", { state: { situation: "Teacher" } })
+        },
+        {
+            icon: <DeleteIcon color="error" />, // Changed icon
+            name: 'Delete All Teachers',
+            action: () => deleteHandler(currentUser._id, "Teachers")
         }
     ];
 

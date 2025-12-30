@@ -154,3 +154,38 @@ select.registerInput {
 .capitalizeInput {
   text-transform: capitalize;
 }
+
+
+.passwordContainer {
+    position: relative;
+    width: 100%;
+}
+
+.passwordToggle {
+    position: absolute;
+    right: 10px;
+    top: 38%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    transition: color 0.2s ease;
+}
+
+.passwordToggle:hover {
+    color: #333;
+}
+
+.passwordToggle:focus {
+    outline-offset: 1px;
+    border-radius: 4px;
+}
+
+/* Ensure the password input has right padding to accommodate the icon */
+.passwordContainer .registerInput {
+    padding-right: 40px;
+    width: 100%;
+}

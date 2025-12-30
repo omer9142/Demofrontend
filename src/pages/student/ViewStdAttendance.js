@@ -32,6 +32,14 @@ const ViewStdAttendance = () => {
   const { currentUser } = useSelector((state) => state.user);
   const { attendance = [], status } = useSelector((state) => state.student);
 
+  // Blue color palette for consistency
+  const blueColors = {
+    primary: "#1976d2",
+    light: "#e3f2fd",
+    medium: "#90caf9",
+    dark: "#0d47a1",
+  };
+
   useEffect(() => {
     if (currentUser?._id) {
       dispatch(getStudentAttendance(currentUser._id));
@@ -63,6 +71,20 @@ const ViewStdAttendance = () => {
     );
   }
 
+  // Function to get day color - all days use consistent blue shades
+  const getDayColor = (day) => {
+    const dayColors = {
+      "Mon": blueColors.primary,
+      "Tue": blueColors.primary,
+      "Wed": blueColors.primary,
+      "Thu": blueColors.primary,
+      "Fri": blueColors.primary,
+      "Sat": blueColors.dark,
+      "Sun": blueColors.dark
+    };
+    return dayColors[day] || blueColors.primary;
+  };
+
   return (
     <>
       <ScrollToTop />
@@ -75,21 +97,21 @@ const ViewStdAttendance = () => {
             sx={{ 
               fontWeight: "bold", 
               mb: 4,
-              color: "black",
+              color: blueColors.dark,
               textShadow: "0px 2px 3px rgba(0,0,0,0.1)"
             }}
           >
-            <CalendarIcon sx={{ mr: 1, verticalAlign: "bottom" }} />
+            <CalendarIcon sx={{ mr: 1, verticalAlign: "center", color: blueColors.primary }} />
             Attendance Record
           </Typography>
 
-          {/* Stats Summary Card */}
+          {/* Stats Summary Card - Updated to black with white text */}
           <Card 
             elevation={2} 
             sx={{ 
               mb: 4, 
               borderRadius: 3,
-              background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+              backgroundColor: "#000000",
               color: "white"
             }}
           >
@@ -100,28 +122,12 @@ const ViewStdAttendance = () => {
               
               <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap">
                 <Box>
-                  <Typography variant="h3" sx={{ fontWeight: "bold" }}>
+                  <Typography variant="h3" sx={{ fontWeight: "bold", color: "white" }}>
                     {attendanceStats.percentage}%
                   </Typography>
-                  <Typography variant="body2" sx={{ opacity: 0.8 }}>
+                  <Typography variant="body2" sx={{ opacity: 0.8, color: "rgba(255,255,255,0.9)" }}>
                     {attendanceStats.present} of {attendanceStats.total} days
                   </Typography>
-                </Box>
-                
-                <Box width="60%" sx={{ maxWidth: 300 }}>
-                  <LinearProgress 
-                    variant="determinate" 
-                    value={attendanceStats.percentage} 
-                    sx={{ 
-                      height: 12, 
-                      borderRadius: 6,
-                      backgroundColor: "rgba(255,255,255,0.3)",
-                      "& .MuiLinearProgress-bar": {
-                        borderRadius: 6,
-                        backgroundColor: "#4caf50"
-                      }
-                    }} 
-                  />
                 </Box>
               </Box>
             </CardContent>
@@ -144,15 +150,22 @@ const ViewStdAttendance = () => {
                 
                 <Table sx={{ minWidth: 300 }}>
                   <TableHead>
-                    <TableRow>
-                      <TableCell sx={{ fontWeight: "bold", fontSize: "1rem" }}>Date</TableCell>
-                      <TableCell sx={{ fontWeight: "bold", fontSize: "1rem" }}>Day</TableCell>
-                      <TableCell sx={{ fontWeight: "bold", fontSize: "1rem" }}>Status</TableCell>
+                    <TableRow sx={{ backgroundColor: blueColors.light }}>
+                      <TableCell sx={{ fontWeight: "bold", fontSize: "1rem", color: blueColors.dark }}>
+                        Date
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: "bold", fontSize: "1rem", color: blueColors.dark }}>
+                        Day
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: "bold", fontSize: "1rem", color: blueColors.dark }}>
+                        Status
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {attendance.map((record, idx) => {
                       const date = new Date(record.date);
+                      const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
                       const isPresent = record.status === "Present";
                       
                       return (
@@ -160,7 +173,7 @@ const ViewStdAttendance = () => {
                           key={idx}
                           sx={{ 
                             '&:nth-of-type(odd)': { backgroundColor: '#f9f9f9' },
-                            '&:hover': { backgroundColor: '#f0f0f0' }
+                            '&:hover': { backgroundColor: blueColors.light + '30' }
                           }}
                         >
                           <TableCell>
@@ -171,7 +184,14 @@ const ViewStdAttendance = () => {
                             })}
                           </TableCell>
                           <TableCell>
-                            {date.toLocaleDateString('en-US', { weekday: 'short' })}
+                            <Typography 
+                              sx={{ 
+                                color: getDayColor(dayName),
+                                fontWeight: 500
+                              }}
+                            >
+                              {dayName}
+                            </Typography>
                           </TableCell>
                           <TableCell>
                             <Chip
@@ -179,12 +199,12 @@ const ViewStdAttendance = () => {
                               label={record.status}
                               sx={{
                                 backgroundColor: isPresent 
-                                  ? "rgba(76, 175, 80, 0.15)" 
-                                  : "rgba(244, 67, 54, 0.15)",
-                                color: isPresent ? "#2e7d32" : "#d32f2f",
+                                  ? "rgba(25, 118, 210, 0.1)"  // Using blue with transparency
+                                  : "rgba(244, 67, 54, 0.1)",
+                                color: isPresent ? blueColors.primary : "#d32f2f",
                                 fontWeight: "bold",
                                 border: isPresent 
-                                  ? "1px solid #4caf50" 
+                                  ? `1px solid ${blueColors.primary}` 
                                   : "1px solid #f44336",
                                 borderRadius: 1
                               }}

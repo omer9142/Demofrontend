@@ -21,7 +21,10 @@ import {
   CircularProgress,
   Badge,
   Button,
-  Snackbar
+  Snackbar,
+  Container,
+  alpha,
+  CardHeader
 } from '@mui/material';
 import {
   CheckCircleOutline,
@@ -29,15 +32,18 @@ import {
   Delete,
   Refresh,
   Visibility,
-  MarkEmailRead
+  MarkEmailRead,
+  TrendingUp,
+  Comment,
+  Person,
+  AccessTime,
+  Email
 } from '@mui/icons-material';
 import { 
   getAllComplains, 
   updateComplainStatus,
   updateMultipleComplainsStatus,
   deleteComplain,
-
-
 } from '../../../redux/complainRelated/complainHandle';
 import TableTemplate from '../../../components/TableTemplate';
 import { clearError, clearResponse  } from '../../../redux/complainRelated/complainSlice';
@@ -207,12 +213,12 @@ const SeeComplains = () => {
 
   const getStatusChip = (status) => {
     const statusConfig = {
-      pending: { label: 'Pending', color: 'warning' },
+      pending: { label: 'Pending', color: 'default' },
       resolved: { label: 'Resolved', color: 'success' }
     };
     
     const config = statusConfig[status] || { label: 'Unknown', color: 'default' };
-    return <Chip label={config.label} color={config.color} size="small" />;
+    return <Chip label={config.label} color={config.color} size="small" variant="outlined" />;
   };
 
   if (loading && complainsList.length === 0) {
@@ -225,40 +231,100 @@ const SeeComplains = () => {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
-      {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold', color: '#1a1a1a' }}>
-          Complaint Management
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Chip
-            label={`Total: ${complainRows.length}`}
-            variant="outlined"
-            color="primary"
-          />
-          <Chip
-            label={`Pending: ${pendingComplains.length}`}
-            variant="outlined"
-            color="warning"
-          />
-          <Chip
-            label={`Resolved: ${resolvedComplains.length}`}
-            variant="outlined"
-            color="success"
-          />
-          <Button
-            startIcon={<Refresh />}
-            onClick={handleRefresh}
-            variant="outlined"
-            size="small"
-            sx={{ ml: 'auto' }}
-            disabled={loading}
-          >
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </Button>
-        </Box>
-      </Box>
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      {/* Header - Updated to match Attendance Tracker style */}
+      <Card
+        sx={{
+          mb: 3,
+          background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+          color: "white",
+          boxShadow: 8,
+        }}
+      >
+        <CardContent sx={{ p: 4 }}>
+          <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={2}>
+            <Box display="flex" alignItems="center">
+              <TrendingUp sx={{ fontSize: 40, mr: 2 }} />
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  Complaint Management
+                </Typography>
+                <Typography variant="body2" sx={{ opacity: 0.9, mt: 0.5 }}>
+                  Monitor and manage all complaints in the system
+                </Typography>
+              </Box>
+            </Box>
+            <Button
+              startIcon={<Refresh />}
+              onClick={handleRefresh}
+              variant="contained"
+              sx={{
+                bgcolor: "rgba(255,255,255,0.2)",
+                color: "white",
+                "&:hover": { bgcolor: "rgba(255,255,255,0.3)" },
+              }}
+              disabled={loading}
+            >
+              {loading ? 'Refreshing...' : 'Refresh'}
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* Stats Cards */}
+      <Grid container spacing={3} sx={{ mb: 3 }}>
+        <Grid item xs={12} md={4}>
+          <Card sx={{ height: "100%", boxShadow: 3 }}>
+            <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Avatar sx={{ bgcolor: alpha('#667eea', 0.1), color: '#667eea' }}>
+                <Comment />
+              </Avatar>
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  {complainRows.length}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Total Complaints
+                </Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Card sx={{ height: "100%", boxShadow: 3 }}>
+            <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Avatar sx={{ bgcolor: alpha('#ff9800', 0.1), color: '#ff9800' }}>
+                <AccessTime />
+              </Avatar>
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  {pendingComplains.length}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Pending Complaints
+                </Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Card sx={{ height: "100%", boxShadow: 3 }}>
+            <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Avatar sx={{ bgcolor: alpha('#4caf50', 0.1), color: '#4caf50' }}>
+                <CheckCircleOutline />
+              </Avatar>
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  {resolvedComplains.length}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Resolved Complaints
+                </Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
 
       {complainRows.length === 0 && !loading ? (
         <Alert severity="info" sx={{ mb: 3 }}>
@@ -267,13 +333,13 @@ const SeeComplains = () => {
       ) : (
         <Grid container spacing={3}>
           {/* Pending Complaints Table */}
-          <Grid item xs={12} lg={8}>
-            <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
+          <Grid item xs={12} lg={12}>
+            <Card sx={{ boxShadow: 3, borderRadius: 2, mb: 3 }}>
               <CardContent sx={{ p: 0 }}>
                 <Box sx={{ 
                   p: 2, 
-                  backgroundColor: '#ff9800', 
-                  color: 'white',
+                  backgroundColor: '#f5f5f5',
+                  color: '#333',
                   borderBottom: 1, 
                   borderColor: 'divider' 
                 }}>
@@ -297,133 +363,107 @@ const SeeComplains = () => {
                 )}
               </CardContent>
             </Card>
+
+            {/* Resolved Complaints Table - Now below Pending Complaints and same size */}
+            <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
+              <CardContent sx={{ p: 0 }}>
+                <Box sx={{ 
+                  p: 2, 
+                  backgroundColor: '#4caf50', 
+                  color: 'white',
+                  borderBottom: 1, 
+                  borderColor: 'divider' 
+                }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Badge badgeContent={resolvedComplains.length} color="error">
+                      <CheckCircleOutline />
+                    </Badge>
+                    <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+                      Resolved Complaints ({resolvedComplains.length})
+                    </Typography>
+                  </Box>
+                </Box>
+                
+                {resolvedComplains.length > 0 ? (
+                  <>
+                    <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end' }}>
+                      <Button
+                        size="small"
+                        onClick={handleMarkAllPending}
+                        startIcon={<Refresh />}
+                        color="primary"
+                        disabled={loading}
+                        variant="outlined"
+                      >
+                        Mark All Pending
+                      </Button>
+                    </Box>
+                    <Box sx={{ maxHeight: 400, overflow: 'auto' }}>
+                      <TableTemplate
+                        buttonHaver={ComplainButtonHaver}
+                        columns={complainColumns}
+                        rows={resolvedComplains}
+                      />
+                    </Box>
+                  </>
+                ) : (
+                  <Box sx={{ p: 4, textAlign: 'center' }}>
+                    <RadioButtonUnchecked sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
+                    <Typography variant="h6" color="text.secondary">
+                      No resolved complaints yet
+                    </Typography>
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
           </Grid>
 
-          {/* Sidebar - Resolved Complaints & Details */}
-          <Grid item xs={12} lg={4}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {/* Resolved Complaints Card */}
-              <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
+          {/* Selected Complaint Details Card - Now in a separate column */}
+          {selectedComplain && (
+            <Grid item xs={12} lg={12}>
+              <Card sx={{ boxShadow: 3, borderRadius: 2, mt: 3 }}>
                 <CardContent sx={{ p: 0 }}>
                   <Box sx={{ 
                     p: 2, 
-                    backgroundColor: '#4caf50', 
+                    backgroundColor: '#2196f3', 
                     color: 'white' 
                   }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Badge badgeContent={resolvedComplains.length} color="error">
-                        <CheckCircleOutline />
-                      </Badge>
-                      <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                        Resolved Complaints
-                      </Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+                      Complaint Details
+                    </Typography>
+                  </Box>
+                  <Box sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                      <Avatar sx={{ bgcolor: getRandomColor(selectedComplain.user), mr: 2 }}>
+                        {getInitials(selectedComplain.user)}
+                      </Avatar>
+                      <Box>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                          {selectedComplain.user}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {selectedComplain.date}
+                        </Typography>
+                      </Box>
+                    </Box>
+                    <Typography variant="body2" sx={{ mb: 2, lineHeight: 1.6, p: 2, backgroundColor: '#f9f9f9', borderRadius: 1 }}>
+                      {selectedComplain.fullComplaint || selectedComplain.complaint}
+                    </Typography>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      {getStatusChip(selectedComplain.dbStatus)}
+                      <Button
+                        size="small"
+                        onClick={() => setSelectedComplain(null)}
+                        color="inherit"
+                      >
+                        Close Details
+                      </Button>
                     </Box>
                   </Box>
-                  
-                  {resolvedComplains.length === 0 ? (
-                    <Box sx={{ p: 3, textAlign: 'center' }}>
-                      <RadioButtonUnchecked sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
-                      <Typography color="text.secondary">
-                        No resolved complaints yet
-                      </Typography>
-                    </Box>
-                  ) : (
-                    <>
-                      <Box sx={{ p: 1, display: 'flex', justifyContent: 'flex-end' }}>
-                        <Button
-                          size="small"
-                          onClick={handleMarkAllPending}
-                          startIcon={<Refresh />}
-                          color="primary"
-                          disabled={loading}
-                        >
-                          Mark All Pending
-                        </Button>
-                      </Box>
-                      <List sx={{ maxHeight: 400, overflow: 'auto' }}>
-                        {resolvedComplains.map((row, index) => (
-                          <React.Fragment key={row.id}>
-                            <ListItem alignItems="flex-start">
-                              <ListItemAvatar>
-                                <Avatar sx={{ bgcolor: getRandomColor(row.user) }}>
-                                  {getInitials(row.user)}
-                                </Avatar>
-                              </ListItemAvatar>
-                              <ListItemText
-                                primary={
-                                  <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-                                    {row.user}
-                                  </Typography>
-                                }
-                                secondary={
-                                  <Box>
-                                    <Typography variant="body2" color="text.primary" sx={{ mb: 0.5 }}>
-                                      {row.complaint}
-                                    </Typography>
-                                    <Typography variant="caption" color="text.secondary">
-                                      {row.date}
-                                    </Typography>
-                                  </Box>
-                                }
-                              />
-                              <ListItemSecondaryAction>
-                                <IconButton
-                                  edge="end"
-                                  size="small"
-                                  onClick={() => handleStatusToggle(row.id, 'resolved')}
-                                  color="default"
-                                  disabled={loading}
-                                >
-                                  <RadioButtonUnchecked />
-                                </IconButton>
-                              </ListItemSecondaryAction>
-                            </ListItem>
-                            {index < resolvedComplains.length - 1 && <Divider variant="inset" component="li" />}
-                          </React.Fragment>
-                        ))}
-                      </List>
-                    </>
-                  )}
                 </CardContent>
               </Card>
-
-              {/* Selected Complaint Details Card */}
-              {selectedComplain && (
-                <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
-                  <CardContent sx={{ p: 0 }}>
-                    <Box sx={{ 
-                      p: 2, 
-                      backgroundColor: '#2196f3', 
-                      color: 'white' 
-                    }}>
-                      <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                        Complaint Details
-                      </Typography>
-                    </Box>
-                    <Box sx={{ p: 2 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                        <Avatar sx={{ bgcolor: getRandomColor(selectedComplain.user), mr: 2 }}>
-                          {getInitials(selectedComplain.user)}
-                        </Avatar>
-                        <Box>
-                          <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                            {selectedComplain.user}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {selectedComplain.date}
-                          </Typography>
-                        </Box>
-                      </Box>
-                      <Typography variant="body2" sx={{ mb: 2, lineHeight: 1.6 }}>
-                        {selectedComplain.fullComplaint || selectedComplain.complaint}
-                      </Typography>
-                      {getStatusChip(selectedComplain.dbStatus)}
-                    </Box>
-                  </CardContent>
-                </Card>
-              )}
-            </Box>
-          </Grid>
+            </Grid>
+          )}
         </Grid>
       )}
 
@@ -438,7 +478,7 @@ const SeeComplains = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
-    </Box>
+    </Container>
   );
 };
 

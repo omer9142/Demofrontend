@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getUserDetails, updateUser } from '../../../redux/userRelated/userHandle';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getSubjectList } from '../../../redux/sclassRelated/sclassHandle';
+import axios from 'axios';
 import {
   Box,
   Button,
@@ -30,6 +31,10 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  Chip,
+  Stack,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { green } from '@mui/material/colors';
 import TabContext from '@mui/lab/TabContext';
@@ -50,7 +55,7 @@ import {
   DateRange,
   Lock,
 } from '@mui/icons-material';
-import { removeStuff, updateStudentFields, getStudentAttendance,getStudentDetailsWithPassword } from '../../../redux/studentRelated/studentHandle';
+import { removeStuff, updateStudentFields, getStudentAttendance, getStudentDetailsWithPassword } from '../../../redux/studentRelated/studentHandle';
 
 import CustomPieChart from '../../../components/CustomPieChart';
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
@@ -93,6 +98,8 @@ const ViewStudent = () => {
   const navigate = useNavigate();
   const params = useParams();
   const dispatch = useDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const studentID = params.id;
   const address = 'Student';
@@ -129,8 +136,13 @@ const ViewStudent = () => {
   const [message, setMessage] = useState('');
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  // Tab state
+  // Tab state - Changed default to '1'
   const [value, setValue] = useState('1');
+
+  // Marks state
+  const [studentMarks, setStudentMarks] = useState([]);
+  const [marksLoading, setMarksLoading] = useState(false);
+  const [marksError, setMarksError] = useState(null);
 
   // Fetch user details + fresh per-day attendance
   useEffect(() => {
@@ -138,22 +150,20 @@ const ViewStudent = () => {
     dispatch(getStudentAttendance(studentID));
   }, [dispatch, studentID]);
 
-  
-
   const { currentUser } = useSelector((state) => state.user);
 
- useEffect(() => {
+  useEffect(() => {
     if (currentUser?.role === 'Admin' && userDetails?._id) {
       console.log('Admin fetching student password for ID:', userDetails._id);
       dispatch(getStudentDetailsWithPassword(userDetails._id));
     }
   }, [dispatch, userDetails?._id, currentUser?.role]);
 
-useEffect(() => {
-  if (studentDetails?.plainPassword) {
-    setCurrentPassword(studentDetails.plainPassword);
-  }
-}, [studentDetails]);
+  useEffect(() => {
+    if (studentDetails?.plainPassword) {
+      setCurrentPassword(studentDetails.plainPassword);
+    }
+  }, [studentDetails]);
 
   useEffect(() => {
     if (userDetails?.sclassName?._id) {
@@ -165,7 +175,7 @@ useEffect(() => {
     if (userDetails) {
       setName(userDetails.name || '');
       setRollNum(userDetails.rollNum || '');
-      setPassword(''); // Don't pre-fill password for security
+      setPassword('');
       setSclassName(userDetails.sclassName || '');
       setStudentSchool(userDetails.school || '');
 
@@ -183,6 +193,27 @@ useEffect(() => {
       setEmergencyContact(userDetails.emergencyContact || '');
     }
   }, [userDetails, attendance]);
+
+  // Fetch marks when tab changes to marks
+  useEffect(() => {
+    const fetchStudentMarks = async () => {
+      if (value === '3' && studentID) {
+        setMarksLoading(true);
+        setMarksError(null);
+        try {
+          const { data } = await axios.get(`${process.env.REACT_APP_BASE_URL}/marks/student/${studentID}`);
+          setStudentMarks(data);
+        } catch (error) {
+          setMarksError(error.response?.data?.message || error.message);
+          console.error('Error fetching student marks:', error);
+        } finally {
+          setMarksLoading(false);
+        }
+      }
+    };
+
+    fetchStudentMarks();
+  }, [value, studentID]);
 
   const handleChange = (_event, newValue) => {
     setValue(newValue);
@@ -203,32 +234,28 @@ useEffect(() => {
     [name, rollNum, email, phoneNumber, dob, fatherName, address1, emergencyContact, password]
   );
 
-const submitHandler = async (event) => {
-  event.preventDefault();
-  
-  try {
-    // Update the student
-    await dispatch(updateUser(fields, studentID, address));
+  const submitHandler = async (event) => {
+    event.preventDefault();
     
-    // Refresh general user details
-    await dispatch(getUserDetails(studentID, address));
-    
-    // ✅ CRITICAL: Re-fetch with password after update (like teacher)
-    if (currentUser?.role === 'Admin') {
-      await dispatch(getStudentDetailsWithPassword(studentID));
+    try {
+      await dispatch(updateUser(fields, studentID, address));
+      await dispatch(getUserDetails(studentID, address));
+      
+      if (currentUser?.role === 'Admin') {
+        await dispatch(getStudentDetailsWithPassword(studentID));
+      }
+      
+      setEditDialogOpen(false);
+      setMessage('Student details updated successfully!');
+      setShowPopup(true);
+      setPassword('');
+      
+    } catch (err) {
+      console.error(err);
+      setMessage('Failed to update student details.');
+      setShowPopup(true);
     }
-    
-    setEditDialogOpen(false);
-    setMessage('Student details updated successfully!');
-    setShowPopup(true);
-    setPassword(''); // Clear new password field
-    
-  } catch (err) {
-    console.error(err);
-    setMessage('Failed to update student details.');
-    setShowPopup(true);
-  }
-};
+  };
 
   const deleteHandler = () => {
     if (window.confirm("Are you sure you want to delete this student?")) {
@@ -250,9 +277,9 @@ const submitHandler = async (event) => {
 
   const closeEditDialog = () => {
     setEditDialogOpen(false);
-    setPassword(''); // Clear password when closing
-    setShowCurrentPassword(false); // Reset current password visibility
-    setShowPassword(false); // Reset new password visibility
+    setPassword('');
+    setShowCurrentPassword(false);
+    setShowPassword(false);
   };
 
   // ---------- attendance memo (per-day system) ----------
@@ -292,7 +319,6 @@ const submitHandler = async (event) => {
           <Typography variant="h6" gutterBottom>
             No attendance data found
           </Typography>
-          {/* Removed Add Attendance button as requested */}
         </Box>
       );
     }
@@ -360,6 +386,245 @@ const submitHandler = async (event) => {
             </Box>
           </CardContent>
         </Card>
+      </Box>
+    );
+  };
+
+  // ---------- NEW: Student Marks Section ----------
+  const StudentMarksSection = () => {
+    if (marksLoading) {
+      return (
+        <Box sx={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          py: 8,
+          minHeight: '300px'
+        }}>
+          <CircularProgress />
+          <Typography sx={{ ml: 2 }}>Loading marks...</Typography>
+        </Box>
+      );
+    }
+
+    if (marksError) {
+      return (
+        <Box sx={{ textAlign: 'center', py: 8 }}>
+          <Alert severity="error" sx={{ mb: 2, maxWidth: 400, mx: 'auto' }}>
+            Error loading marks: {marksError}
+          </Alert>
+          <Button
+            variant="contained"
+            onClick={() => setValue('3')}
+            sx={styles.styledButton}
+          >
+            Retry
+          </Button>
+        </Box>
+      );
+    }
+
+    if (!studentMarks.length) {
+      return (
+        <Box sx={{ textAlign: 'center', py: 8 }}>
+          <Typography variant="h6" gutterBottom sx={{ color: 'text.primary', mb: 2 }}>
+            No marks found for this student.
+          </Typography>
+        </Box>
+      );
+    }
+
+    // Calculate summary stats
+    const summaryStats = studentMarks.reduce((acc, mark) => {
+      const percentage = (mark.obtainedMarks / mark.totalMarks) * 100;
+      acc.totalAssessments++;
+      acc.totalPercentage += percentage;
+      acc.highestScore = Math.max(acc.highestScore, mark.obtainedMarks);
+      acc.subjects.add(mark.subjectId?.subName || mark.subjectId || 'Unknown');
+      return acc;
+    }, { totalAssessments: 0, totalPercentage: 0, highestScore: 0, subjects: new Set() });
+
+    const averagePercentage = (summaryStats.totalPercentage / summaryStats.totalAssessments).toFixed(1);
+    const totalSubjects = summaryStats.subjects.size;
+
+    // Mobile-friendly card view for marks
+    const MobileMarksCard = ({ mark }) => {
+      const percentage = ((mark.obtainedMarks / mark.totalMarks) * 100).toFixed(1);
+      const isGoodScore = percentage >= 50;
+
+      return (
+        <Card sx={{ mb: 2, border: '1px solid #e0e0e0', borderRadius: 2 }}>
+          <CardContent>
+            <Stack spacing={1.5}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Typography variant="h6" sx={{ color: 'text.primary', fontWeight: '600', flex: 1 }}>
+                  {mark.subjectId?.subName || mark.subjectId || 'N/A'}
+                </Typography>
+                <Chip 
+                  label={`${percentage}%`}
+                  size="small"
+                  sx={{ 
+                    fontWeight: 'bold', 
+                    minWidth: 60,
+                    bgcolor: isGoodScore ? 'success.main' : 'error.main',
+                    color: 'white'
+                  }}
+                />
+              </Box>
+
+              <Box>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>
+                  <strong>Type:</strong> {mark.assessmentType || 'N/A'}
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>
+                  <strong>Topic:</strong> {mark.topic || 'N/A'}
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>
+                  <strong>Date:</strong> {mark.date ? new Date(mark.date).toLocaleDateString() : 'N/A'}
+                </Typography>
+              </Box>
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1, borderTop: '1px solid #e0e0e0' }}>
+                <Typography variant="body1" sx={{ fontWeight: '500' }}>
+                  Marks:
+                </Typography>
+                <Box sx={{ textAlign: 'right' }}>
+                  <Typography 
+                    variant="h6" 
+                    sx={{ 
+                      color: isGoodScore ? 'success.main' : 'error.main',
+                      fontWeight: 'bold'
+                    }}
+                  >
+                    {mark.obtainedMarks}
+                    <Typography 
+                      component="span" 
+                      variant="body2" 
+                      sx={{ color: 'text.secondary', ml: 0.5 }}
+                    >
+                      / {mark.totalMarks}
+                    </Typography>
+                  </Typography>
+                </Box>
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+      );
+    };
+
+    // Desktop table view
+    const DesktopMarksTable = () => (
+      <Paper elevation={0} sx={{ backgroundColor: 'white', borderRadius: 2, border: '1px solid #e0e0e0', overflow: 'hidden' }}>
+        <Box sx={{ p: 3, borderBottom: '1px solid #e0e0e0' }}>
+          <Typography variant="h5" sx={{ color: 'text.primary', fontWeight: '600' }}>Detailed Marks</Typography>
+        </Box>
+
+        <Table>
+          <TableHead>
+            <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+              <TableCell sx={{ color: 'text.primary', fontWeight: 'bold', fontSize: '1rem' }}>Subject</TableCell>
+              <TableCell sx={{ color: 'text.primary', fontWeight: 'bold', fontSize: '1rem' }}>Assessment Type</TableCell>
+              <TableCell sx={{ color: 'text.primary', fontWeight: 'bold', fontSize: '1rem' }}>Topic</TableCell>
+              <TableCell sx={{ color: 'text.primary', fontWeight: 'bold', fontSize: '1rem' }}>Date</TableCell>
+              <TableCell sx={{ color: 'text.primary', fontWeight: 'bold', fontSize: '1rem' }}>Marks Obtained</TableCell>
+              <TableCell sx={{ color: 'text.primary', fontWeight: 'bold', fontSize: '1rem' }}>Total Marks</TableCell>
+              <TableCell sx={{ color: 'text.primary', fontWeight: 'bold', fontSize: '1rem' }}>Percentage</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {studentMarks.map((mark, index) => {
+              const percentage = ((mark.obtainedMarks / mark.totalMarks) * 100).toFixed(1);
+              const isGoodScore = percentage >= 50;
+              return (
+                <TableRow 
+                  key={mark._id || index} 
+                  sx={{ 
+                    '&:hover': { backgroundColor: '#f9f9f9', transition: 'background-color 0.2s ease' }, 
+                    '&:last-child td': { borderBottom: 0 } 
+                  }}
+                >
+                  <TableCell sx={{ color: 'text.primary', fontWeight: '500' }}>
+                    {mark.subjectId?.subName || mark.subjectId || 'N/A'}
+                  </TableCell>
+                  <TableCell sx={{ color: 'text.primary' }}>{mark.assessmentType || 'N/A'}</TableCell>
+                  <TableCell sx={{ color: 'text.primary' }}>{mark.topic || 'N/A'}</TableCell>
+                  <TableCell sx={{ color: 'text.primary' }}>
+                    {mark.date ? new Date(mark.date).toLocaleDateString() : 'N/A'}
+                  </TableCell>
+                  <TableCell>
+                    <Typography sx={{ 
+                      fontWeight: 'bold', 
+                      color: isGoodScore ? 'success.main' : 'error.main' 
+                    }}>
+                      {mark.obtainedMarks}
+                    </Typography>
+                  </TableCell>
+                  <TableCell sx={{ color: 'text.primary', fontWeight: '500' }}>
+                    {mark.totalMarks}
+                  </TableCell>
+                  <TableCell>
+                    <Typography sx={{ 
+                      fontWeight: 'bold', 
+                      color: isGoodScore ? 'success.main' : 'error.main' 
+                    }}>
+                      {percentage}%
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Paper>
+    );
+
+    return (
+      <Box sx={{ py: 2 }}>
+        {/* Summary Cards */}
+        <Box sx={{ mb: 4 }}>
+          <Typography variant="h5" sx={{ color: 'primary.main', fontWeight: 'bold', mb: 3 }}>
+            Academic Performance
+          </Typography>
+
+          <Grid container spacing={2} sx={{ mb: 4 }}>
+            {[
+              { title: 'Total Assessments', value: summaryStats.totalAssessments, color: 'primary.main' },
+              { 
+                title: 'Average Score', 
+                value: `${averagePercentage}%`, 
+                color: averagePercentage >= 50 ? 'success.main' : 'error.main' 
+              },
+              { title: 'Highest Score', value: summaryStats.highestScore, color: 'primary.main' },
+              { title: 'Total Subjects', value: totalSubjects, color: 'primary.main' },
+            ].map((card, idx) => (
+              <Grid item xs={6} sm={6} md={3} key={idx}>
+                <Card elevation={2} sx={{ p: 2, textAlign: 'center', border: '1px solid #e0e0e0' }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1, fontSize: { xs: '0.8rem', sm: '0.9rem' } }}>
+                    {card.title}
+                  </Typography>
+                  <Typography variant="h5" sx={{ color: card.color, fontWeight: 'bold', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
+                    {card.value}
+                  </Typography>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+
+        {/* Marks Display */}
+        {isMobile ? (
+          <Box>
+            <Typography variant="h6" sx={{ color: 'text.primary', fontWeight: '600', mb: 2 }}>
+              Assessment Results
+            </Typography>
+            {studentMarks.map((mark, index) => (
+              <MobileMarksCard key={mark._id || index} mark={mark} />
+            ))}
+          </Box>
+        ) : (
+          <DesktopMarksTable />
+        )}
       </Box>
     );
   };
@@ -436,7 +701,6 @@ const submitHandler = async (event) => {
                       <Typography variant="body1">{userDetails?.fatherName || 'N/A'}</Typography>
                     </Box>
                   </Box>
-                
                 </Box>
               </CardContent>
             </Card>
@@ -451,7 +715,6 @@ const submitHandler = async (event) => {
                 </Typography>
                 <Divider sx={{ mb: 2 }} />
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-               
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Phone sx={{ mr: 1, color: 'text.secondary' }} />
                     <Box>
@@ -471,7 +734,7 @@ const submitHandler = async (event) => {
             </Card>
           </Grid>
 
-          {/* NEW: Account Credentials Card */}
+          {/* Account Credentials Card */}
           <Grid item xs={12}>
             <Card elevation={2} sx={{ mb: 3 }}>
               <CardContent>
@@ -659,6 +922,7 @@ const submitHandler = async (event) => {
             >
               <Tab label="Details" value="1" />
               <Tab label="Attendance" value="2" />
+              <Tab label="Marks" value="3" />
             </TabList>
           </Box>
           <Container sx={{ py: 3, mb: 8 }}>
@@ -667,6 +931,9 @@ const submitHandler = async (event) => {
             </TabPanel>
             <TabPanel value="2" sx={{ px: 0 }}>
               <StudentAttendanceSection />
+            </TabPanel>
+            <TabPanel value="3" sx={{ px: 0 }}>
+              <StudentMarksSection />
             </TabPanel>
           </Container>
         </TabContext>
@@ -798,9 +1065,6 @@ const submitHandler = async (event) => {
                 />
               </Grid>
 
-             
-              
-
               <Grid item xs={12}>
                 <TextField
                   fullWidth
@@ -820,44 +1084,45 @@ const submitHandler = async (event) => {
                 />
               </Grid>
 
-   <Grid item xs={12} md={6}>
-  <TextField
-    fullWidth
-    label="Current Password"
-    type={showCurrentPassword ? 'text' : 'password'}
-    value={currentPassword}
-    variant="outlined"
-    InputProps={{
-      readOnly: true,
-      startAdornment: (
-        <InputAdornment position="start">
-          <Lock color="primary" />
-        </InputAdornment>
-      ),
-      endAdornment: (
-        <InputAdornment position="end">
-          <IconButton
-            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-            edge="end"
-            aria-label="toggle password visibility"
-          >
-            {showCurrentPassword ? <VisibilityOff /> : <Visibility />}
-          </IconButton>
-        </InputAdornment>
-      ),
-    }}
-    sx={{
-      '& .MuiInputBase-root': {
-        backgroundColor: green[50],
-        '& .MuiInputBase-input': {
-          color: 'text.primary',
-          WebkitTextFillColor: 'rgba(0, 0, 0, 0.87)',
-        }
-      }
-    }}
-    helperText="Click eye icon to view password"
-  />
-</Grid>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  label="Current Password"
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  value={currentPassword}
+                  variant="outlined"
+                  InputProps={{
+                    readOnly: true,
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Lock color="primary" />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                          edge="end"
+                          aria-label="toggle password visibility"
+                        >
+                          {showCurrentPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{
+                    '& .MuiInputBase-root': {
+                      backgroundColor: green[50],
+                      '& .MuiInputBase-input': {
+                        color: 'text.primary',
+                        WebkitTextFillColor: 'rgba(0, 0, 0, 0.87)',
+                      }
+                    }
+                  }}
+                  helperText="Click eye icon to view password"
+                />
+              </Grid>
+              
               <Grid item xs={12}>
                 <TextField
                   fullWidth

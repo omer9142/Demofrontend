@@ -29,7 +29,7 @@ const TeacherSideBar = ({ open }) => {
     const location = useLocation();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-    const navigate = useNavigate(); // Add this hook
+    const navigate = useNavigate();
 
     const { currentUser } = useSelector((state) => state.user);
     const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
@@ -38,7 +38,7 @@ const TeacherSideBar = ({ open }) => {
         setMobileDrawerOpen(!mobileDrawerOpen);
     };
 
-    // Navigation handler function - same as admin sidebar
+    // Navigation handler function
     const handleNavigation = (path) => (e) => {
         e.preventDefault();
         navigate(path);
@@ -130,6 +130,16 @@ const TeacherSideBar = ({ open }) => {
                     <GradeIcon />
                 </ListItemIcon>
                 <ListItemText primary="Marks" />
+            </ListItemButton>
+
+            <ListItemButton
+                onClick={handleNavigation("/Teacher/notices")}
+                sx={sidebarStyles}
+            >
+                <ListItemIcon sx={iconStyles}>
+                    <AnnouncementOutlinedIcon />
+                </ListItemIcon>
+                <ListItemText primary="Notices" />
             </ListItemButton>
 
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />
@@ -227,6 +237,11 @@ const TeacherSideBar = ({ open }) => {
             <ListItemButton onClick={handleNavigation("/Teacher/marks")} sx={sidebarStyles}>
                 <ListItemIcon sx={iconStyles}><GradeIcon /></ListItemIcon>
                 {open && <ListItemText primary="Marks" />}
+            </ListItemButton>
+
+            <ListItemButton onClick={handleNavigation("/Teacher/notices")} sx={sidebarStyles}>
+                <ListItemIcon sx={iconStyles}><AnnouncementOutlinedIcon /></ListItemIcon>
+                {open && <ListItemText primary="Notices" />}
             </ListItemButton>
 
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />

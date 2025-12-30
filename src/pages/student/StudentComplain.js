@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Box, CircularProgress, Stack, TextField, Typography, Paper } from '@mui/material';
+import { Box, CircularProgress, Stack, TextField, Typography, Paper, Container } from '@mui/material';
 import Popup from '../../components/Popup';
 import { BlackButton } from '../../components/buttonStyles';
 import { addStuff } from '../../redux/userRelated/userHandle';
 import { useDispatch, useSelector } from 'react-redux';
+import ScrollToTop from '../../components/ScrollToTop';
 
 const StudentComplain = () => {
     const [complaint, setComplaint] = useState("");
@@ -49,90 +50,102 @@ const StudentComplain = () => {
 
     return (
         <>
-            <Box
-                sx={{
-                    flex: '1 1 auto',
-                    alignItems: 'center',
-                    display: 'flex',
-                    justifyContent: 'center',
-                    backgroundColor: '#ffffff',
-                    minHeight: '60vh',
-                    padding: 2
+            <ScrollToTop />
+            <Container 
+                maxWidth={false} 
+                sx={{ 
+                    width: '85%', 
+                    marginLeft: 'auto', 
+                    marginRight: 'auto',
+                    mt: 2,
+                    mb: 4
                 }}
             >
-                <Paper
-                    elevation={3}
+                <Box
                     sx={{
-                        maxWidth: 550,
-                        px: 4,
-                        py: 4,
-                        width: '100%',
-                        borderRadius: 2,
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
+                        flex: '1 1 auto',
+                        alignItems: 'center',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        backgroundColor: '#ffffff',
+                        minHeight: '60vh',
+                        padding: 2
                     }}
                 >
-                    <Stack spacing={1} sx={{ mb: 3 }}>
-                        <Typography variant="h4" sx={{ fontWeight: 'bold', textAlign: 'center' }}>
-                            Submit Complaint
-                        </Typography>
-                        <Typography variant="body1" sx={{ color: '#666', textAlign: 'center' }}>
-                            Please fill out the form below to submit your complaint
-                        </Typography>
-                    </Stack>
-                    <form onSubmit={submitHandler}>
-                        <Stack spacing={3}>
-                            <TextField
-                                fullWidth
-                                label="Select Date"
-                                type="date"
-                                value={date}
-                                onChange={(event) => setDate(event.target.value)} 
-                                required
-                                InputLabelProps={{
-                                    shrink: true,
-                                }}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        borderRadius: 2,
-                                    }
-                                }}
-                            />
-                            <TextField
-                                fullWidth
-                                label="Write your complaint"
-                                variant="outlined"
-                                value={complaint}
-                                onChange={(event) => {
-                                    setComplaint(event.target.value);
-                                }}
-                                required
-                                multiline
-                                rows={4}
-                                sx={{
-                                    '& .MuiOutlinedInput-root': {
-                                        borderRadius: 2,
-                                    }
-                                }}
-                            />
+                    <Paper
+                        elevation={3}
+                        sx={{
+                            maxWidth: 550,
+                            px: 4,
+                            py: 4,
+                            width: '100%',
+                            borderRadius: 2,
+                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
+                        }}
+                    >
+                        <Stack spacing={1} sx={{ mb: 3 }}>
+                            <Typography variant="h4" sx={{ fontWeight: 'bold', textAlign: 'center' }}>
+                                Submit Complaint
+                            </Typography>
+                            <Typography variant="body1" sx={{ color: '#666', textAlign: 'center' }}>
+                                Please fill out the form below to submit your complaint
+                            </Typography>
                         </Stack>
-                        <BlackButton
-                            fullWidth
-                            size="large"
-                            sx={{ 
-                                mt: 3,
-                                borderRadius: 2,
-                                padding: '12px 0',
-                                fontWeight: 'bold'
-                            }}
-                            variant="contained"
-                            type="submit"
-                            disabled={loader}
-                        >
-                            {loader ? <CircularProgress size={24} background='black' /> : "Submit Complaint"}
-                        </BlackButton>
-                    </form>
-                </Paper>
-            </Box>
+                        <form onSubmit={submitHandler}>
+                            <Stack spacing={3}>
+                                <TextField
+                                    fullWidth
+                                    label="Select Date"
+                                    type="date"
+                                    value={date}
+                                    onChange={(event) => setDate(event.target.value)} 
+                                    required
+                                    InputLabelProps={{
+                                        shrink: true,
+                                    }}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: 2,
+                                        }
+                                    }}
+                                />
+                                <TextField
+                                    fullWidth
+                                    label="Write your complaint"
+                                    variant="outlined"
+                                    value={complaint}
+                                    onChange={(event) => {
+                                        setComplaint(event.target.value);
+                                    }}
+                                    required
+                                    multiline
+                                    rows={4}
+                                    sx={{
+                                        '& .MuiOutlinedInput-root': {
+                                            borderRadius: 2,
+                                        }
+                                    }}
+                                />
+                            </Stack>
+                            <BlackButton
+                                fullWidth
+                                size="large"
+                                sx={{ 
+                                    mt: 3,
+                                    borderRadius: 2,
+                                    padding: '12px 0',
+                                    fontWeight: 'bold'
+                                }}
+                                variant="contained"
+                                type="submit"
+                                disabled={loader}
+                            >
+                                {loader ? <CircularProgress size={24} background='black' /> : "Submit Complaint"}
+                            </BlackButton>
+                        </form>
+                    </Paper>
+                </Box>
+            </Container>
             <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
         </>
     );

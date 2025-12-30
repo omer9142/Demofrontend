@@ -81,7 +81,7 @@ const StudentFeesDashboard = () => {
   return (
     <>
       <ScrollToTop />
-      <Box sx={{ p: 3, backgroundColor: "#f8fafc", minHeight: "100vh" }}>
+      <Box sx={{ p: 3, backgroundColor: "#f5f5f5", minHeight: "100vh" }}>
         {/* Header Section */}
         <Box sx={{ mb: 4 }}>
           <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
@@ -106,18 +106,26 @@ const StudentFeesDashboard = () => {
           </Box>
         )}
 
-        {/* Summary Cards */}
+        {/* Summary Cards - Blue/White with status colors */}
         <Grid container spacing={3} sx={{ mb: 4 }}>
           <Grid item xs={12} sm={6} md={3}>
-            <Card sx={{ background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", color: "white", boxShadow: 3 }}>
+            <Card 
+              sx={{ 
+                bgcolor: "primary.main", 
+                color: "white", 
+                boxShadow: 2,
+                border: "1px solid",
+                borderColor: "primary.dark"
+              }}
+            >
               <CardContent>
-                <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-                  <AccountBalanceWalletIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+                <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+                  <AccountBalanceWalletIcon sx={{ fontSize: 40, mr: 2 }} />
                   <Box>
                     <Typography variant="h3" fontWeight="bold">
                       {totalFees}
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
+                    <Typography variant="body2">
                       Total Fees
                     </Typography>
                   </Box>
@@ -127,15 +135,22 @@ const StudentFeesDashboard = () => {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3}>
-            <Card sx={{ background: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)", color: "white", boxShadow: 3 }}>
+            <Card 
+              sx={{ 
+                bgcolor: "white", 
+                boxShadow: 2,
+                border: "2px solid",
+                borderColor: "success.main"
+              }}
+            >
               <CardContent>
-                <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-                  <PaidIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+                <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+                  <PaidIcon sx={{ fontSize: 40, mr: 2, color: "success.main" }} />
                   <Box>
-                    <Typography variant="h3" fontWeight="bold">
+                    <Typography variant="h3" fontWeight="bold" color="success.main">
                       {paidFees}
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
+                    <Typography variant="body2" color="text.secondary">
                       Paid
                     </Typography>
                   </Box>
@@ -145,15 +160,22 @@ const StudentFeesDashboard = () => {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3}>
-            <Card sx={{ background: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)", color: "white", boxShadow: 3 }}>
+            <Card 
+              sx={{ 
+                bgcolor: "white", 
+                boxShadow: 2,
+                border: "2px solid",
+                borderColor: "grey.400"
+              }}
+            >
               <CardContent>
-                <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-                  <PendingIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+                <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+                  <PendingIcon sx={{ fontSize: 40, mr: 2, color: "grey.600" }} />
                   <Box>
-                    <Typography variant="h3" fontWeight="bold">
+                    <Typography variant="h3" fontWeight="bold" color="grey.700">
                       {unpaidFees}
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
+                    <Typography variant="body2" color="text.secondary">
                       Unpaid
                     </Typography>
                   </Box>
@@ -163,15 +185,22 @@ const StudentFeesDashboard = () => {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3}>
-            <Card sx={{ background: "linear-gradient(135deg, #fd746c 0%, #ff9068 100%)", color: "white", boxShadow: 3 }}>
+            <Card 
+              sx={{ 
+                bgcolor: "white", 
+                boxShadow: 2,
+                border: "2px solid",
+                borderColor: "error.main"
+              }}
+            >
               <CardContent>
-                <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-                  <WarningIcon sx={{ fontSize: 40, opacity: 0.8, mr: 2 }} />
+                <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+                  <WarningIcon sx={{ fontSize: 40, mr: 2, color: "error.main" }} />
                   <Box>
-                    <Typography variant="h3" fontWeight="bold">
+                    <Typography variant="h3" fontWeight="bold" color="error.main">
                       {overdueFees}
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ opacity: 0.9 }}>
+                    <Typography variant="body2" color="text.secondary">
                       Overdue
                     </Typography>
                   </Box>
@@ -181,43 +210,10 @@ const StudentFeesDashboard = () => {
           </Grid>
         </Grid>
 
-        {/* Payment Progress */}
-        <Card sx={{ mb: 3, boxShadow: 2 }}>
-          <CardContent>
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-              <Typography variant="h6" fontWeight="600">
-                Payment Progress
-              </Typography>
-              <Typography variant="h6" color="primary" fontWeight="600">
-                {paymentPercentage.toFixed(1)}%
-              </Typography>
-            </Box>
-            <LinearProgress
-              variant="determinate"
-              value={paymentPercentage}
-              sx={{
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: "#e0e0e0",
-                "& .MuiLinearProgress-bar": {
-                  backgroundColor: paymentPercentage > 70 ? "#4caf50" : paymentPercentage > 40 ? "#ff9800" : "#f44336",
-                  borderRadius: 4,
-                },
-              }}
-            />
-            <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1 }}>
-              <Typography variant="caption" color="text.secondary">
-                Paid: {paidAmount}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Total: {totalAmount}
-              </Typography>
-            </Box>
-          </CardContent>
-        </Card>
+     
 
         {/* Fees Table */}
-        <Card sx={{ boxShadow: 3 }}>
+        <Card sx={{ boxShadow: 2, bgcolor: "white" }}>
           <CardContent sx={{ p: 0 }}>
             <Box
               sx={{
@@ -235,7 +231,7 @@ const StudentFeesDashboard = () => {
 
             <TableContainer>
               <Table>
-                <TableHead sx={{ backgroundColor: "grey.50" }}>
+                <TableHead sx={{ backgroundColor: "#f5f5f5" }}>
                   <TableRow>
                     <TableCell>
                       <strong>Month</strong>
@@ -283,13 +279,15 @@ const StudentFeesDashboard = () => {
                   ) : (
                    [...studentFees]
                      .sort((a, b) => new Date(b.dueDate) - new Date(a.dueDate))
-        .map((fee) => (
-          <TableRow key={fee._id} hover sx={{ "&:last-child td": { borderBottom: 0 } }}>
+                     .map((fee) => (
+                        <TableRow key={fee._id} hover sx={{ "&:last-child td": { borderBottom: 0 } }}>
                           <TableCell>
-                            <Typography variant="body2">{fee.month || "—"}</Typography>
+                            <Typography variant="body2" fontWeight="500">
+                              {fee.month || "—"}
+                            </Typography>
                           </TableCell>
                           <TableCell align="right">
-                            <Typography variant="body2" fontWeight="500">
+                            <Typography variant="body2" fontWeight="600" color="primary.main">
                               {fee.amount || "—"}
                             </Typography>
                           </TableCell>
@@ -298,6 +296,7 @@ const StudentFeesDashboard = () => {
                               label={fee.dueDate ? new Date(fee.dueDate).toLocaleDateString() : "-"}
                               variant="outlined"
                               size="small"
+                              sx={{ borderColor: "grey.400", color: "text.primary" }}
                             />
                           </TableCell>
                           <TableCell>
@@ -326,6 +325,7 @@ const StudentFeesDashboard = () => {
                           <TableCell>
                             <Typography
                               variant="body2"
+                              color="text.secondary"
                               sx={{
                                 maxWidth: 200,
                                 overflow: "hidden",

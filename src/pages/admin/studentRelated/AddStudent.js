@@ -7,6 +7,7 @@ import Popup from '../../../components/Popup';
 import { underControl } from '../../../redux/userRelated/userSlice';
 import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 import { CircularProgress } from '@mui/material';
+import { Visibility, VisibilityOff } from '@mui/icons-material'; // Add these imports
 
 const AddStudent = ({ situation }) => {
     const dispatch = useDispatch()
@@ -24,6 +25,7 @@ const AddStudent = ({ situation }) => {
     const [dob, setDob] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false); // Add this state
     
     // Contact Information
     const [phoneNumber, setPhoneNumber] = useState('');
@@ -52,6 +54,11 @@ const AddStudent = ({ situation }) => {
     useEffect(() => {
         dispatch(getAllSclasses(adminID, "Sclass"));
     }, [adminID, dispatch]);
+
+    // Toggle password visibility
+    const handleTogglePassword = () => {
+        setShowPassword(!showPassword);
+    };
 
     const changeHandler = (event) => {
         if (event.target.value === 'Select Class') {
@@ -199,10 +206,30 @@ const AddStudent = ({ situation }) => {
                             required />
 
                         <label>Password *</label>
-                        <input className={styles.registerInput} type="password" placeholder="Enter student's password..."
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            autoComplete="new-password" required />
+                        <div className={styles.passwordContainer}>
+                            <input 
+                                className={styles.registerInput} 
+                                type={showPassword ? "text" : "password"} 
+                                placeholder="Enter student's password..."
+                                value={password}
+                                onChange={(event) => setPassword(event.target.value)}
+                                autoComplete="new-password" 
+                                required 
+                            />
+                            <span 
+                                className={styles.passwordToggle}
+                                onClick={handleTogglePassword}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        handleTogglePassword();
+                                    }
+                                }}
+                            >
+                                {showPassword ? <Visibility /> : <VisibilityOff /> }
+                            </span>
+                        </div>
                     </div>
 
                     {/* Personal Information Section */}

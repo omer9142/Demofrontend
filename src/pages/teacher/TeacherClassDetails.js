@@ -219,9 +219,26 @@ const TeacherClassDetails = () => {
                 borderRadius: 2,
                 boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
               }}>
-                <Typography variant="h5" gutterBottom sx={{ mb: 2 }}>
-                  Students List:
-                </Typography>
+                <Box sx={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center', 
+                  mb: 2 
+                }}>
+                  <Typography variant="h5" sx={{ fontWeight: 500 }}>
+                    Students List:
+                  </Typography>
+                  <Typography 
+                    variant="subtitle1" 
+                    sx={{ 
+                      color: 'text.secondary',
+                      fontSize: '0.95rem',
+                      fontWeight: 400
+                    }}
+                  >
+                    Total students: {studentRows.length}
+                  </Typography>
+                </Box>
                 {studentRows.length > 0 && (
                   <TableTemplate
                     buttonHaver={StudentsButtonHaver}

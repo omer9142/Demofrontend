@@ -21,6 +21,7 @@ import InsertChartOutlinedIcon from '@mui/icons-material/InsertChartOutlined';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import { StyledTableCell, StyledTableRow } from '../../components/styles';
+import ScrollToTop from '../../components/ScrollToTop';
 
 const StudentSubjects = () => {
 
@@ -186,37 +187,21 @@ const StudentSubjects = () => {
         sx={{
           display: "flex",
           flexDirection: "column",
-          borderRadius: 4,
+          borderRadius: 2,
           overflow: "hidden",
           maxWidth: 600,
           mx: "auto",
-          boxShadow: '0 16px 24px rgba(0, 0, 0, 0.31)',
-          background: 'linear-gradient(135deg, #000000 0%, #434343 100%)',
-          transform: 'translateY(0)',
-          transition: 'all 0.3s ease',
-          '&:hover': {
-            transform: 'translateY(-4px)',
-            boxShadow: '0 16px 32px rgba(0, 0, 0, 0.9)'
-          }
+          boxShadow: 3,
+          background: 'white',
+          border: '1px solid #e0e0e0'
         }}
       >
         {/* Top Heading Box */}
         <Box
           sx={{
-            background: 'linear-gradient(135deg, #000000ff 0%, #1565c060 100%)',
-            p: 3,
-            textAlign: "center",
-            position: 'relative',
-            overflow: 'hidden',
-            '&::after': {
-              content: '""',
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: '2px',
-              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent)'
-            }
+            background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+            p: 4,
+            textAlign: "center"
           }}
         >
           <Typography
@@ -224,9 +209,7 @@ const StudentSubjects = () => {
             fontWeight="bold"
             sx={{ 
               color: "#fff", 
-              textTransform: "uppercase", 
-              letterSpacing: 2,
-              textShadow: '0 2px 8px rgba(0,0,0,0.3)'
+              letterSpacing: 1
             }}
           >
             Class Details
@@ -236,7 +219,7 @@ const StudentSubjects = () => {
         {/* Bottom Content Box */}
         <Box
           sx={{
-            background: 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)',
+            background: 'white',
             p: 4,
             textAlign: "left"
           }}
@@ -246,16 +229,15 @@ const StudentSubjects = () => {
             fontWeight="bold"
             gutterBottom
             sx={{ 
-              color: "black", 
-              mb: 3,
-              textShadow: '0 1px 2px rgba(0,0,0,0.1)'
+              color: "primary.main", 
+              mb: 3
             }}
           >
             Class Information
           </Typography>
 
           <Typography variant="h6" gutterBottom sx={{ color: "#333", mb: 2 }}>
-            You are currently in <Box component="span" sx={{ color: "black", fontWeight: "bold" }}>Class {sclassDetails?.sclassName}</Box>
+            You are currently in <Box component="span" sx={{ color: "primary.main", fontWeight: "bold" }}>Class {sclassDetails?.sclassName}</Box>
           </Typography>
 
           <Box mt={3}>
@@ -264,7 +246,7 @@ const StudentSubjects = () => {
               fontWeight="bold"
               gutterBottom
               sx={{ 
-                color: "black", 
+                color: "primary.main", 
                 mb: 2,
                 pb: 1,
                 borderBottom: '2px solid',
@@ -280,15 +262,9 @@ const StudentSubjects = () => {
                   key={index}
                   sx={{
                     p: 2,
-                    borderBottom: "1px solid rgba(0,0,0,0.08)",
+                    borderBottom: "1px solid #e0e0e0",
                     "&:last-child": { borderBottom: "none" },
-                    background: index % 2 === 0 ? 'rgba(25, 118, 210, 0.03)' : 'transparent',
-                    borderRadius: 1,
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                      background: 'rgba(25, 118, 210, 0.08)',
-                      transform: 'translateX(4px)'
-                    }
+                    background: index % 2 === 0 ? '#f5f5f5' : 'white'
                   }}
                 >
                   <Typography variant="body1" sx={{ color: "#000", fontWeight: 500 }}>
@@ -308,83 +284,86 @@ const StudentSubjects = () => {
   };
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
-      {loading ? (
-        <Typography align="center" variant="h6" sx={{ color: 'text.secondary' }}>Loading...</Typography>
-      ) : (
-        <>
-          {subjectMarks && Array.isArray(subjectMarks) && subjectMarks.length > 0 ? (
-            <>
-              {selectedSection === 'table' && renderTableSection()}
-              {selectedSection === 'chart' && renderChartSection()}
-              
-              <Paper
-                sx={{
-                  position: 'fixed',
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  borderRadius: "16px 16px 0 0",
-                  background: 'transparent',
-                  boxShadow: 'none'
-                }}
-                elevation={0}
-              >
-                <BottomNavigation
-                  value={selectedSection}
-                  onChange={handleSectionChange}
-                  showLabels
+    <>
+      <ScrollToTop />
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        {loading ? (
+          <Typography align="center" variant="h6" sx={{ color: 'text.secondary' }}>Loading...</Typography>
+        ) : (
+          <>
+            {subjectMarks && Array.isArray(subjectMarks) && subjectMarks.length > 0 ? (
+              <>
+                {selectedSection === 'table' && renderTableSection()}
+                {selectedSection === 'chart' && renderChartSection()}
+                
+                <Paper
                   sx={{
+                    position: 'fixed',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
                     borderRadius: "16px 16px 0 0",
-                    background: 'linear-gradient(135deg, #000000ff 0%, #000000ff 100%)',
-                    color: "#fff",
-                    boxShadow: '0 -4px 20px rgba(0,0,0,0.15)',
-                    height: '70px'
+                    background: 'transparent',
+                    boxShadow: 'none'
                   }}
+                  elevation={0}
                 >
-                  <BottomNavigationAction
-                    label="Table"
-                    value="table"
-                    icon={selectedSection === 'table' ? 
-                      <TableChartIcon sx={{ fontSize: 28 }} /> : 
-                      <TableChartOutlinedIcon sx={{ fontSize: 28 }} />
-                    }
-                    sx={{ 
+                  <BottomNavigation
+                    value={selectedSection}
+                    onChange={handleSectionChange}
+                    showLabels
+                    sx={{
+                      borderRadius: "16px 16px 0 0",
+                      background: 'linear-gradient(135deg, #000000ff 0%, #000000ff 100%)',
                       color: "#fff",
-                      '&.Mui-selected': { 
-                        color: '#fff',
-                        background: 'rgba(255,255,255,0.15)',
-                        borderRadius: 2,
-                        mx: 1
-                      }
+                      boxShadow: '0 -4px 20px rgba(0,0,0,0.15)',
+                      height: '70px'
                     }}
-                  />
-                  <BottomNavigationAction
-                    label="Chart"
-                    value="chart"
-                    icon={selectedSection === 'chart' ? 
-                      <InsertChartIcon sx={{ fontSize: 28 }} /> : 
-                      <InsertChartOutlinedIcon sx={{ fontSize: 28 }} />
-                    }
-                    sx={{ 
-                      color: "#fff",
-                      '&.Mui-selected': { 
-                        color: '#fff',
-                        background: 'rgba(255,255,255,0.15)',
-                        borderRadius: 2,
-                        mx: 1
+                  >
+                    <BottomNavigationAction
+                      label="Table"
+                      value="table"
+                      icon={selectedSection === 'table' ? 
+                        <TableChartIcon sx={{ fontSize: 28 }} /> : 
+                        <TableChartOutlinedIcon sx={{ fontSize: 28 }} />
                       }
-                    }}
-                  />
-                </BottomNavigation>
-              </Paper>
-            </>
-          ) : (
-            renderClassDetailsSection()
-          )}
-        </>
-      )}
-    </Container>
+                      sx={{ 
+                        color: "#fff",
+                        '&.Mui-selected': { 
+                          color: '#fff',
+                          background: 'rgba(255,255,255,0.15)',
+                          borderRadius: 2,
+                          mx: 1
+                        }
+                      }}
+                    />
+                    <BottomNavigationAction
+                      label="Chart"
+                      value="chart"
+                      icon={selectedSection === 'chart' ? 
+                        <InsertChartIcon sx={{ fontSize: 28 }} /> : 
+                        <InsertChartOutlinedIcon sx={{ fontSize: 28 }} />
+                      }
+                      sx={{ 
+                        color: "#fff",
+                        '&.Mui-selected': { 
+                          color: '#fff',
+                          background: 'rgba(255,255,255,0.15)',
+                          borderRadius: 2,
+                          mx: 1
+                        }
+                      }}
+                    />
+                  </BottomNavigation>
+                </Paper>
+              </>
+            ) : (
+              renderClassDetailsSection()
+            )}
+          </>
+        )}
+      </Container>
+    </>
   );
 };
 

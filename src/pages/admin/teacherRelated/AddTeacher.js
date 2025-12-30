@@ -142,6 +142,10 @@ const AddTeacher = () => {
     }
   }, [status, response, error, dispatch, navigate]);
 
+
+const handleTogglePassword = () => {
+        setShowPassword(!showPassword);
+    };
   return (
     <>
       <div className={styles.register}>
@@ -190,21 +194,30 @@ const AddTeacher = () => {
 
             {/* Password with toggle 👇 */}
             <label>Password *</label>
-            <div className={styles.passwordWrapper}>
-              <input
-                className={`${styles.registerInput} ${styles.passwordInput}`}
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <span
-                className={styles.toggleIcon}
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                {showPassword ? <VisibilityOff /> : <Visibility />}
-              </span>
-            </div>
+           <div className={styles.passwordContainer}>
+                            <input 
+                                className={styles.registerInput} 
+                                type={showPassword ? "text" : "password"} 
+                                placeholder="Enter student's password..."
+                                value={password}
+                                onChange={(event) => setPassword(event.target.value)}
+                                autoComplete="new-password" 
+                                required 
+                            />
+                            <span 
+                                className={styles.passwordToggle}
+                                onClick={handleTogglePassword}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        handleTogglePassword();
+                                    }
+                                }}
+                            >
+                                {showPassword ? <Visibility /> : <VisibilityOff /> }
+                            </span>
+                        </div>
 
           </div>
 

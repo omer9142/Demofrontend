@@ -29,6 +29,7 @@ import TeacherTimeTable from './TeacherTimetable';
 import MarksPage from './MarksPage';
 import ClassAttendance from './ClassAttendance';
 import ScrollWrapper from '../../components/ScrollWrapper';
+import TeacherShowNotices from './TeacherNotices';
 
 import { useSelector } from 'react-redux';
 
@@ -132,7 +133,7 @@ const TeacherDashboard = () => {
 
                         <Route path="/Teacher/class/student/attendance/:studentID/:subjectID" element={<StudentAttendance situation="Subject" />} />
                         <Route path="/Teacher/class/student/marks/:studentID/:subjectID" element={<StudentExamMarks situation="Subject" />} />
-
+                        <Route path="/Teacher/notices" element={<TeacherShowNotices />} />
                         {isClassTeacher && (
                             <Route path="/Teacher/attendance" element={<ClassAttendance />} />
                         )}
