@@ -52,9 +52,9 @@ const StudentMarksPage = () => {
 
   const customTheme = {
     primary: "#1976d2",
-    secondary: "#dc004e",
+    secondary: "#000000",
     accent: "#1a1a1a",
-    background: "linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)",
+    background: "#f5f5f5",
     surface: "#ffffff",
     text: "#1a1a1a",
     textSecondary: "#666666",
@@ -62,6 +62,7 @@ const StudentMarksPage = () => {
     success: "#2e7d32",
     warning: "#ed6c02",
     error: "#d32f2f",
+    gray: "#757575",
   };
 
   useEffect(() => {
@@ -112,7 +113,7 @@ const StudentMarksPage = () => {
     if (percentage >= 90) return { grade: "A+", color: customTheme.success };
     if (percentage >= 80) return { grade: "A", color: customTheme.success };
     if (percentage >= 70) return { grade: "B", color: "#388e3c" };
-    if (percentage >= 60) return { grade: "C", color: "#f57c00" };
+    if (percentage >= 60) return { grade: "C", color: customTheme.gray };
     if (percentage >= 50) return { grade: "D", color: customTheme.warning };
     return { grade: "F", color: customTheme.error };
   };
@@ -139,7 +140,7 @@ const StudentMarksPage = () => {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "80vh" }}>
         <Box sx={{ textAlign: "center" }}>
-          <CircularProgress size={60} thickness={4} />
+          <CircularProgress size={60} thickness={4} sx={{ color: customTheme.primary }} />
           <Typography variant="h6" sx={{ mt: 2, color: customTheme.text }}>
             Loading your marks...
           </Typography>
@@ -165,13 +166,13 @@ const StudentMarksPage = () => {
         background: customTheme.background, 
         minHeight: "100vh", 
         py: 4,
-        marginLeft: { xs: 0, md: '0px' }, // Adjust based on your sidebar width
+        marginLeft: { xs: 0, md: '0px' },
         width: { xs: '100%', md: 'calc(100% - 0px)' },
         transition: 'margin-left 0.3s ease, width 0.3s ease'
       }}>
         <Container maxWidth={isMobile ? false : "xl"} sx={{ 
           width: "100%",
-          px: { xs: 2, sm: 3, md: 4 } // Better padding for mobile
+          px: { xs: 2, sm: 3, md: 4 }
         }}>
           {/* Header Section */}
           <Box sx={{ mb: 4 }}>
@@ -182,10 +183,6 @@ const StudentMarksPage = () => {
                 fontWeight: "bold",
                 textAlign: "center",
                 mb: 2,
-                background: "linear-gradient(45deg, #1a1a1a 30%, #1976d2 90%)",
-                backgroundClip: "text",
-                WebkitBackgroundClip: "text",
-                color: "transparent",
               }}
             >
               My Academic Performance
@@ -207,11 +204,12 @@ const StudentMarksPage = () => {
             <Grid container spacing={2} sx={{ mb: 4 }}>
               <Grid item xs={6} sm={6} md={3}>
                 <Card sx={{ 
-                  background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                  background: customTheme.accent,
                   color: "white",
-                  borderRadius: 3,
-                  boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-                  height: '100%'
+                  borderRadius: 2,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                  height: '100%',
+                  border: `1px solid ${customTheme.border}`
                 }}>
                   <CardContent sx={{ textAlign: "center", p: 2 }}>
                     <Equalizer sx={{ fontSize: isMobile ? 30 : 40, mb: 1 }} />
@@ -227,11 +225,12 @@ const StudentMarksPage = () => {
 
               <Grid item xs={6} sm={6} md={3}>
                 <Card sx={{ 
-                  background: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+                  background: customTheme.primary,
                   color: "white",
-                  borderRadius: 3,
-                  boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-                  height: '100%'
+                  borderRadius: 2,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                  height: '100%',
+                  border: `1px solid ${customTheme.border}`
                 }}>
                   <CardContent sx={{ textAlign: "center", p: 2 }}>
                     <TrendingUp sx={{ fontSize: isMobile ? 30 : 40, mb: 1 }} />
@@ -247,11 +246,12 @@ const StudentMarksPage = () => {
 
               <Grid item xs={6} sm={6} md={3}>
                 <Card sx={{ 
-                  background: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
+                  background: customTheme.success,
                   color: "white",
-                  borderRadius: 3,
-                  boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-                  height: '100%'
+                  borderRadius: 2,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                  height: '100%',
+                  border: `1px solid ${customTheme.border}`
                 }}>
                   <CardContent sx={{ textAlign: "center", p: 2 }}>
                     <School sx={{ fontSize: isMobile ? 30 : 40, mb: 1 }} />
@@ -267,11 +267,12 @@ const StudentMarksPage = () => {
 
               <Grid item xs={6} sm={6} md={3}>
                 <Card sx={{ 
-                  background: "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)",
+                  background: customTheme.gray,
                   color: "white",
-                  borderRadius: 3,
-                  boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-                  height: '100%'
+                  borderRadius: 2,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                  height: '100%',
+                  border: `1px solid ${customTheme.border}`
                 }}>
                   <CardContent sx={{ textAlign: "center", p: 2 }}>
                     <CalendarToday sx={{ fontSize: isMobile ? 30 : 40, mb: 1 }} />
@@ -289,7 +290,12 @@ const StudentMarksPage = () => {
 
           {/* Filters and Search */}
           {marksList.length > 0 && (
-            <Card sx={{ mb: 3, borderRadius: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}>
+            <Card sx={{ 
+              mb: 3, 
+              borderRadius: 2, 
+              boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+              border: `1px solid ${customTheme.border}`
+            }}>
               <CardContent sx={{ p: isMobile ? 2 : 3 }}>
                 <Grid container spacing={2} alignItems="center">
                   <Grid item xs={12} md={4}>
@@ -369,6 +375,14 @@ const StudentMarksPage = () => {
                         setSortBy("date");
                       }}
                       size={isMobile ? "small" : "medium"}
+                      sx={{
+                        borderColor: customTheme.gray,
+                        color: customTheme.gray,
+                        '&:hover': {
+                          borderColor: customTheme.accent,
+                          backgroundColor: 'rgba(0,0,0,0.04)'
+                        }
+                      }}
                     >
                       {isMobile ? "Clear" : "Clear Filters"}
                     </Button>
@@ -383,13 +397,14 @@ const StudentMarksPage = () => {
             <Card sx={{ 
               textAlign: "center", 
               py: 8, 
-              borderRadius: 3,
-              boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
-              background: "linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%)"
+              borderRadius: 2,
+              boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+              background: customTheme.surface,
+              border: `1px solid ${customTheme.border}`
             }}>
               <CardContent>
-                <School sx={{ fontSize: isMobile ? 60 : 80, color: customTheme.textSecondary, mb: 2 }} />
-                <Typography variant={isMobile ? "h6" : "h5"} color={customTheme.textSecondary} gutterBottom>
+                <School sx={{ fontSize: isMobile ? 60 : 80, color: customTheme.gray, mb: 2 }} />
+                <Typography variant={isMobile ? "h6" : "h5"} color={customTheme.text} gutterBottom>
                   No Marks Available Yet
                 </Typography>
                 <Typography variant="body1" color={customTheme.textSecondary}>
@@ -399,94 +414,20 @@ const StudentMarksPage = () => {
             </Card>
           ) : (
             <>
-              {/* Performance Summary */}
-              <Grid container spacing={2} sx={{ mb: 3 }}>
-                <Grid item xs={12} md={6}>
-                  <Card sx={{ borderRadius: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.08)", height: '100%' }}>
-                    <CardContent>
-                      <Typography variant="h6" gutterBottom sx={{ color: customTheme.accent, fontWeight: "bold" }}>
-                        Overall Performance
-                      </Typography>
-                      <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-                        <LinearProgress
-                          variant="determinate"
-                          value={averagePercentage}
-                          sx={{
-                            flexGrow: 1,
-                            height: 10,
-                            borderRadius: 5,
-                            backgroundColor: "#e0e0e0",
-                            "& .MuiLinearProgress-bar": {
-                              backgroundColor: averagePercentage >= 50 ? customTheme.success : customTheme.error,
-                              borderRadius: 5,
-                            },
-                          }}
-                        />
-                        <Typography variant="body2" sx={{ ml: 2, fontWeight: "bold", color: customTheme.accent }}>
-                          {averagePercentage.toFixed(1)}%
-                        </Typography>
-                      </Box>
-                      <Typography variant="body2" color={customTheme.textSecondary}>
-                        {averagePercentage >= 70 ? "Great job! Keep up the good work!" :
-                         averagePercentage >= 50 ? "You're doing okay, but there's room for improvement." :
-                         "Let's work on improving your scores. You can do it!"}
-                      </Typography>
-                    </CardContent>
-                  </Card>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <Card sx={{ borderRadius: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.08)", height: '100%' }}>
-                    <CardContent>
-                      <Typography variant="h6" gutterBottom sx={{ color: customTheme.accent, fontWeight: "bold" }}>
-                        Quick Stats
-                      </Typography>
-                      <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-                        <Typography variant="body2" color={customTheme.textSecondary}>
-                          Showing:
-                        </Typography>
-                        <Typography variant="body2" fontWeight="bold">
-                          {filteredMarks.length} of {marksList.length} records
-                        </Typography>
-                      </Box>
-                      {bestSubject && (
-                        <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-                          <Typography variant="body2" color={customTheme.textSecondary}>
-                            Best Subject:
-                          </Typography>
-                          <Typography variant="body2" fontWeight="bold" color={customTheme.success}>
-                            {bestSubject.subjectId?.subName} ({getPercentage(bestSubject).toFixed(1)}%)
-                          </Typography>
-                        </Box>
-                      )}
-                      {needsImprovement && (
-                        <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                          <Typography variant="body2" color={customTheme.textSecondary}>
-                            Needs Focus:
-                          </Typography>
-                          <Typography variant="body2" fontWeight="bold" color={customTheme.error}>
-                            {needsImprovement.subjectId?.subName} ({getPercentage(needsImprovement).toFixed(1)}%)
-                          </Typography>
-                        </Box>
-                      )}
-                    </CardContent>
-                  </Card>
-                </Grid>
-              </Grid>
-
               {/* Marks Table */}
               <Card sx={{ 
-                borderRadius: 3, 
-                boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
-                overflow: "auto", // Allow horizontal scrolling on mobile
-                maxWidth: '100%'
+                borderRadius: 2, 
+                boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+                overflow: "auto",
+                maxWidth: '100%',
+                border: `1px solid ${customTheme.border}`
               }}>
                 <CardContent sx={{ p: 0 }}>
                   <Box sx={{ overflowX: 'auto' }}>
-                    <Table sx={{ minWidth: isMobile ? 800 : '100%' }}> {/* Minimum width for mobile scrolling */}
+                    <Table sx={{ minWidth: isMobile ? 800 : '100%' }}>
                       <TableHead>
                         <TableRow sx={{ 
-                          background: "linear-gradient(135deg, #1a1a1a 0%, #1976d2 100%)"
+                          background: customTheme.accent
                         }}>
                           <TableCell sx={{ color: "white", fontWeight: "bold", fontSize: isMobile ? "0.875rem" : "1rem", whiteSpace: 'nowrap' }}>
                             Subject
@@ -522,8 +463,7 @@ const StudentMarksPage = () => {
                               key={mark._id} 
                               sx={{ 
                                 "&:hover": { 
-                                  backgroundColor: "#f8f9fa",
-                                  transform: "translateY(-1px)",
+                                  backgroundColor: "#fafafa",
                                   transition: "all 0.2s ease"
                                 },
                                 transition: "all 0.2s ease"
@@ -536,14 +476,17 @@ const StudentMarksPage = () => {
                                 <Chip 
                                   label={mark.assessmentType} 
                                   size="small"
-                                  color="primary"
-                                  variant="outlined"
+                                  sx={{
+                                    backgroundColor: customTheme.primary,
+                                    color: 'white',
+                                    fontWeight: 500
+                                  }}
                                 />
                               </TableCell>
                               <TableCell sx={{ color: customTheme.text, whiteSpace: 'nowrap' }}>
                                 {mark.topic || "General"}
                               </TableCell>
-                              <TableCell sx={{ color: customTheme.text, whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ color: customTheme.textSecondary, whiteSpace: 'nowrap' }}>
                                 {mark.date ? new Date(mark.date).toLocaleDateString() : "N/A"}
                               </TableCell>
                               <TableCell sx={{ color: customTheme.text, fontWeight: "bold", whiteSpace: 'nowrap' }}>
@@ -555,7 +498,7 @@ const StudentMarksPage = () => {
                                   {percentage >= 70 ? 
                                     <TrendingUp sx={{ fontSize: 16, ml: 0.5, color: customTheme.success }} /> :
                                     percentage >= 50 ? 
-                                    <Equalizer sx={{ fontSize: 16, ml: 0.5, color: customTheme.warning }} /> :
+                                    <Equalizer sx={{ fontSize: 16, ml: 0.5, color: customTheme.gray }} /> :
                                     <TrendingDown sx={{ fontSize: 16, ml: 0.5, color: customTheme.error }} />
                                   }
                                 </Box>

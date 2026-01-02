@@ -12,6 +12,7 @@ import TeacherSalaries from './teacherSalaries';
 import ScrollWrapper from '../../components/ScrollWrapper';
 import FinanceAccountMenu from '../../components/FinanceAccountMenu';
 import FinanceSidebar from './financeSidebar';
+import ScrollToTop from '../../components/ScrollToTop'; // Import ScrollToTop
 
 const FinanceDashboard = () => {
     const theme = useTheme();
@@ -24,6 +25,9 @@ const FinanceDashboard = () => {
 
     return (
         <>
+            {/* Add ScrollToTop at the top level */}
+            <ScrollToTop />
+            
             <Box sx={{ display: 'flex' }}>
                 <CssBaseline />
 

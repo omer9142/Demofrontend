@@ -185,3 +185,24 @@ export const removeClassTeacherAction = (teacherId, classId) => async (dispatch)
     throw error;
   }
 };
+
+// NEW: Remove teacher from a class (not just class teacher role)
+export const removeTeacherFromClass = (teacherId, classId) => async (dispatch) => {
+    try {
+        dispatch(teacherRequest());
+        
+        const { data } = await api.put("/remove-teacher-from-class", 
+            { teacherId, classId },
+            { headers: { "Content-Type": "application/json" } }
+        );
+        
+        dispatch(teacherSuccess(data));
+        // Refresh teacher details to get updated data
+        dispatch(getTeacherDetails(teacherId));
+        return data;
+    } catch (error) {
+        const errorMessage = error.response?.data?.message || error.message || 'Failed to remove teacher from class';
+        dispatch(teacherFail(errorMessage));
+        throw error;
+    }
+};

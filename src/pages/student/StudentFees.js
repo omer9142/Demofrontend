@@ -85,11 +85,11 @@ const StudentFeesDashboard = () => {
         {/* Header Section */}
         <Box sx={{ mb: 4 }}>
           <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-            <Avatar sx={{ bgcolor: "primary.main", mr: 2, width: 56, height: 56 }}>
+            <Avatar sx={{ bgcolor: "black", mr: 2, width: 56, height: 56 }}>
               <AccountBalanceWalletIcon />
             </Avatar>
             <Box>
-              <Typography variant="h4" fontWeight="bold" color="primary">
+              <Typography variant="h4" fontWeight="bold" color="black">
                 My Fees
               </Typography>
               <Typography variant="subtitle1" color="text.secondary">
@@ -111,7 +111,7 @@ const StudentFeesDashboard = () => {
           <Grid item xs={12} sm={6} md={3}>
             <Card 
               sx={{ 
-                bgcolor: "primary.main", 
+                bgcolor: "black", 
                 color: "white", 
                 boxShadow: 2,
                 border: "1px solid",
@@ -218,7 +218,7 @@ const StudentFeesDashboard = () => {
             <Box
               sx={{
                 p: 2,
-                backgroundColor: "primary.main",
+                backgroundColor: "Black",
                 color: "white",
                 borderTopLeftRadius: 8,
                 borderTopRightRadius: 8,

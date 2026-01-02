@@ -225,15 +225,7 @@ const StudentSideBar = ({ open }) => {
                     {open && <ListItemText primary="Home" />}
                 </ListItemButton>
 
-                <ListItemButton
-                    onClick={handleNavigation("/Student/subjects")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <AssignmentIcon />
-                    </ListItemIcon>
-                    {open && <ListItemText primary="Class" />}
-                </ListItemButton>
+               
 
                 <ListItemButton
                     onClick={handleNavigation("/Student/attendance")}

@@ -84,6 +84,10 @@ const MarksPage = () => {
   const [shouldRefresh, setShouldRefresh] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // NEW: Filter states for marks records
+  const [filterClass, setFilterClass] = useState("all");
+  const [filterAssessmentType, setFilterAssessmentType] = useState("all");
+
   // Fetch teacher details to get subjects and classes
   useEffect(() => {
     if (currentUser?._id) {
@@ -180,7 +184,41 @@ const MarksPage = () => {
     } else {
       setSelectedClassName("");
     }
+    
+    // Clear subject when class changes
+    setFormData(prev => ({ ...prev, subjectId: "" }));
   };
+
+  // NEW: Get unique assessment types from marks list
+  const uniqueAssessmentTypes = Array.from(new Set(marksList.map(mark => mark.assessmentType))).sort();
+
+  // NEW: Get subjects for the selected class
+  const subjectsForSelectedClass = subjects.filter(subject => {
+    if (!selectedClassId || !subject.sclassName) return false;
+    
+    // Check if subject belongs to selected class
+    const subjectClassId = typeof subject.sclassName === 'string' 
+      ? subject.sclassName 
+      : subject.sclassName._id;
+    
+    return subjectClassId === selectedClassId;
+  });
+
+  // NEW: Filter marks based on selected filters
+  const filteredMarks = marksList.filter(mark => {
+    // Filter by class
+    if (filterClass !== "all") {
+      const markClassId = mark.studentId?.sclassName?._id;
+      if (markClassId !== filterClass) return false;
+    }
+    
+    // Filter by assessment type
+    if (filterAssessmentType !== "all") {
+      if (mark.assessmentType !== filterAssessmentType) return false;
+    }
+    
+    return true;
+  });
 
   // Handle individual student marks input
   const handleStudentMarksChange = (studentId, value) => {
@@ -406,7 +444,7 @@ const MarksPage = () => {
     );
   };
 
-  // Desktop table view
+  // Desktop table view - updated to use filteredMarks
   const DesktopMarksTable = () => (
     <Table>
       <TableHead>
@@ -423,14 +461,14 @@ const MarksPage = () => {
         </TableRow>
       </TableHead>
       <TableBody>
-        {marksList.length === 0 ? (
+        {filteredMarks.length === 0 ? (
           <TableRow>
             <TableCell colSpan={9} sx={{ color: theme.palette.text.secondary, textAlign: 'center', py: 4 }}>
-              No marks records found. Add some marks to get started.
+              No marks records found for the selected filters.
             </TableCell>
           </TableRow>
         ) : (
-          marksList.map((mark) => {
+          filteredMarks.map((mark) => {
             const percentage = ((mark.obtainedMarks / mark.totalMarks) * 100).toFixed(1);
             return (
               <TableRow 
@@ -596,7 +634,7 @@ const MarksPage = () => {
                   </FormControl>
                 </Grid>
 
-                {/* Subject Dropdown */}
+                {/* Subject Dropdown - NOW ONLY SHOWS SUBJECTS FOR SELECTED CLASS */}
                 <Grid item xs={12} md={6}>
                   <TextField
                     select
@@ -605,6 +643,7 @@ const MarksPage = () => {
                     name="subjectId"
                     value={formData.subjectId}
                     onChange={handleChange}
+                    disabled={!selectedClassId}
                     sx={{
                       '& .MuiInputBase-root': { color: customTheme.text },
                       '& .MuiInputLabel-root': { color: customTheme.textSecondary },
@@ -613,14 +652,16 @@ const MarksPage = () => {
                     }}
                   >
                     <MenuItem value="">Select Subject</MenuItem>
-                    {subjects.length > 0 ? (
-                      subjects.map((subject) => (
+                    {!selectedClassId ? (
+                      <MenuItem disabled>Select a class first</MenuItem>
+                    ) : subjectsForSelectedClass.length > 0 ? (
+                      subjectsForSelectedClass.map((subject) => (
                         <MenuItem key={subject._id} value={subject._id}>
                           {subject.subName} ({subject.sessions || 0} sessions)
                         </MenuItem>
                       ))
                     ) : (
-                      <MenuItem disabled>No subjects found</MenuItem>
+                      <MenuItem disabled>No subjects found for this class</MenuItem>
                     )}
                   </TextField>
                 </Grid>
@@ -883,7 +924,7 @@ const MarksPage = () => {
             </Card>
           )}
 
-          {/* Marks Records Table */}
+          {/* Marks Records Table - UPDATED WITH FILTERS */}
           <Card 
             sx={{ 
               backgroundColor: customTheme.surface,
@@ -902,7 +943,10 @@ const MarksPage = () => {
                     textAlign: { xs: 'center', sm: 'left' }
                   }}
                 >
-                  Marks Records ({marksList.length})
+                  Marks Records ({filteredMarks.length})
+                  <Typography variant="caption" sx={{ display: 'block', color: customTheme.textSecondary }}>
+                    Filtered from {marksList.length} total records
+                  </Typography>
                 </Typography>
                 
                 <Button
@@ -923,6 +967,85 @@ const MarksPage = () => {
                 </Button>
               </Box>
 
+              {/* NEW: Filter dropdowns for marks records */}
+              <Grid container spacing={2} sx={{ mb: 3 }}>
+                <Grid item xs={12} md={6}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel sx={{ color: customTheme.textSecondary }}>Filter by Class</InputLabel>
+                    <Select
+                      value={filterClass}
+                      onChange={(e) => setFilterClass(e.target.value)}
+                      label="Filter by Class"
+                      sx={{
+                        color: customTheme.text,
+                        '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                        '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                      }}
+                    >
+                      <MenuItem value="all">All Classes</MenuItem>
+                      {teacherClasses.map((classItem) => {
+                        const classId = typeof classItem === 'string' ? classItem : classItem._id;
+                        const className = typeof classItem === 'string' ? classItem : classItem.sclassName;
+                        return (
+                          <MenuItem key={classId} value={classId}>
+                            {className || classId}
+                          </MenuItem>
+                        );
+                      })}
+                    </Select>
+                  </FormControl>
+                </Grid>
+
+                <Grid item xs={12} md={6}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel sx={{ color: customTheme.textSecondary }}>Filter by Assessment Type</InputLabel>
+                    <Select
+                      value={filterAssessmentType}
+                      onChange={(e) => setFilterAssessmentType(e.target.value)}
+                      label="Filter by Assessment Type"
+                      sx={{
+                        color: customTheme.text,
+                        '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
+                        '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.accent }
+                      }}
+                    >
+                      <MenuItem value="all">All Types</MenuItem>
+                      {uniqueAssessmentTypes.map((type) => (
+                        <MenuItem key={type} value={type}>
+                          {type}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                
+                {/* NEW: Clear filters button */}
+                <Grid item xs={12}>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
+                    {(filterClass !== "all" || filterAssessmentType !== "all") && (
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        onClick={() => {
+                          setFilterClass("all");
+                          setFilterAssessmentType("all");
+                        }}
+                        sx={{
+                          color: customTheme.textSecondary,
+                          borderColor: customTheme.textSecondary,
+                          '&:hover': {
+                            borderColor: customTheme.accent,
+                            backgroundColor: '#f5f5f5'
+                          }
+                        }}
+                      >
+                        Clear Filters
+                      </Button>
+                    )}
+                  </Box>
+                </Grid>
+              </Grid>
+
               {loading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
                   <CircularProgress />
@@ -930,12 +1053,12 @@ const MarksPage = () => {
                 </Box>
               ) : isMobile ? (
                 <Box>
-                  {marksList.length === 0 ? (
+                  {filteredMarks.length === 0 ? (
                     <Typography sx={{ color: customTheme.textSecondary, textAlign: 'center', py: 4 }}>
-                      No marks records found. Add some marks to get started.
+                      No marks records found for the selected filters.
                     </Typography>
                   ) : (
-                    marksList.map((mark) => (
+                    filteredMarks.map((mark) => (
                       <MobileMarksCard key={mark._id} mark={mark} />
                     ))
                   )}

@@ -7,7 +7,8 @@ import {
   removeTeacherSubjects,
   removeClassTeacherAction,
   updateTeacherDetails,
-  getTeacherDetailsWithPassword
+  getTeacherDetailsWithPassword,
+  removeTeacherFromClass // Added this import
 } from '../../../redux/teacherRelated/teacherHandle';
 import {
   Button,
@@ -31,7 +32,11 @@ import {
   TextField,
   IconButton,
   InputAdornment,
-  Tooltip
+  Tooltip,
+  FormControl,
+  Select,
+  MenuItem,
+  InputLabel
 } from '@mui/material';
 import PersonIcon from '@mui/icons-material/Person';
 import EmailIcon from '@mui/icons-material/Email';
@@ -47,6 +52,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import LockIcon from '@mui/icons-material/Lock';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 // Helper function to format date
 const formatDate = (dateString) => {
@@ -75,6 +81,9 @@ const TeacherDetails = () => {
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" });
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  
+  // NEW: State for class filter in subjects section
+  const [selectedSubjectClass, setSelectedSubjectClass] = useState("all");
   
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -235,6 +244,20 @@ const TeacherDetails = () => {
     }
   };
 
+  // NEW: Function to remove teacher from class (not just class teacher role)
+  const handleRemoveTeacherFromClass = async (classId, className) => {
+    if (!classId) return;
+
+    if (window.confirm(`Are you sure you want to remove this teacher from teaching ${className}?`)) {
+      try {
+        await dispatch(removeTeacherFromClass(teacherID, classId));
+        setSnackbar({ open: true, message: `Teacher removed from ${className} successfully`, severity: "success" });
+      } catch (err) {
+        setSnackbar({ open: true, message: err.message || "Failed to remove teacher from class", severity: "error" });
+      }
+    }
+  };
+
    const { currentUser } = useSelector((state) => state.user);
 
    useEffect(() => {
@@ -288,6 +311,20 @@ const TeacherDetails = () => {
     : teacherDetails?.teachSubject
       ? [teacherDetails.teachSubject]
       : [];
+
+  // NEW: Get unique classes from subjects for the filter dropdown
+  const uniqueClasses = Array.from(
+    new Set(
+      subjects
+        .filter(sub => sub?.sclassName?.sclassName)
+        .map(sub => sub.sclassName.sclassName)
+    )
+  );
+
+  // NEW: Filter subjects based on selected class
+  const filteredSubjects = selectedSubjectClass === "all" 
+    ? subjects 
+    : subjects.filter(sub => sub?.sclassName?.sclassName === selectedSubjectClass);
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
@@ -406,7 +443,7 @@ const TeacherDetails = () => {
               <Divider sx={{ mb: 3 }} />
 
               <Grid container spacing={3}>
-                {/* Classes Assigned */}
+                {/* Classes Assigned - UPDATED WITH REMOVE BUTTONS */}
                 <Grid item xs={12} md={6}>
                   <Paper elevation={1} sx={{ p: 2, backgroundColor: '#f5f5f5', borderRadius: 2 }}>
                     <Typography variant="h6" fontWeight="600" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
@@ -414,17 +451,27 @@ const TeacherDetails = () => {
                       Classes Assigned
                     </Typography>
                     {teacherDetails?.teachSclass?.length ? (
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                      <Stack spacing={1}>
                         {teacherDetails.teachSclass.map((cls, index) => (
-                          <Chip 
-                            key={index} 
-                            label={cls.sclassName} 
-                            color="primary" 
-                            variant="outlined"
-                            sx={{ fontWeight: 500 }}
-                          />
+                          <Box key={cls._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Chip 
+                              label={cls.sclassName} 
+                              color="primary" 
+                              variant="outlined"
+                              sx={{ fontWeight: 500 }}
+                            />
+                            <Tooltip title={`Remove from ${cls.sclassName}`}>
+                              <IconButton 
+                                size="small" 
+                                color="error"
+                                onClick={() => handleRemoveTeacherFromClass(cls._id, cls.sclassName)}
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </Box>
                         ))}
-                      </Box>
+                      </Stack>
                     ) : (
                       <Typography color="text.secondary">No classes assigned</Typography>
                     )}
@@ -469,21 +516,58 @@ const TeacherDetails = () => {
           </Card>
         </Grid>
 
-        {/* Subjects Section */}
+        {/* Subjects Section - UPDATED WITH CLASS FILTER DROPDOWN */}
         <Grid item xs={12}>
           <Card sx={{ borderRadius: 3, boxShadow: 3 }}>
             <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <BookIcon sx={{ fontSize: 32, color: 'info.main', mr: 1 }} />
-                <Typography variant="h5" fontWeight="bold" color="info.main">
-                  Teaching Subjects
-                </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <BookIcon sx={{ fontSize: 32, color: 'info.main', mr: 1 }} />
+                  <Typography variant="h5" fontWeight="bold" color="info.main">
+                    Teaching Subjects
+                  </Typography>
+                </Box>
+                
+                {/* NEW: Class filter dropdown */}
+                {uniqueClasses.length > 0 && (
+                  <FormControl size="small" sx={{ minWidth: 200 }}>
+                    <InputLabel>Filter by Class</InputLabel>
+                    <Select
+                      value={selectedSubjectClass}
+                      onChange={(e) => setSelectedSubjectClass(e.target.value)}
+                      label="Filter by Class"
+                    >
+                      <MenuItem value="all">All Classes</MenuItem>
+                      {uniqueClasses.map((className, index) => (
+                        <MenuItem key={index} value={className}>
+                          {className}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                )}
               </Box>
+              
               <Divider sx={{ mb: 3 }} />
 
-              {subjects.length > 0 ? (
+              {/* Show filter info */}
+              {selectedSubjectClass !== "all" && (
+                <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Chip 
+                    label={`Showing subjects for: ${selectedSubjectClass}`} 
+                    color="primary" 
+                    size="small"
+                    onDelete={() => setSelectedSubjectClass("all")}
+                  />
+                  <Typography variant="caption" color="text.secondary">
+                    ({filteredSubjects.length} subject{filteredSubjects.length !== 1 ? 's' : ''})
+                  </Typography>
+                </Box>
+              )}
+
+              {filteredSubjects.length > 0 ? (
                 <Grid container spacing={2}>
-                  {subjects.map((sub, idx) => (
+                  {filteredSubjects.map((sub, idx) => (
                     <Grid item xs={12} sm={6} md={4} key={idx}>
                       <Paper 
                         elevation={2} 
@@ -535,9 +619,17 @@ const TeacherDetails = () => {
               ) : (
                 <Box sx={{ textAlign: 'center', py: 4 }}>
                   <BookIcon sx={{ fontSize: 64, color: 'text.disabled', mb: 2 }} />
-                  <Typography variant="h6" color="text.secondary">No subjects assigned yet</Typography>
+                  <Typography variant="h6" color="text.secondary">
+                    {selectedSubjectClass === "all" 
+                      ? "No subjects assigned yet" 
+                      : `No subjects found for ${selectedSubjectClass}`
+                    }
+                  </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    Click "Assign Subjects" below to add subjects
+                    {selectedSubjectClass === "all" 
+                      ? "Click \"Assign Subjects\" below to add subjects" 
+                      : "Try selecting a different class or view all classes"
+                    }
                   </Typography>
                 </Box>
               )}

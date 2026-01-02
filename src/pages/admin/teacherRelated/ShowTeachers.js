@@ -208,23 +208,51 @@ const ShowTeachers = () => {
             <SpeedDialTemplate actions={actions} />
             <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
 
-            {/* Dialog for multiple class selection */}
-            <Dialog open={classPicker.open} onClose={closeClassPicker}>
-                <DialogTitle>Select a class</DialogTitle>
-                <List>
-                    {classPicker.classIds.map((cid, idx) => (
-                        <ListItemButton
-                            key={cid}
-                            onClick={() => {
-                                closeClassPicker();
-                                navigate(`/Admin/teachers/choosesubject/${cid}/${classPicker.teacherId}`);
-                            }}
-                        >
-                            <ListItemText primary={classPicker.classNames[idx]} />
-                        </ListItemButton>
-                    ))}
-                </List>
-            </Dialog>
+           {/* Dialog for multiple class selection */}
+<Dialog
+    open={classPicker.open}
+    onClose={closeClassPicker}
+    maxWidth="xs"
+    fullWidth
+>
+    <DialogTitle sx={{ pb: 1 }}>
+        Select a Class
+    </DialogTitle>
+
+    <Box sx={{ px: 3, pb: 3 }}>
+        <List sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            {classPicker.classIds.map((cid, idx) => (
+                <ListItemButton
+                    key={cid}
+                    sx={{
+                        borderRadius: 2,
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        px: 2,
+                        py: 1.2,
+                        '&:hover': {
+                            backgroundColor: 'action.hover',
+                        },
+                    }}
+                    onClick={() => {
+                        closeClassPicker();
+                        navigate(
+                            `/Admin/teachers/choosesubject/${cid}/${classPicker.teacherId}`
+                        );
+                    }}
+                >
+                    <ListItemText
+                        primary={classPicker.classNames[idx]}
+                        primaryTypographyProps={{
+                            fontWeight: 500,
+                        }}
+                    />
+                </ListItemButton>
+            ))}
+        </List>
+    </Box>
+</Dialog>
+
         </Paper>
     );
 };

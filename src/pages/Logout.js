@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { authLogout } from '../redux/userRelated/userSlice';
 import styled from 'styled-components';
+import ScrollToTop from '../components/ScrollToTop'; // Import ScrollToTop
 
 const Logout = () => {
     const currentUser = useSelector(state => state.user.currentUser);
@@ -20,12 +21,17 @@ const Logout = () => {
     };
 
     return (
-        <LogoutContainer>
-            <h1>{currentUser.name}</h1>
-            <LogoutMessage>Are you sure you want to log out?</LogoutMessage>
-            <LogoutButtonLogout onClick={handleLogout}>Log Out</LogoutButtonLogout>
-            <LogoutButtonCancel onClick={handleCancel}>Cancel</LogoutButtonCancel>
-        </LogoutContainer>
+        <>
+            {/* Add ScrollToTop component here */}
+            <ScrollToTop />
+            
+            <LogoutContainer>
+                <h1>{currentUser.name}</h1>
+                <LogoutMessage>Are you sure you want to log out?</LogoutMessage>
+                <LogoutButtonLogout onClick={handleLogout}>Log Out</LogoutButtonLogout>
+                <LogoutButtonCancel onClick={handleCancel}>Cancel</LogoutButtonCancel>
+            </LogoutContainer>
+        </>
     );
 };
 
