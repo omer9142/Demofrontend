@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Paper, Box, Typography, FormControl, InputLabel, Select, MenuItem, Container } from "@mui/material";
+import { Paper, Box, Typography, FormControl, InputLabel, Select, MenuItem, Container, useTheme, useMediaQuery } from "@mui/material";
 import { getTeacherDetails } from "../../redux/teacherRelated/teacherHandle";
 import TableViewTemplate from "../../components/TableViewTemplate";
 import ScrollToTop from "../../components/ScrollToTop";
@@ -9,6 +9,9 @@ const TeacherSubjects = () => {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
   const { teacherDetails, loading } = useSelector((state) => state.teacher);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const isTablet = useMediaQuery(theme.breakpoints.down("md"));
 
   // State for selected class (default is "all" to show all subjects)
   const [selectedClassId, setSelectedClassId] = useState("all");
@@ -29,7 +32,7 @@ const TeacherSubjects = () => {
   // Extract unique classes from subjects
   const uniqueClasses = useMemo(() => {
     const classes = new Map(); // Using Map to avoid duplicates
-    
+
     teacherSubjects.forEach((s) => {
       if (typeof s === "object" && s.sclassName) {
         const cls = s.sclassName;
@@ -52,7 +55,7 @@ const TeacherSubjects = () => {
         }
       }
     });
-    
+
     return Array.from(classes.values());
   }, [teacherSubjects]);
 
@@ -63,21 +66,35 @@ const TeacherSubjects = () => {
     }
   }, [uniqueClasses, selectedClassId]);
 
-  const subjectColumns = [
-    { id: "subName", label: "Subject Name", minWidth: 170 },
-    { id: "sessions", label: "Sessions", minWidth: 100 },
-    { id: "className", label: "Class", minWidth: 150 },
-  ];
+  // Responsive column definitions
+  const subjectColumns = useMemo(() => {
+    const baseColumns = [
+      { id: "subName", label: "Subject Name", minWidth: 150 },
+      { id: "sessions", label: "Sessions", minWidth: 100, align: "center" },
+      { id: "className", label: "Class", minWidth: 120 },
+    ];
+
+    // For mobile, reduce minWidth and possibly hide less important columns
+    if (isMobile) {
+      return baseColumns.map(col => ({
+        ...col,
+        minWidth: Math.min(col.minWidth, 100),
+        label: col.id === "sessions" ? "Sess" : col.label, // Shorter label for mobile
+      }));
+    }
+
+    return baseColumns;
+  }, [isMobile]);
 
   // Filter subjects based on selected class
   const filteredSubjects = useMemo(() => {
     if (selectedClassId === "all") {
       return teacherSubjects;
     }
-    
+
     return teacherSubjects.filter((s) => {
       if (typeof s !== "object" || !s.sclassName) return false;
-      
+
       const cls = s.sclassName;
       if (typeof cls === "object" && cls._id) {
         return cls._id === selectedClassId;
@@ -136,7 +153,7 @@ const TeacherSubjects = () => {
     if (selectedClassId === "all") {
       return "All Classes";
     }
-    
+
     const selectedClass = uniqueClasses.find(c => c.id === selectedClassId);
     return selectedClass ? selectedClass.name : selectedClassId;
   }, [selectedClassId, uniqueClasses]);
@@ -144,41 +161,57 @@ const TeacherSubjects = () => {
   return (
     <>
       <ScrollToTop />
-      <Container 
-        maxWidth={false} 
-        sx={{ 
-          width: '85%', 
-          marginLeft: 'auto', 
-          marginRight: 'auto',
+      <Container
+        maxWidth={false}
+        sx={{
+          width: '100%',
+          maxWidth: 'lg',
+          px: { xs: 2, sm: 3, md: 4 },
+          mx: 'auto',
           mt: 2,
           mb: 4
         }}
       >
         {loading ? (
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'center', 
-            alignItems: 'center', 
-            height: '200px' 
+          <Box sx={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            minHeight: '200px'
           }}>
             <Typography variant="h6">Loading...</Typography>
           </Box>
         ) : (
           <>
-            <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3 }}>
+            <Typography 
+              variant={isMobile ? "h5" : "h4"} 
+              align="center" 
+              gutterBottom 
+              sx={{ 
+                mb: 3,
+                px: { xs: 1, sm: 0 },
+                wordBreak: 'break-word'
+              }}
+            >
               Subjects {selectedClassName ? ` - ${selectedClassName}` : ""}
             </Typography>
 
             {/* Class selector dropdown */}
             {uniqueClasses.length > 0 && (
-              <Box sx={{ 
-                mb: 3, 
-                display: 'flex', 
+              <Box sx={{
+                mb: 3,
+                display: 'flex',
                 justifyContent: 'center',
-                alignItems: 'center',
-                gap: 2
+                px: { xs: 1, sm: 0 }
               }}>
-                <FormControl size="small" sx={{ minWidth: 200 }}>
+                <FormControl 
+                  size="small" 
+                  sx={{ 
+                    minWidth: isMobile ? 160 : 200,
+                    width: isMobile ? '100%' : 'auto',
+                    maxWidth: isMobile ? 300 : 'none'
+                  }}
+                >
                   <InputLabel id="teacher-class-select">Filter by Class</InputLabel>
                   <Select
                     labelId="teacher-class-select"
@@ -194,66 +227,83 @@ const TeacherSubjects = () => {
                     ))}
                   </Select>
                 </FormControl>
-                
-                {/* Subject count badge - shown only when not "all" */}
-                {selectedClassId !== "all" && (
-                  <Box sx={{ 
-                    backgroundColor: 'primary.main', 
-                    color: 'white',
-                    padding: '6px 12px',
-                    borderRadius: '16px',
-                    fontSize: '0.875rem',
-                    fontWeight: 500
-                  }}>
-                    {subjectRows.length} subject{subjectRows.length !== 1 ? 's' : ''}
-                  </Box>
-                )}
               </Box>
             )}
-
             {/* Subjects Table */}
-            <Paper sx={{ 
-              width: "100%", 
-              overflow: "hidden", 
+            <Paper sx={{
+              width: "100%",
+              overflow: "auto", // Changed from "hidden" to "auto" for horizontal scrolling on very small screens
               mb: 3,
-              p: 3,
+              p: { xs: 2, sm: 3 },
               borderRadius: 2,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              backgroundColor: 'background.paper'
             }}>
-              <Box sx={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
-                alignItems: 'center', 
-                mb: 2 
+              <Box sx={{
+                display: 'flex',
+                flexDirection: isMobile ? 'column' : 'row',
+                justifyContent: 'space-between',
+                alignItems: isMobile ? 'flex-start' : 'center',
+                mb: 2,
+                gap: isMobile ? 1 : 0
               }}>
-                <Typography variant="h5" sx={{ fontWeight: 500 }}>
+                <Typography 
+                  variant={isMobile ? "h6" : "h5"} 
+                  sx={{ 
+                    fontWeight: 500,
+                    mb: isMobile ? 1 : 0
+                  }}
+                >
                   Subjects List:
                 </Typography>
-                <Typography 
-                  variant="subtitle1" 
-                  sx={{ 
+                <Typography
+                  variant="subtitle1"
+                  sx={{
                     color: 'text.secondary',
-                    fontSize: '0.95rem',
+                    fontSize: isMobile ? '0.85rem' : '0.95rem',
                     fontWeight: 400
                   }}
                 >
                   Total subjects: {subjectRows.length}
                 </Typography>
               </Box>
-              
+
               {subjectRows.length > 0 ? (
-                <TableViewTemplate columns={subjectColumns} rows={subjectRows} />
-              ) : (
                 <Box sx={{ 
-                  display: "flex", 
-                  justifyContent: "center", 
-                  alignItems: "center", 
-                  height: "150px",
-                  mt: 2
+                  width: '100%',
+                  overflowX: 'auto',
+                  '&::-webkit-scrollbar': {
+                    height: 6,
+                  },
+                  '&::-webkit-scrollbar-track': {
+                    backgroundColor: 'grey.100',
+                  },
+                  '&::-webkit-scrollbar-thumb': {
+                    backgroundColor: 'grey.400',
+                    borderRadius: 2,
+                  },
                 }}>
-                  <Typography variant="h6">
-                    {selectedClassId === "all" 
-                      ? "No Subjects Found" 
+                  <TableViewTemplate 
+                    columns={subjectColumns} 
+                    rows={subjectRows} 
+                    sx={{ 
+                      minWidth: isMobile ? 400 : 'auto', // Minimum width for table on mobile
+                    }}
+                  />
+                </Box>
+              ) : (
+                <Box sx={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  minHeight: "150px",
+                  mt: 2,
+                  p: 2,
+                  textAlign: 'center'
+                }}>
+                  <Typography variant={isMobile ? "body1" : "h6"}>
+                    {selectedClassId === "all"
+                      ? "No Subjects Found"
                       : `No Subjects Found for ${selectedClassName}`}
                   </Typography>
                 </Box>

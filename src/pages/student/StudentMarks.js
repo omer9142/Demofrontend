@@ -447,9 +447,7 @@ const StudentMarksPage = () => {
                           <TableCell sx={{ color: "white", fontWeight: "bold", fontSize: isMobile ? "0.875rem" : "1rem", whiteSpace: 'nowrap' }}>
                             Percentage
                           </TableCell>
-                          <TableCell sx={{ color: "white", fontWeight: "bold", fontSize: isMobile ? "0.875rem" : "1rem", whiteSpace: 'nowrap' }}>
-                            Grade
-                          </TableCell>
+                         
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -503,17 +501,7 @@ const StudentMarksPage = () => {
                                   }
                                 </Box>
                               </TableCell>
-                              <TableCell>
-                                <Chip 
-                                  label={gradeInfo.grade} 
-                                  size="small"
-                                  sx={{ 
-                                    backgroundColor: gradeInfo.color,
-                                    color: "white",
-                                    fontWeight: "bold"
-                                  }}
-                                />
-                              </TableCell>
+                            
                             </TableRow>
                           );
                         })}

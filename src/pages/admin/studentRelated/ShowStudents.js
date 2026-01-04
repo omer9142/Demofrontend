@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getAllStudents, removeStuff } from '../../../redux/studentRelated/studentHandle';
 import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 
@@ -41,12 +41,15 @@ const getDisplayStudentId = (student) => {
 const ShowStudents = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const [searchParams, setSearchParams] = useSearchParams();
+    
     const { studentsList, loading, error, response } = useSelector((state) => state.student);
     const { sclassesList } = useSelector((state) => state.sclass);
     const { currentUser } = useSelector(state => state.user);
 
-    const [searchTerm, setSearchTerm] = useState("");
-    const [selectedClass, setSelectedClass] = useState("All Classes");
+    // Initialize state from URL params
+    const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || "");
+    const [selectedClass, setSelectedClass] = useState(searchParams.get('class') || "All Classes");
     const [classes, setClasses] = useState(["All Classes"]);
 
     useEffect(() => {
@@ -54,30 +57,33 @@ const ShowStudents = () => {
         dispatch(getAllSclasses(currentUser._id, "Sclass"));
     }, [dispatch, currentUser._id]);
 
-   
-  // Extract all classes from sclassesList (regardless of whether students are assigned)
-useEffect(() => {
-    if (Array.isArray(sclassesList)) {
-        // Sort by creation date (oldest first)
-        const sortedClasses = [...sclassesList]
-            .sort((a, b) => {
-                // If classes have createdAt dates, sort by them
-                if (a.createdAt && b.createdAt) {
-                    return new Date(a.createdAt) - new Date(b.createdAt);
-                }
-                // If classes have _id, they roughly indicate creation order in MongoDB
-                // (earlier _ids were created first)
-                if (a._id && b._id) {
-                    return a._id.localeCompare(b._id);
-                }
-                return 0;
-            })
-            .map(sclass => sclass?.sclassName)
-            .filter(className => className);
-        
-        setClasses(["All Classes", ...sortedClasses]);
-    }
-}, [sclassesList]);
+    // Extract all classes from sclassesList
+    useEffect(() => {
+        if (Array.isArray(sclassesList)) {
+            const sortedClasses = [...sclassesList]
+                .sort((a, b) => {
+                    if (a.createdAt && b.createdAt) {
+                        return new Date(a.createdAt) - new Date(b.createdAt);
+                    }
+                    if (a._id && b._id) {
+                        return a._id.localeCompare(b._id);
+                    }
+                    return 0;
+                })
+                .map(sclass => sclass?.sclassName)
+                .filter(className => className);
+            
+            setClasses(["All Classes", ...sortedClasses]);
+        }
+    }, [sclassesList]);
+
+    // Update URL params when filters change
+    useEffect(() => {
+        const params = {};
+        if (searchTerm) params.search = searchTerm;
+        if (selectedClass && selectedClass !== "All Classes") params.class = selectedClass;
+        setSearchParams(params);
+    }, [searchTerm, selectedClass, setSearchParams]);
 
     if (error) {
         console.log(error);
@@ -103,11 +109,9 @@ useEffect(() => {
     // Filter students based on search term and selected class
     const filteredStudents = Array.isArray(studentsList)
         ? studentsList.filter(student => {
-            // Search filter - ONLY by name now
             const matchesSearch = 
                 student.name?.toLowerCase().includes(searchTerm.toLowerCase());
             
-            // Class filter
             const matchesClass = 
                 selectedClass === "All Classes" || 
                 student?.sclassName?.sclassName === selectedClass;
@@ -116,42 +120,34 @@ useEffect(() => {
           })
         : [];
 
-// Sort students by class in chronological order (same as filter), then by roll number
-const sortedStudents = [...filteredStudents].sort((a, b) => {
-    const classNameA = a?.sclassName?.sclassName || "Not Assigned";
-    const classNameB = b?.sclassName?.sclassName || "Not Assigned";
-    
-    // Find the index of each class in the classes array (excluding "All Classes")
-    const classIndexA = classes.findIndex(cls => cls === classNameA);
-    const classIndexB = classes.findIndex(cls => cls === classNameB);
-    
-    // If both classes are in the list, sort by their position in the classes array
-    if (classIndexA !== -1 && classIndexB !== -1) {
-        if (classIndexA !== classIndexB) {
-            return classIndexA - classIndexB;
+    // Sort students by class in chronological order, then by roll number
+    const sortedStudents = [...filteredStudents].sort((a, b) => {
+        const classNameA = a?.sclassName?.sclassName || "Not Assigned";
+        const classNameB = b?.sclassName?.sclassName || "Not Assigned";
+        
+        const classIndexA = classes.findIndex(cls => cls === classNameA);
+        const classIndexB = classes.findIndex(cls => cls === classNameB);
+        
+        if (classIndexA !== -1 && classIndexB !== -1) {
+            if (classIndexA !== classIndexB) {
+                return classIndexA - classIndexB;
+            }
+        } else if (classIndexA !== -1 && classIndexB === -1) {
+            return -1;
+        } else if (classIndexA === -1 && classIndexB !== -1) {
+            return 1;
+        } else if (classNameA === "Not Assigned" && classNameB !== "Not Assigned") {
+            return 1;
+        } else if (classNameA !== "Not Assigned" && classNameB === "Not Assigned") {
+            return -1;
+        } else {
+            return classNameA.localeCompare(classNameB);
         }
-    } else if (classIndexA !== -1 && classIndexB === -1) {
-        // Classes in the list come before classes not in the list
-        return -1;
-    } else if (classIndexA === -1 && classIndexB !== -1) {
-        // Classes in the list come before classes not in the list
-        return 1;
-    } else if (classNameA === "Not Assigned" && classNameB !== "Not Assigned") {
-        // "Not Assigned" comes last
-        return 1;
-    } else if (classNameA !== "Not Assigned" && classNameB === "Not Assigned") {
-        // "Not Assigned" comes last
-        return -1;
-    } else {
-        // If neither class is in the list, sort alphabetically as fallback
-        return classNameA.localeCompare(classNameB);
-    }
-    
-    // If same class, sort by roll number
-    const rollA = parseInt(a.rollNum) || 0;
-    const rollB = parseInt(b.rollNum) || 0;
-    return rollA - rollB;
-});
+        
+        const rollA = parseInt(a.rollNum) || 0;
+        const rollB = parseInt(b.rollNum) || 0;
+        return rollA - rollB;
+    });
 
     const studentColumns = [
         { id: 'name', label: 'Name', minWidth: 170 },
@@ -181,6 +177,12 @@ const sortedStudents = [...filteredStudents].sort((a, b) => {
     // Clear search filter
     const handleClearSearch = () => {
         setSearchTerm("");
+    };
+
+    // Navigate to student view with current filters preserved in URL
+    const handleViewStudent = (studentId) => {
+        const currentParams = searchParams.toString();
+        navigate(`student/${studentId}${currentParams ? `?${currentParams}` : ''}`);
     };
 
     return (
@@ -336,7 +338,7 @@ const sortedStudents = [...filteredStudents].sort((a, b) => {
                                                             <BlueButton
                                                                 variant="contained"
                                                                 type="button"
-                                                                onClick={() => navigate(`student/${row.id}`)}
+                                                                onClick={() => handleViewStudent(row.id)}
                                                             >
                                                                 View
                                                             </BlueButton>

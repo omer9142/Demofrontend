@@ -110,28 +110,34 @@ const StudentProfile = () => {
   };
 
   const renderTableSection = () => {
-    return (
-      <Paper 
-        elevation={8} 
-        sx={{ 
-          p: 3, 
-          borderRadius: 4, 
-          mb: 3,
-          background: 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)',
-          border: '1px solid rgba(0, 0, 0, 0.26)',
-          position: 'relative',
-          overflow: 'hidden',
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '4px',
-            background: 'linear-gradient(90deg, #1976d2, #42a5f5)',
-          }
-        }}
-      >
+  return (
+    <Paper 
+      sx={{ 
+        p: 3, 
+        borderRadius: 4, 
+        mb: 3,
+        background: 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)',
+        border: '1px solid rgba(0, 0, 0, 0.26)',
+        position: 'relative',
+        overflow: 'hidden',
+        boxShadow: '0px 2px 12px rgba(0, 0, 0, 0.08)',
+        transition: 'all 0.3s ease',
+        '&:hover': {
+          boxShadow: '0px 6px 20px rgba(0, 0, 0, 0.12)',
+          transform: 'translateY(-3px)',
+        },
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '4px',
+          background: 'linear-gradient(90deg, #1976d2, #42a5f5)',
+        }
+      }}
+    >
+    
         <Typography 
           variant="h4" 
           align="center" 
@@ -191,28 +197,34 @@ const StudentProfile = () => {
   };
 
   const renderChartSection = () => {
-    return (
-      <Paper 
-        elevation={8} 
-        sx={{ 
-          p: 3, 
-          borderRadius: 1, 
-          mb: 3,
-          background: 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)',
-          border: '1px solid rgba(25, 118, 210, 0.1)',
-          position: 'relative',
-          overflow: 'hidden',
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '4px',
-            background: 'linear-gradient(90deg, #1976d2, #42a5f5)',
-          }
-        }}
-      >
+  return (
+    <Paper 
+      sx={{ 
+        p: 3, 
+        borderRadius: 1, 
+        mb: 3,
+        background: 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)',
+        border: '1px solid rgba(25, 118, 210, 0.1)',
+        position: 'relative',
+        overflow: 'hidden',
+        boxShadow: '0px 2px 12px rgba(0, 0, 0, 0.08)',
+        transition: 'all 0.3s ease',
+        '&:hover': {
+          boxShadow: '0px 6px 20px rgba(0, 0, 0, 0.12)',
+          transform: 'translateY(-3px)',
+        },
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '4px',
+          background: 'linear-gradient(90deg, #1976d2, #42a5f5)',
+        }
+      }}
+    >
+      
         <Typography 
           variant="h4" 
           align="center" 
@@ -241,12 +253,18 @@ const StudentProfile = () => {
         overflow: "hidden",
         maxWidth: "100%",
         mx: "auto",
-        boxShadow: 3,
+        boxShadow: '0px 2px 12px rgba(0, 0, 0, 0.08)',
         background: 'white',
         border: '1px solid #e0e0e0',
-        marginBottom: 3
+        marginBottom: 3,
+        transition: 'all 0.3s ease',
+        '&:hover': {
+          boxShadow: '0px 6px 20px rgba(0, 0, 0, 0.12)',
+          transform: 'translateY(-3px)',
+        }
       }}
     >
+     
     
 
       {/* Bottom Content Box */}
@@ -521,9 +539,10 @@ const StyledPaper = styled(Paper)`
   margin-bottom: 25px;
   background: linear-gradient(135deg, #f9fafb 0%, #eef1f5 100%);
   border-radius: 16px;
+  box-shadow: 0px 2px 12px rgba(0, 0, 0, 0.08);
   transition: all 0.3s ease;
   &:hover {
-    box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.15);
+    box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.12);
     transform: translateY(-3px);
   }
 

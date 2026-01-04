@@ -9,27 +9,28 @@ import {
   Paper,
   Box,
   Typography,
-  ButtonGroup,
   Button,
-  Popper,
-  Grow,
-  ClickAwayListener,
-  MenuList,
-  MenuItem,
   FormControl,
   InputLabel,
   Select,
   Container,
+  Card,
+  CardContent,
+  CardActions,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
-import { BlackButton, BlueButton } from "../../components/buttonStyles";
+import { BlackButton } from "../../components/buttonStyles";
 import { getTeacherDetails } from "../../redux/teacherRelated/teacherHandle";
 import TableTemplate from "../../components/TableTemplate";
-import { KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
 import ScrollToTop from "../../components/ScrollToTop";
-
+import MenuItem from "@mui/material/MenuItem";
 const TeacherClassDetails = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  
   const { sclassStudents, loading, error, getresponse, classDetails } =
     useSelector((state) => state.sclass);
   const { currentUser } = useSelector((state) => state.user);
@@ -80,8 +81,8 @@ const TeacherClassDetails = () => {
 
   /** ---------------- STUDENTS TABLE ---------------- */
   const studentColumns = [
-    { id: "name", label: "Name", minWidth: 170 },
-    { id: "rollNum", label: "Roll Number", minWidth: 100 },
+    { id: "name", label: "Name", minWidth: 120 },
+    { id: "rollNum", label: "Roll No", minWidth: 80 },
   ];
 
   const studentRows = Array.isArray(sclassStudents)
@@ -108,40 +109,60 @@ const TeacherClassDetails = () => {
 
   /** ---------------- BUTTON HAVER ---------------- */
   const StudentsButtonHaver = ({ row }) => {
- 
-    const [open, setOpen] = React.useState(false);
-    const anchorRef = React.useRef(null);
-    const [selectedIndex, setSelectedIndex] = React.useState(0);
-
-    const handleClick = () => {
-      // Navigate without subject since it's removed
-      if (selectedIndex === 0) {
-        navigate(`/Teacher/class/student/attendance/${row.id}`);
-      } else {
-        navigate(`/Teacher/class/student/marks/${row.id}`);
-      }
-    };
-
     return (
-      <>
-        <BlueButton
-          variant="contained"
-          onClick={() => navigate("/Teacher/class/student/" + row.id)}
-        >
-          View
-        </BlueButton>
-     
+      <BlackButton
+        variant="contained"
+        onClick={() => navigate("/Teacher/class/student/" + row.id)}
+        sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' }, px: { xs: 1, sm: 2 } }}
+      >
+        View
+      </BlackButton>
+    );
+  };
 
-        <Popper open={open} anchorEl={anchorRef.current} transition disablePortal>
-          {({ TransitionProps }) => (
-            <Grow {...TransitionProps}>
-              <Paper>
-               
-              </Paper>
-            </Grow>
-          )}
-        </Popper>
-      </>
+  /** ---------------- MOBILE CARD VIEW ---------------- */
+  const MobileStudentCard = ({ student }) => {
+    return (
+      <Card 
+        sx={{ 
+          mb: 2, 
+          boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
+          borderRadius: 2,
+          '&:hover': {
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+          }
+        }}
+      >
+        <CardContent sx={{ pb: 1 }}>
+          <Typography variant="h6" sx={{ fontSize: '1rem', fontWeight: 600, mb: 1 }}>
+            {student.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Roll No: <strong>{student.rollNum}</strong>
+          </Typography>
+        </CardContent>
+        <CardActions sx={{ pt: 0, px: 2, pb: 2 }}>
+          <Button
+            variant="contained"
+            size="small"
+            onClick={() => navigate("/Teacher/class/student/" + student.id)}
+            sx={{ 
+              textTransform: 'none',
+              fontSize: '0.875rem',
+              px: 2,
+              py: 0.75,
+              borderRadius: 1.5,
+              backgroundColor: '#000',
+              color: '#fff',
+              '&:hover': {
+                backgroundColor: '#333',
+              }
+            }}
+          >
+            View Details
+          </Button>
+        </CardActions>
+      </Card>
     );
   };
 
@@ -151,11 +172,12 @@ const TeacherClassDetails = () => {
       <Container 
         maxWidth={false} 
         sx={{ 
-          width: '85%', 
+          width: { xs: '100%', sm: '95%', md: '90%', lg: '85%' },
           marginLeft: 'auto', 
           marginRight: 'auto',
           mt: 2,
-          mb: 4
+          mb: 4,
+          px: { xs: 2, sm: 2 },
         }}
       >
         {loading || teacherLoading ? (
@@ -164,14 +186,23 @@ const TeacherClassDetails = () => {
           </Box>
         ) : (
           <>
-            <Typography variant="h4" align="center" gutterBottom sx={{ mb: 3 }}>
+            <Typography 
+              variant="h4" 
+              align="center" 
+              gutterBottom 
+              sx={{ 
+                mb: 3, 
+                fontSize: { xs: '1.5rem', sm: '2rem' },
+                fontWeight: 600,
+              }}
+            >
               Class Details {classLabel ? ` - ${classLabel}` : ""}
             </Typography>
 
             {/* class selector if multiple classes */}
             {classIDs.length > 1 && (
               <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
-                <FormControl size="small" sx={{ minWidth: 200 }}>
+                <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 200 } }}>
                   <InputLabel id="teacher-class-select">Class</InputLabel>
                   <Select
                     labelId="teacher-class-select"
@@ -199,7 +230,7 @@ const TeacherClassDetails = () => {
               </Box>
             )}
 
-            {/* Students Table */}
+            {/* Students List */}
             {getresponse ? (
               <Box sx={{ 
                 display: "flex", 
@@ -215,7 +246,7 @@ const TeacherClassDetails = () => {
                 width: "100%", 
                 overflow: "hidden", 
                 mb: 3,
-                p: 3,
+                p: { xs: 2, sm: 3 },
                 borderRadius: 2,
                 boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
               }}>
@@ -223,28 +254,75 @@ const TeacherClassDetails = () => {
                   display: 'flex', 
                   justifyContent: 'space-between', 
                   alignItems: 'center', 
-                  mb: 2 
+                  mb: 2,
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  gap: { xs: 1, sm: 0 },
+                  textAlign: { xs: 'center', sm: 'left' }
                 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 500 }}>
-                    Students List:
+                  <Typography 
+                    variant="h5" 
+                    sx={{ 
+                      fontWeight: 600, 
+                      fontSize: { xs: '1.1rem', sm: '1.5rem' } 
+                    }}
+                  >
+                    Students List
                   </Typography>
                   <Typography 
                     variant="subtitle1" 
                     sx={{ 
-                      color: 'text.secondary',
-                      fontSize: '0.95rem',
-                      fontWeight: 400
+                      color: '#fff',
+                      fontSize: { xs: '0.85rem', sm: '0.95rem' },
+                      fontWeight: 500,
+                      px: { xs: 1.5, sm: 2 },
+                      py: { xs: 0.5, sm: 0.75 },
+                      backgroundColor: 'black',
+                     
+                      borderRadius: 2,
                     }}
                   >
-                    Total students: {studentRows.length}
+                    Total: {studentRows.length}
                   </Typography>
                 </Box>
+
                 {studentRows.length > 0 && (
-                  <TableTemplate
-                    buttonHaver={StudentsButtonHaver}
-                    columns={studentColumns}
-                    rows={studentRows}
-                  />
+                  <>
+                    {/* Mobile View - Card Layout */}
+                    {isMobile ? (
+                      <Box sx={{ mt: 2 }}>
+                        {studentRows.map((student) => (
+                          <MobileStudentCard key={student.id} student={student} />
+                        ))}
+                      </Box>
+                    ) : (
+                      /* Desktop View - Table Layout */
+                      <Box sx={{ 
+                        width: '100%', 
+                        overflowX: 'auto',
+                        mt: 2,
+                        '&::-webkit-scrollbar': {
+                          height: '6px',
+                        },
+                        '&::-webkit-scrollbar-track': {
+                          background: '#f1f1f1',
+                          borderRadius: '3px',
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          background: '#888',
+                          borderRadius: '3px',
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          background: '#555',
+                        }
+                      }}>
+                        <TableTemplate
+                          buttonHaver={StudentsButtonHaver}
+                          columns={studentColumns}
+                          rows={studentRows}
+                        />
+                      </Box>
+                    )}
+                  </>
                 )}
               </Paper>
             )}

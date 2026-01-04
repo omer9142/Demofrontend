@@ -221,7 +221,6 @@ const FinanceHome = () => {
   const [search, setSearch] = useState("");
   const [loadingAction, setLoadingAction] = useState(false);
   
-  // NEW: Month filter state
   const [selectedMonth, setSelectedMonth] = useState("");
 
   useEffect(() => {
@@ -234,51 +233,198 @@ const FinanceHome = () => {
     dispatch(getAllSclasses(adminID, "sclass"));
   }, [dispatch, adminID]);
 
-  // NEW: Set current month on initial load
+  // FIXED POINT 1: Find the earliest month from fee records and set it as default
   useEffect(() => {
-    const currentDate = new Date();
-    const currentMonth = currentDate.getMonth() + 1; // 1-12
-    const currentYear = currentDate.getFullYear();
-    const monthYear = `${currentMonth}/${currentYear}`;
-    
-    // Set to current month/year
-    setSelectedMonth(monthYear);
-  }, []);
+    if (fees.length === 0) return;
+
+    // Extract all months from fees and find the earliest
+    const monthYears = fees
+      .map(fee => {
+        if (!fee.month && !fee.dueDate) return null;
+        
+        // Parse month name to get month number
+        const monthNames = [
+          "january", "february", "march", "april", "may", "june",
+          "july", "august", "september", "october", "november", "december"
+        ];
+        
+        let monthNum = null;
+        let year = null;
+        
+        // Try to find month name in the fee.month string
+        if (fee.month) {
+          const feeLower = fee.month.toLowerCase();
+          for (let i = 0; i < monthNames.length; i++) {
+            if (feeLower.includes(monthNames[i]) || feeLower.includes(monthNames[i].substring(0, 3))) {
+              monthNum = i + 1;
+              break;
+            }
+          }
+          
+          // Try to extract year from the fee.month string
+          const yearMatch = fee.month.match(/\b(20\d{2})\b/);
+          if (yearMatch) {
+            year = parseInt(yearMatch[1]);
+          }
+        }
+        
+        // If no year found in month string, get it from dueDate
+        if (monthNum && !year && fee.dueDate) {
+          const dueDate = new Date(fee.dueDate);
+          year = dueDate.getFullYear();
+        }
+        
+        // If still no month/year, try to get both from dueDate
+        if (!monthNum && fee.dueDate) {
+          const dueDate = new Date(fee.dueDate);
+          monthNum = dueDate.getMonth() + 1;
+          year = dueDate.getFullYear();
+        }
+        
+        if (monthNum && year) {
+          return { month: monthNum, year: year, value: `${monthNum}/${year}` };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (monthYears.length > 0) {
+      // Sort to find the earliest month
+      monthYears.sort((a, b) => {
+        if (a.year !== b.year) return a.year - b.year;
+        return a.month - b.month;
+      });
+      
+      // Set the earliest month as default
+      setSelectedMonth(monthYears[0].value);
+    } else {
+      // Fallback to current month if no valid months found
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      setSelectedMonth(`${currentMonth}/${currentYear}`);
+    }
+  }, [fees]);
 
   useEffect(() => {
     if (error) setSnack({ open: true, message: error });
   }, [error]);
 
-  // NEW: Generate month options (last 12 months + current + next 6 months)
+  // FIXED POINT 1: Generate month options starting from earliest fee record month
   const monthOptions = useMemo(() => {
-    const options = [];
-    const currentDate = new Date();
-    const currentMonth = currentDate.getMonth();
-    const currentYear = currentDate.getFullYear();
-    
-    // Generate last 12 months
-    for (let i = 12; i >= 1; i--) {
-      const date = new Date(currentYear, currentMonth - i, 1);
-      const month = date.getMonth() + 1;
-      const year = date.getFullYear();
-      options.push({ value: `${month}/${year}`, label: `${month}/${year}` });
+    if (fees.length === 0) {
+      // Fallback to current month if no fees
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      return [{ value: `${currentMonth}/${currentYear}`, label: `${currentMonth}/${currentYear} (Current)` }];
     }
+
+    // Extract all months from fees
+    const monthYears = fees
+      .map(fee => {
+        if (!fee.month && !fee.dueDate) return null;
+        
+        const monthNames = [
+          "january", "february", "march", "april", "may", "june",
+          "july", "august", "september", "october", "november", "december"
+        ];
+        
+        let monthNum = null;
+        let year = null;
+        
+        // Try to find month name in the fee.month string
+        if (fee.month) {
+          const feeLower = fee.month.toLowerCase();
+          for (let i = 0; i < monthNames.length; i++) {
+            if (feeLower.includes(monthNames[i]) || feeLower.includes(monthNames[i].substring(0, 3))) {
+              monthNum = i + 1;
+              break;
+            }
+          }
+          
+          // Try to extract year from the fee.month string
+          const yearMatch = fee.month.match(/\b(20\d{2})\b/);
+          if (yearMatch) {
+            year = parseInt(yearMatch[1]);
+          }
+        }
+        
+        // If no year found in month string, get it from dueDate
+        if (monthNum && !year && fee.dueDate) {
+          const dueDate = new Date(fee.dueDate);
+          year = dueDate.getFullYear();
+        }
+        
+        // If still no month/year, try to get both from dueDate
+        if (!monthNum && fee.dueDate) {
+          const dueDate = new Date(fee.dueDate);
+          monthNum = dueDate.getMonth() + 1;
+          year = dueDate.getFullYear();
+        }
+        
+        if (monthNum && year) {
+          return { month: monthNum, year: year };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (monthYears.length === 0) {
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      return [{ value: `${currentMonth}/${currentYear}`, label: `${currentMonth}/${currentYear} (Current)` }];
+    }
+
+    // Sort to find earliest
+    monthYears.sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      return a.month - b.month;
+    });
+
+    const earliestMonth = monthYears[0].month;
+    const earliestYear = monthYears[0].year;
     
-    // Current month
-    options.push({ value: `${currentMonth + 1}/${currentYear}`, label: `${currentMonth + 1}/${currentYear} (Current)` });
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+
+    // Get unique month/year combinations that exist in the data
+    const uniqueMonthYears = new Set();
+    monthYears.forEach(my => {
+      uniqueMonthYears.add(`${my.month}/${my.year}`);
+    });
+
+    const options = [];
     
-    // Next 6 months
-    for (let i = 1; i <= 6; i++) {
-      const date = new Date(currentYear, currentMonth + i, 1);
-      const month = date.getMonth() + 1;
-      const year = date.getFullYear();
-      options.push({ value: `${month}/${year}`, label: `${month}/${year}` });
+    // Generate months from earliest to current + 6 months forward
+    let tempMonth = earliestMonth;
+    let tempYear = earliestYear;
+    
+    while (tempYear < currentYear || (tempYear === currentYear && tempMonth <= currentMonth + 6)) {
+      const monthYearValue = `${tempMonth}/${tempYear}`;
+      const isCurrent = tempMonth === currentMonth && tempYear === currentYear;
+      
+      // Only add months that have data OR are current/future months
+      if (uniqueMonthYears.has(monthYearValue) || tempYear > currentYear || 
+          (tempYear === currentYear && tempMonth >= currentMonth)) {
+        options.push({
+          value: monthYearValue,
+          label: isCurrent ? `${tempMonth}/${tempYear} (Current)` : `${tempMonth}/${tempYear}`
+        });
+      }
+      
+      tempMonth++;
+      if (tempMonth > 12) {
+        tempMonth = 1;
+        tempYear++;
+      }
     }
     
     return options;
-  }, []);
+  }, [fees]);
 
-  // NEW: Generate all 12 months for bulk fee generation
   const allMonths = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
@@ -287,7 +433,6 @@ const FinanceHome = () => {
   const filteredFees = useMemo(() => {
     let filtered = fees;
     
-    // Apply month filter
     if (selectedMonth) {
       const [month, year] = selectedMonth.split('/').map(Number);
       const monthNames = [
@@ -308,7 +453,6 @@ const FinanceHome = () => {
       });
     }
     
-    // Apply search and status filters
     if (search || filterStatus) {
       filtered = filtered.filter((fee) => {
         const searchMatch = search ?
@@ -431,7 +575,6 @@ const FinanceHome = () => {
       
       console.log("Applying discount - updating amount to:", discountedAmount);
       
-      // Simply update the amount field to the discounted amount
       await dispatch(updateFee(selectedFeeForDiscount._id, {
         amount: parseFloat(discountedAmount)
       }));
@@ -607,8 +750,17 @@ const FinanceHome = () => {
       };
     });
 
-    const timestamp = new Date().toISOString().split('T')[0];
-    exportToCsv(`selected_fees_${timestamp}.csv`, rows);
+    // FIXED POINT 3: Use selected month for filename in MM-YYYY format
+    let filenameMonth = '';
+    if (selectedMonth) {
+      const [month, year] = selectedMonth.split('/');
+      filenameMonth = `${month.padStart(2, '0')}-${year}`;
+    } else {
+      const date = new Date();
+      filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
+    }
+    
+    exportToCsv(`selected_fees_${filenameMonth}.csv`, rows);
     setSnack({ open: true, message: `${selectedFees.length} record(s) exported successfully` });
   };
 
@@ -652,8 +804,17 @@ const FinanceHome = () => {
       };
     });
 
-    const timestamp = new Date().toISOString().split('T')[0];
-    exportToCsv(`all_fees_${timestamp}.csv`, rows);
+    // FIXED POINT 3: Use selected month for filename in MM-YYYY format
+    let filenameMonth = '';
+    if (selectedMonth) {
+      const [month, year] = selectedMonth.split('/');
+      filenameMonth = `${month.padStart(2, '0')}-${year}`;
+    } else {
+      const date = new Date();
+      filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
+    }
+    
+    exportToCsv(`all_fees_${filenameMonth}.csv`, rows);
     setSnack({ open: true, message: `${rows.length} record(s) exported successfully` });
   };
 
@@ -734,7 +895,6 @@ const FinanceHome = () => {
             </Grid>
             <Grid item xs={12} md={6}>
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                {/* NEW: Month Filter Dropdown */}
                 <FormControl size="small" sx={{ minWidth: 140 }}>
                   <InputLabel>Select Month</InputLabel>
                   <Select
@@ -792,23 +952,30 @@ const FinanceHome = () => {
         </CardContent>
       </Card>
 
-      {/* Summary Cards - NOW SYNCED WITH SELECTED MONTH */}
+      {/* FIXED POINT 2: Summary Cards with consistent height */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={3}>
           <Card sx={{
             backgroundColor: 'white',
             borderLeft: '4px solid #1976d2',
-            boxShadow: 1
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
           }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Total Students {selectedMonth && `(${currentMonthName})`}
+                    Total Students
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#1976d2">
                     {totalFees}
                   </Typography>
+                  {selectedMonth && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                      {currentMonthName}
+                    </Typography>
+                  )}
                 </Box>
                 <GroupsIcon sx={{ fontSize: 48, color: '#1976d2', opacity: 0.3 }} />
               </Box>
@@ -820,17 +987,24 @@ const FinanceHome = () => {
           <Card sx={{
             backgroundColor: 'white',
             borderLeft: '4px solid #2e7d32',
-            boxShadow: 1
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
           }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Paid Fees {selectedMonth && `(${currentMonthName})`}
+                    Paid Fees
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#2e7d32">
                     {paidCount}
                   </Typography>
+                  {selectedMonth && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                      {currentMonthName}
+                    </Typography>
+                  )}
                 </Box>
                 <PaidIcon sx={{ fontSize: 48, color: '#2e7d32', opacity: 0.3 }} />
               </Box>
@@ -842,17 +1016,24 @@ const FinanceHome = () => {
           <Card sx={{
             backgroundColor: 'white',
             borderLeft: '4px solid #616161',
-            boxShadow: 1
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
           }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Unpaid Fees {selectedMonth && `(${currentMonthName})`}
+                    Unpaid Fees
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#616161">
                     {unpaidCount}
                   </Typography>
+                  {selectedMonth && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                      {currentMonthName}
+                    </Typography>
+                  )}
                 </Box>
                 <PendingIcon sx={{ fontSize: 48, color: '#616161', opacity: 0.3 }} />
               </Box>
@@ -864,17 +1045,24 @@ const FinanceHome = () => {
           <Card sx={{
             backgroundColor: 'white',
             borderLeft: '4px solid #d32f2f',
-            boxShadow: 1
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
           }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Overdue Students {selectedMonth && `(${currentMonthName})`}
+                    Overdue Students
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#d32f2f">
                     {overdueCount}
                   </Typography>
+                  {selectedMonth && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                      {currentMonthName}
+                    </Typography>
+                  )}
                 </Box>
                 <WarningIcon sx={{ fontSize: 48, color: '#d32f2f', opacity: 0.3 }} />
               </Box>
@@ -883,7 +1071,7 @@ const FinanceHome = () => {
         </Grid>
       </Grid>
 
-      {/* Payment Progress - NOW SYNCED WITH SELECTED MONTH */}
+      {/* Payment Progress */}
       <Card sx={{ mb: 3, boxShadow: 1 }}>
         <CardContent>
           <Typography variant="h6" fontWeight="600" gutterBottom sx={{ mb: 3 }}>
@@ -1282,7 +1470,7 @@ const FinanceHome = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Bulk create dialog - UPDATED WITH MONTH DROPDOWN */}
+      {/* Bulk create dialog */}
       <Dialog open={bulkOpen} onClose={closeBulkDialog} fullWidth maxWidth="sm">
         <DialogTitle sx={{
           backgroundColor: '#1976d2',
@@ -1317,23 +1505,21 @@ const FinanceHome = () => {
             </Select>
           </FormControl>
 
-       
-          {/* UPDATED: Month selection with dropdown - JUST MONTH NAMES */}
-<FormControl fullWidth margin="normal">
-  <InputLabel>Month *</InputLabel>
-  <Select
-    label="Month *"
-    value={bulkParams.month}
-    onChange={(e) => setBulkParams((p) => ({ ...p, month: e.target.value }))}
-  >
-    <MenuItem value="">-- Select Month --</MenuItem>
-    {allMonths.map((month) => (
-      <MenuItem key={month} value={month}>
-        {month}
-      </MenuItem>
-    ))}
-  </Select>
-</FormControl>
+          <FormControl fullWidth margin="normal">
+            <InputLabel>Month *</InputLabel>
+            <Select
+              label="Month *"
+              value={bulkParams.month}
+              onChange={(e) => setBulkParams((p) => ({ ...p, month: e.target.value }))}
+            >
+              <MenuItem value="">-- Select Month --</MenuItem>
+              {allMonths.map((month) => (
+                <MenuItem key={month} value={month}>
+                  {month}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
           <TextField
             label="Amount per Student"

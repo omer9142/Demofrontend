@@ -109,10 +109,10 @@ const StudentFeesDashboard = () => {
         {/* Summary Cards - Blue/White with status colors */}
         <Grid container spacing={3} sx={{ mb: 4 }}>
           <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              sx={{ 
-                bgcolor: "black", 
-                color: "white", 
+            <Card
+              sx={{
+                bgcolor: "black",
+                color: "white",
                 boxShadow: 2,
                 border: "1px solid",
                 borderColor: "primary.dark"
@@ -135,9 +135,9 @@ const StudentFeesDashboard = () => {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              sx={{ 
-                bgcolor: "white", 
+            <Card
+              sx={{
+                bgcolor: "white",
                 boxShadow: 2,
                 border: "2px solid",
                 borderColor: "success.main"
@@ -160,9 +160,9 @@ const StudentFeesDashboard = () => {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              sx={{ 
-                bgcolor: "white", 
+            <Card
+              sx={{
+                bgcolor: "white",
                 boxShadow: 2,
                 border: "2px solid",
                 borderColor: "grey.400"
@@ -185,9 +185,9 @@ const StudentFeesDashboard = () => {
           </Grid>
 
           <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              sx={{ 
-                bgcolor: "white", 
+            <Card
+              sx={{
+                bgcolor: "white",
                 boxShadow: 2,
                 border: "2px solid",
                 borderColor: "error.main"
@@ -210,7 +210,7 @@ const StudentFeesDashboard = () => {
           </Grid>
         </Grid>
 
-     
+
 
         {/* Fees Table */}
         <Card sx={{ boxShadow: 2, bgcolor: "white" }}>
@@ -277,20 +277,25 @@ const StudentFeesDashboard = () => {
                       </TableCell>
                     </TableRow>
                   ) : (
-                   [...studentFees]
-                     .sort((a, b) => new Date(b.dueDate) - new Date(a.dueDate))
-                     .map((fee) => (
+                    [...studentFees]
+                      .sort((a, b) => new Date(b.dueDate) - new Date(a.dueDate))
+                      .map((fee) => (
                         <TableRow key={fee._id} hover sx={{ "&:last-child td": { borderBottom: 0 } }}>
                           <TableCell>
                             <Typography variant="body2" fontWeight="500">
                               {fee.month || "—"}
                             </Typography>
                           </TableCell>
-                          <TableCell align="right">
-                            <Typography variant="body2" fontWeight="600" color="primary.main">
+                          <TableCell align="right" sx={{ pr: 3 }}>
+                            <Typography
+                              variant="body2"
+                              fontWeight="600"
+                              color="primary.main"
+                            >
                               {fee.amount || "—"}
                             </Typography>
                           </TableCell>
+
                           <TableCell>
                             <Chip
                               label={fee.dueDate ? new Date(fee.dueDate).toLocaleDateString() : "-"}
