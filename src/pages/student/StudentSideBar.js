@@ -40,132 +40,85 @@ const StudentSideBar = ({ open }) => {
     const handleNavigation = (path) => (e) => {
         e.preventDefault();
         navigate(path);
+        if (isMobile) {
+            setMobileDrawerOpen(false); // Close mobile drawer after navigation
+        }
     };
 
-    const sidebarStyles = {
-        backgroundColor: "black",
-        color: "white",
-        "&:hover": {
-            backgroundColor: "#333"
-        },
-        minHeight: '48px'
+    // Helper function to check if a route is active
+    const isActiveRoute = (route) => {
+        return location.pathname === route || location.pathname.startsWith(route + '/');
+    };
+
+    // Base sidebar styles with active highlighting
+    const getSidebarStyles = (route) => {
+        const isActive = isActiveRoute(route);
+        
+        return {
+            backgroundColor: isActive ? "#1a1a1a" : "black",
+            color: "white",
+            "&:hover": {
+                backgroundColor: "#444"
+            },
+            minHeight: '48px',
+            // Add subtle left border for active tab
+            borderLeft: isActive ? '4px solid #1976d2' : '4px solid transparent',
+            transition: 'all 0.3s ease',
+        };
     };
 
     const iconStyles = {
         color: "white"
     };
 
-    // Mobile Drawer Content
+    // Helper component for consistent ListItemButton rendering
+    const NavItem = ({ path, icon: Icon, text }) => (
+        <ListItemButton
+            onClick={handleNavigation(path)}
+            sx={getSidebarStyles(path)}
+        >
+            <ListItemIcon sx={iconStyles}>
+                <Icon />
+            </ListItemIcon>
+            <ListItemText primary={text} />
+        </ListItemButton>
+    );
+
+    // Mobile Drawer Content (without Class tab)
     const mobileDrawerContent = (
         <Box sx={{ width: 250 }}>
+            <br />
+            <br />
+            <br />
+            
             {/* Navigation Items */}
             <React.Fragment>
-                <br/>
-                <br/>
-                <br/>
-                <ListItemButton
-                    onClick={handleNavigation("/")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <HomeIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Home" />
-                </ListItemButton>
-
-                <ListItemButton
+                <NavItem path="/" icon={HomeIcon} text="Home" />
+                
+                {/* REMOVED: Class tab - This was the problematic item */}
+                {/* <ListItemButton
                     onClick={handleNavigation("/Student/subjects")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/subjects")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AssignmentIcon />
                     </ListItemIcon>
                     <ListItemText primary="Class" />
-                </ListItemButton>
+                </ListItemButton> */}
 
-                <ListItemButton
-                    onClick={handleNavigation("/Student/attendance")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <ClassOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Attendance" />
-                </ListItemButton>
-
-                <ListItemButton
-                    onClick={handleNavigation("/Student/marks")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <GradeIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Grade Report" />
-                </ListItemButton>
-
-                <ListItemButton
-                    onClick={handleNavigation("/Student/timetable")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <ScheduleIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Timetable" />
-                </ListItemButton>
-
-                <ListItemButton
-                    onClick={handleNavigation("/Student/notices")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <CampaignIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Notices" />
-                </ListItemButton>
-
-                <ListItemButton
-                    onClick={handleNavigation("/Student/fees")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <AccountBalanceWalletIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Fees" />
-                </ListItemButton>
-
-                <ListItemButton
-                    onClick={handleNavigation("/Student/complain")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <AnnouncementOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Complain" />
-                </ListItemButton>
+                <NavItem path="/Student/attendance" icon={ClassOutlinedIcon} text="Attendance" />
+                <NavItem path="/Student/marks" icon={GradeIcon} text="Grade Report" />
+                <NavItem path="/Student/timetable" icon={ScheduleIcon} text="Timetable" />
+                <NavItem path="/Student/notices" icon={CampaignIcon} text="Notices" />
+                <NavItem path="/Student/fees" icon={AccountBalanceWalletIcon} text="Fees" />
+                <NavItem path="/Student/complain" icon={AnnouncementOutlinedIcon} text="Complain" />
             </React.Fragment>
 
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />
 
             <React.Fragment>
-                <ListItemButton
-                    onClick={handleNavigation("/Student/profile")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <AccountCircleOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Profile" />
-                </ListItemButton>
-
-                <ListItemButton
-                    onClick={handleNavigation("/logout")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <ExitToAppIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Logout" />
-                </ListItemButton>
+                <NavItem path="/Student/profile" icon={AccountCircleOutlinedIcon} text="Profile" />
+                <NavItem path="/logout" icon={ExitToAppIcon} text="Logout" />
             </React.Fragment>
         </Box>
     );
@@ -180,7 +133,9 @@ const StudentSideBar = ({ open }) => {
                     sx={{
                         color: mobileDrawerOpen ? 'white' : 'black',
                         border: mobileDrawerOpen ? '1px solid white' : '1px solid transparent',
-                        transition: 'all 0.3s ease'
+                        transition: 'all 0.3s ease',
+                        // Add highlight to menu button when drawer is open
+                        backgroundColor: mobileDrawerOpen ? 'rgba(25, 118, 210, 0.1)' : 'transparent'
                     }}
                 >
                     <MenuIcon />
@@ -217,7 +172,7 @@ const StudentSideBar = ({ open }) => {
             <React.Fragment>
                 <ListItemButton
                     onClick={handleNavigation("/")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <HomeIcon />
@@ -225,11 +180,23 @@ const StudentSideBar = ({ open }) => {
                     {open && <ListItemText primary="Home" />}
                 </ListItemButton>
 
-               
+                {/* Note: Class tab is already removed from desktop view in your code */}
+                {/* If you need to add it back for desktop, uncomment this section */}
+                {/* 
+                <ListItemButton
+                    onClick={handleNavigation("/Student/subjects")}
+                    sx={getSidebarStyles("/Student/subjects")}
+                >
+                    <ListItemIcon sx={iconStyles}>
+                        <AssignmentIcon />
+                    </ListItemIcon>
+                    {open && <ListItemText primary="Class" />}
+                </ListItemButton>
+                */}
 
                 <ListItemButton
                     onClick={handleNavigation("/Student/attendance")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/attendance")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <ClassOutlinedIcon />
@@ -239,7 +206,7 @@ const StudentSideBar = ({ open }) => {
 
                 <ListItemButton
                     onClick={handleNavigation("/Student/marks")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/marks")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <GradeIcon />
@@ -249,7 +216,7 @@ const StudentSideBar = ({ open }) => {
 
                 <ListItemButton
                     onClick={handleNavigation("/Student/timetable")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/timetable")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <ScheduleIcon />
@@ -257,11 +224,9 @@ const StudentSideBar = ({ open }) => {
                     {open && <ListItemText primary="Timetable" />}
                 </ListItemButton>
 
-               
-
                 <ListItemButton
                     onClick={handleNavigation("/Student/fees")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/fees")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AccountBalanceWalletIcon />
@@ -271,7 +236,7 @@ const StudentSideBar = ({ open }) => {
 
                 <ListItemButton
                     onClick={handleNavigation("/Student/complain")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/complain")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AnnouncementOutlinedIcon />
@@ -281,7 +246,7 @@ const StudentSideBar = ({ open }) => {
                 
                 <ListItemButton
                     onClick={handleNavigation("/Student/notices")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/notices")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <CampaignIcon />
@@ -295,7 +260,7 @@ const StudentSideBar = ({ open }) => {
             <React.Fragment>
                 <ListItemButton
                     onClick={handleNavigation("/Student/profile")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/Student/profile")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <AccountCircleOutlinedIcon />
@@ -305,7 +270,7 @@ const StudentSideBar = ({ open }) => {
 
                 <ListItemButton
                     onClick={handleNavigation("/logout")}
-                    sx={sidebarStyles}
+                    sx={getSidebarStyles("/logout")}
                 >
                     <ListItemIcon sx={iconStyles}>
                         <ExitToAppIcon />

@@ -309,6 +309,31 @@ const FinanceHome = () => {
   useEffect(() => {
     if (error) setSnack({ open: true, message: error });
   }, [error]);
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+const MONTH_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+
+const formatMonthForCSV = (monthYear) => {
+  // expects "1/2026"
+  if (!monthYear) return "N/A";
+
+  const [month, year] = monthYear.split("/").map(Number);
+  if (!month || !year) return monthYear;
+
+  return `${MONTH_SHORT[month - 1]}-${year}`;
+};
+
+
+const formatMonthLabel = (monthYear, isCurrent = false) => {
+  const [month, year] = monthYear.split('/').map(Number);
+  const label = `${MONTH_NAMES[month - 1]} ${year}`;
+  return isCurrent ? `${label} (Current)` : label;
+};
 
   // FIXED POINT 1: Generate month options starting from earliest fee record month
   const monthOptions = useMemo(() => {
@@ -411,7 +436,8 @@ const FinanceHome = () => {
           (tempYear === currentYear && tempMonth >= currentMonth)) {
         options.push({
           value: monthYearValue,
-          label: isCurrent ? `${tempMonth}/${tempYear} (Current)` : `${tempMonth}/${tempYear}`
+          label: formatMonthLabel(`${tempMonth}/${tempYear}`, isCurrent)
+
         });
       }
       
@@ -480,6 +506,8 @@ const FinanceHome = () => {
     
     return filtered;
   }, [fees, search, filterStatus, selectedMonth]);
+
+  
 
   const computedSummary = useMemo(() => {
     const filteredByMonth = selectedMonth ? filteredFees : fees;
@@ -742,13 +770,30 @@ const FinanceHome = () => {
         "Student Name": studentName,
         "Class": className,
         "Roll Number": rollNum,
-        "Month": fee.month || "N/A",
+        "Month": selectedMonth
+  ? formatMonthForCSV(selectedMonth)
+  : fee.month || "N/A",
+
         "Amount": fee.amount || "",
         "Due Date": dueDate,
         "Status": status,
         "Payment Date": paymentDate,
       };
     });
+const MONTH_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+
+const formatMonthForCSV = (monthYear) => {
+  // expects "1/2026"
+  if (!monthYear) return "N/A";
+
+  const [month, year] = monthYear.split("/").map(Number);
+  if (!month || !year) return monthYear;
+
+  return `${MONTH_SHORT[month - 1]}-${year}`;
+};
 
     // FIXED POINT 3: Use selected month for filename in MM-YYYY format
     let filenameMonth = '';
@@ -796,7 +841,10 @@ const FinanceHome = () => {
         "Student Name": studentName,
         "Class": className,
         "Roll Number": rollNum,
-        "Month": fee.month || "N/A",
+       "Month": selectedMonth
+  ? formatMonthForCSV(selectedMonth)
+  : fee.month || "N/A",
+
         "Amount": fee.amount || "",
         "Due Date": dueDate,
         "Status": status,
@@ -808,7 +856,8 @@ const FinanceHome = () => {
     let filenameMonth = '';
     if (selectedMonth) {
       const [month, year] = selectedMonth.split('/');
-      filenameMonth = `${month.padStart(2, '0')}-${year}`;
+      filenameMonth = formatMonthForCSV(selectedMonth);
+
     } else {
       const date = new Date();
       filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;

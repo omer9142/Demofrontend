@@ -1,5 +1,5 @@
 // src/pages/finance/Expenses.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Box,
   Card,
@@ -27,6 +27,12 @@ import {
   Avatar,
   Chip,
   Stack,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  OutlinedInput,
+  InputAdornment,
 } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
@@ -34,6 +40,26 @@ import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import EditIcon from "@mui/icons-material/Edit";
+import SearchIcon from "@mui/icons-material/Search";
+import FilterListIcon from "@mui/icons-material/FilterList";
+
+/* ===================== MONTH HELPERS ===================== */
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+const parseMonthYear = (monthYear) => {
+  const [month, year] = monthYear.split(" ");
+  return new Date(Number(year), MONTH_NAMES.indexOf(month), 1);
+};
+
+const formatMonthYear = (date) => {
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+};
+
+/* ========================================================= */
 
 const Expenses = () => {
   const [expenses, setExpenses] = useState([]);
@@ -49,13 +75,17 @@ const Expenses = () => {
   });
   const [snack, setSnack] = useState({ open: false, message: "" });
   const [loading, setLoading] = useState(false);
+  const [monthFilter, setMonthFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
 
   // Load expenses from localStorage on mount
   useEffect(() => {
     const savedExpenses = localStorage.getItem("schoolExpenses");
     if (savedExpenses) {
       try {
-        setExpenses(JSON.parse(savedExpenses));
+        const parsedExpenses = JSON.parse(savedExpenses);
+        setExpenses(parsedExpenses);
       } catch (error) {
         console.error("Error loading expenses:", error);
       }
@@ -66,8 +96,106 @@ const Expenses = () => {
   useEffect(() => {
     if (expenses.length > 0) {
       localStorage.setItem("schoolExpenses", JSON.stringify(expenses));
+    } else {
+      localStorage.removeItem("schoolExpenses");
     }
   }, [expenses]);
+
+  /* ===================== SMART MONTH LOGIC ===================== */
+
+  const firstExpenseMonth = useMemo(() => {
+    if (!expenses.length) {
+      // If no expenses exist, start from current month
+      const now = new Date();
+      return formatMonthYear(now);
+    }
+
+    const dates = expenses
+      .map(exp => new Date(exp.date))
+      .filter(date => !isNaN(date.getTime()));
+
+    if (!dates.length) {
+      const now = new Date();
+      return formatMonthYear(now);
+    }
+
+    const earliest = dates.sort((a, b) => a - b)[0];
+    return formatMonthYear(earliest);
+  }, [expenses]);
+
+  const monthOptions = useMemo(() => {
+    const startDate = parseMonthYear(firstExpenseMonth);
+    const list = [];
+
+    // Generate 8 months starting from the earliest expense month
+    for (let i = 0; i < 8; i++) {
+      const d = new Date(startDate);
+      d.setMonth(d.getMonth() + i);
+      list.push(formatMonthYear(d));
+    }
+
+    return list;
+  }, [firstExpenseMonth]);
+
+  // Set initial month filter
+  useEffect(() => {
+    if (!monthFilter && monthOptions.length) {
+      setMonthFilter(monthOptions[0]);
+    }
+  }, [monthOptions, monthFilter]);
+
+  /* ===================== FILTERED EXPENSES ===================== */
+
+  const filteredExpenses = useMemo(() => {
+    return expenses.filter(expense => {
+      // Month filter
+      const expenseDate = new Date(expense.date);
+      const expenseMonthYear = formatMonthYear(expenseDate);
+      const monthMatch = monthFilter ? expenseMonthYear === monthFilter : true;
+
+      // Search filter
+      const searchMatch = search
+        ? expense.item?.toLowerCase().includes(search.toLowerCase()) ||
+          expense.description?.toLowerCase().includes(search.toLowerCase()) ||
+          expense.category?.toLowerCase().includes(search.toLowerCase())
+        : true;
+
+      // Category filter
+      const categoryMatch = categoryFilter
+        ? expense.category === categoryFilter
+        : true;
+
+      return monthMatch && searchMatch && categoryMatch;
+    });
+  }, [expenses, monthFilter, search, categoryFilter]);
+
+  /* ===================== SUMMARY CALCULATIONS ===================== */
+
+  const getTotalExpenses = useMemo(() => {
+    return filteredExpenses.reduce((sum, exp) => sum + parseFloat(exp.price || 0), 0);
+  }, [filteredExpenses]);
+
+  const getSelectedMonthExpenses = useMemo(() => {
+    if (!monthFilter) return 0;
+    
+    return expenses
+      .filter(exp => {
+        const expenseDate = new Date(exp.date);
+        const expenseMonthYear = formatMonthYear(expenseDate);
+        return expenseMonthYear === monthFilter;
+      })
+      .reduce((sum, exp) => sum + parseFloat(exp.price || 0), 0);
+  }, [expenses, monthFilter]);
+
+  const getUniqueCategories = useMemo(() => {
+    const categories = new Set();
+    filteredExpenses.forEach(exp => {
+      if (exp.category) categories.add(exp.category);
+    });
+    return Array.from(categories);
+  }, [filteredExpenses]);
+
+  /* ===================== HANDLERS ===================== */
 
   const handleOpenDialog = () => {
     setEditMode(false);
@@ -156,30 +284,9 @@ const Expenses = () => {
     setTimeout(() => {
       const updatedExpenses = expenses.filter(exp => exp.id !== id);
       setExpenses(updatedExpenses);
-      
-      if (updatedExpenses.length === 0) {
-        localStorage.removeItem("schoolExpenses");
-      }
-      
       setSnack({ open: true, message: "Expense deleted successfully" });
       setLoading(false);
     }, 300);
-  };
-
-  const getTotalExpenses = () => {
-    return expenses.reduce((sum, exp) => sum + parseFloat(exp.price || 0), 0);
-  };
-
-  const getCurrentMonthExpenses = () => {
-    const currentMonth = new Date().getMonth();
-    const currentYear = new Date().getFullYear();
-    
-    return expenses
-      .filter(exp => {
-        const expDate = new Date(exp.date);
-        return expDate.getMonth() === currentMonth && expDate.getFullYear() === currentYear;
-      })
-      .reduce((sum, exp) => sum + parseFloat(exp.price || 0), 0);
   };
 
   const formatDate = (dateStr) => {
@@ -215,21 +322,73 @@ const Expenses = () => {
         <Divider />
       </Box>
 
-      {/* Action Button */}
-      <Box sx={{ mb: 3 }}>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={handleOpenDialog}
-          size="large"
-          sx={{ 
-            backgroundColor: '#1976d2',
-            '&:hover': { backgroundColor: '#1565c0' }
-          }}
-        >
-          Add New Expense
-        </Button>
-      </Box>
+      {/* Filters Row */}
+      <Grid container spacing={2} sx={{ mb: 3 }}>
+        <Grid item xs={12} md={8}>
+          <Card sx={{ backgroundColor: 'white', boxShadow: 1 }}>
+            <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                <FormControl size="small" sx={{ minWidth: 180 }}>
+                  <InputLabel>Month</InputLabel>
+                  <Select
+                    label="Month"
+                    value={monthFilter}
+                    onChange={(e) => setMonthFilter(e.target.value)}
+                  >
+                    {monthOptions.map(m => (
+                      <MenuItem key={m} value={m}>{m}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <FormControl size="small" sx={{ minWidth: 150 }}>
+                  <InputLabel>Category</InputLabel>
+                  <Select
+                    label="Category"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                  >
+                    <MenuItem value="">All Categories</MenuItem>
+                    {getUniqueCategories.map(cat => (
+                      <MenuItem key={cat} value={cat}>{cat}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <OutlinedInput
+                  placeholder="Search expenses..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  size="small"
+                  sx={{ minWidth: 200 }}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <SearchIcon />
+                    </InputAdornment>
+                  }
+                />
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+        
+        <Grid item xs={12} md={4}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={handleOpenDialog}
+            fullWidth
+            size="large"
+            sx={{ 
+              height: '100%',
+              backgroundColor: '#1976d2',
+              '&:hover': { backgroundColor: '#1565c0' }
+            }}
+          >
+            Add New Expense
+          </Button>
+        </Grid>
+      </Grid>
 
       {/* Summary Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
@@ -246,7 +405,10 @@ const Expenses = () => {
                     Total Expenses
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#1976d2">
-                    Rs. {getTotalExpenses().toLocaleString()}
+                    Rs. {getTotalExpenses.toLocaleString()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {filteredExpenses.length} items
                   </Typography>
                 </Box>
                 <ReceiptIcon sx={{ fontSize: 48, color: '#1976d2', opacity: 0.3 }} />
@@ -265,10 +427,13 @@ const Expenses = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Current Month
+                    {monthFilter || "Selected Month"}
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#2e7d32">
-                    Rs. {getCurrentMonthExpenses().toLocaleString()}
+                    Rs. {getSelectedMonthExpenses.toLocaleString()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    For selected month
                   </Typography>
                 </Box>
                 <TrendingUpIcon sx={{ fontSize: 48, color: '#2e7d32', opacity: 0.3 }} />
@@ -287,10 +452,13 @@ const Expenses = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Total Items
+                    All-Time Total
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#616161">
-                    {expenses.length}
+                    Rs. {expenses.reduce((sum, exp) => sum + parseFloat(exp.price || 0), 0).toLocaleString()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {expenses.length} total items
                   </Typography>
                 </Box>
                 <ShoppingCartIcon sx={{ fontSize: 48, color: '#616161', opacity: 0.3 }} />
@@ -308,11 +476,21 @@ const Expenses = () => {
             backgroundColor: '#1976d2',
             color: 'white',
             borderTopLeftRadius: 8,
-            borderTopRightRadius: 8
+            borderTopRightRadius: 8,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
           }}>
             <Typography variant="h6" fontWeight="600">
-              Expense Records {expenses.length > 0 && `(${expenses.length})`}
+              Expense Records {filteredExpenses.length > 0 && `(${filteredExpenses.length})`}
             </Typography>
+            {monthFilter && (
+              <Chip 
+                label={`Viewing: ${monthFilter}`}
+                size="small"
+                sx={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white' }}
+              />
+            )}
           </Box>
 
           <TableContainer>
@@ -329,7 +507,7 @@ const Expenses = () => {
               </TableHead>
 
               <TableBody>
-                {loading && expenses.length === 0 ? (
+                {loading && filteredExpenses.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
                       <CircularProgress />
@@ -338,20 +516,22 @@ const Expenses = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                ) : expenses.length === 0 ? (
+                ) : filteredExpenses.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
                       <ShoppingCartIcon sx={{ fontSize: 64, color: '#bdbdbd', mb: 2 }} />
                       <Typography variant="h6" color="text.secondary">
-                        No expenses recorded yet
+                        No expenses found
                       </Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        Click "Add New Expense" to get started
+                        {search || categoryFilter || monthFilter !== monthOptions[0] 
+                          ? 'Try adjusting your filters' 
+                          : 'Click "Add New Expense" to get started'}
                       </Typography>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  expenses.map((expense) => (
+                  filteredExpenses.map((expense) => (
                     <TableRow 
                       key={expense.id}
                       hover
@@ -370,9 +550,12 @@ const Expenses = () => {
                         </Typography>
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2" color="text.secondary">
-                          {expense.category || "—"}
-                        </Typography>
+                        <Chip 
+                          label={expense.category || "Uncategorized"}
+                          size="small"
+                          variant="outlined"
+                          color={expense.category ? "primary" : "default"}
+                        />
                       </TableCell>
                       <TableCell>
                         <Typography variant="body2" color="text.secondary">
@@ -413,21 +596,27 @@ const Expenses = () => {
             </Table>
           </TableContainer>
 
-          {expenses.length > 0 && (
+          {filteredExpenses.length > 0 && (
             <Box sx={{ 
               p: 3, 
               backgroundColor: '#f5f5f5',
               borderTop: '2px solid #e0e0e0'
             }}>
-              <Grid container justifyContent="flex-end">
-                <Grid item xs={12} sm={6} md={4}>
+              <Grid container justifyContent="space-between" alignItems="center">
+                <Grid item>
+                  <Typography variant="body2" color="text.secondary">
+                    Showing {filteredExpenses.length} of {expenses.length} expenses
+                    {monthFilter && ` for ${monthFilter}`}
+                  </Typography>
+                </Grid>
+                <Grid item>
                   <Card sx={{ backgroundColor: '#1976d2', color: 'white' }}>
-                    <CardContent>
+                    <CardContent sx={{ py: 1, px: 3 }}>
                       <Typography variant="subtitle2" gutterBottom>
-                        Grand Total
+                        Filtered Total
                       </Typography>
-                      <Typography variant="h3" fontWeight="bold">
-                        Rs. {getTotalExpenses().toLocaleString()}
+                      <Typography variant="h5" fontWeight="bold">
+                        Rs. {getTotalExpenses.toLocaleString()}
                       </Typography>
                     </CardContent>
                   </Card>

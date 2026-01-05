@@ -42,6 +42,9 @@ const TeacherSideBar = ({ open }) => {
     const handleNavigation = (path) => (e) => {
         e.preventDefault();
         navigate(path);
+        if (isMobile) {
+            setMobileDrawerOpen(false); // Close mobile drawer after navigation
+        }
     };
 
     // ✅ handle class teacher presence (array or single)
@@ -50,18 +53,48 @@ const TeacherSideBar = ({ open }) => {
         ? currentUser.classTeacherOf.length > 0
         : Boolean(currentUser.classTeacherOf));
 
-    const sidebarStyles = {
-        backgroundColor: "black",
-        color: "white",
-        "&:hover": {
-            backgroundColor: "#333"
-        },
-        minHeight: '48px'
+    // Helper function to check if a route is active
+    const isActiveRoute = (route) => {
+        return location.pathname === route || location.pathname.startsWith(route + '/');
+    };
+
+    // Base sidebar styles
+    const getSidebarStyles = (route) => {
+        const isActive = isActiveRoute(route);
+        
+        return {
+            backgroundColor: isActive ? "#333" : "black",
+            color: "white",
+            "&:hover": {
+                backgroundColor: "#444"
+            },
+            minHeight: '48px',
+            // Add subtle left border for active tab
+            borderLeft: isActive ? '4px solid #1976d2' : '4px solid transparent',
+            transition: 'all 0.3s ease',
+            // Optional: subtle background for active state
+            ...(isActive && {
+                backgroundColor: '#1a1a1a',
+            })
+        };
     };
 
     const iconStyles = {
         color: "white"
     };
+
+    // Helper component for consistent ListItemButton rendering
+    const NavItem = ({ path, icon: Icon, text }) => (
+        <ListItemButton
+            onClick={handleNavigation(path)}
+            sx={getSidebarStyles(path)}
+        >
+            <ListItemIcon sx={iconStyles}>
+                <Icon />
+            </ListItemIcon>
+            <ListItemText primary={text} />
+        </ListItemButton>
+    );
 
     // mobile drawer content
     const mobileDrawerContent = (
@@ -70,99 +103,22 @@ const TeacherSideBar = ({ open }) => {
             <br />
             <br />
 
-            <ListItemButton
-                onClick={handleNavigation("/")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <HomeIcon />
-                </ListItemIcon>
-                <ListItemText primary="Home" />
-            </ListItemButton>
-
-            <ListItemButton
-                onClick={handleNavigation("/Teacher/class")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <ClassOutlinedIcon />
-                </ListItemIcon>
-                <ListItemText primary="Classes" />
-            </ListItemButton>
-
-            <ListItemButton
-                onClick={handleNavigation("/Teacher/subjects")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <MenuBookIcon />
-                </ListItemIcon>
-                <ListItemText primary="Subjects" />
-            </ListItemButton>
-
-            <ListItemButton
-                onClick={handleNavigation("/Teacher/timetable")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <ScheduleIcon />
-                </ListItemIcon>
-                <ListItemText primary="Timetable" />
-            </ListItemButton>
+            <NavItem path="/" icon={HomeIcon} text="Home" />
+            <NavItem path="/Teacher/class" icon={ClassOutlinedIcon} text="Classes" />
+            <NavItem path="/Teacher/subjects" icon={MenuBookIcon} text="Subjects" />
+            <NavItem path="/Teacher/timetable" icon={ScheduleIcon} text="Timetable" />
 
             {isClassTeacher && (
-                <ListItemButton
-                    onClick={handleNavigation("/Teacher/attendance")}
-                    sx={sidebarStyles}
-                >
-                    <ListItemIcon sx={iconStyles}>
-                        <CheckCircleOutlineIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Attendance" />
-                </ListItemButton>
+                <NavItem path="/Teacher/attendance" icon={CheckCircleOutlineIcon} text="Attendance" />
             )}
 
-            <ListItemButton
-                onClick={handleNavigation("/Teacher/marks")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <GradeIcon />
-                </ListItemIcon>
-                <ListItemText primary="Marks" />
-            </ListItemButton>
-
-            <ListItemButton
-                onClick={handleNavigation("/Teacher/notices")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <AnnouncementOutlinedIcon />
-                </ListItemIcon>
-                <ListItemText primary="Notices" />
-            </ListItemButton>
+            <NavItem path="/Teacher/marks" icon={GradeIcon} text="Marks" />
+            <NavItem path="/Teacher/notices" icon={AnnouncementOutlinedIcon} text="Notices" />
 
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />
 
-            <ListItemButton
-                onClick={handleNavigation("/Teacher/profile")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <AccountCircleOutlinedIcon />
-                </ListItemIcon>
-                <ListItemText primary="Profile" />
-            </ListItemButton>
-
-            <ListItemButton
-                onClick={handleNavigation("/logout")}
-                sx={sidebarStyles}
-            >
-                <ListItemIcon sx={iconStyles}>
-                    <ExitToAppIcon />
-                </ListItemIcon>
-                <ListItemText primary="Logout" />
-            </ListItemButton>
+            <NavItem path="/Teacher/profile" icon={AccountCircleOutlinedIcon} text="Profile" />
+            <NavItem path="/logout" icon={ExitToAppIcon} text="Logout" />
         </Box>
     );
 
@@ -175,7 +131,9 @@ const TeacherSideBar = ({ open }) => {
                     sx={{
                         color: mobileDrawerOpen ? 'white' : 'black',
                         border: mobileDrawerOpen ? '1px solid white' : '1px solid transparent',
-                        transition: 'all 0.3s ease'
+                        transition: 'all 0.3s ease',
+                        // Add highlight to menu button when drawer is open
+                        backgroundColor: mobileDrawerOpen ? 'rgba(25, 118, 210, 0.1)' : 'transparent'
                     }}
                 >
                     <MenuIcon />
@@ -207,51 +165,78 @@ const TeacherSideBar = ({ open }) => {
     // desktop: permanent (icon-only when open === false)
     return (
         <>
-            <ListItemButton onClick={handleNavigation("/")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/")} 
+                sx={getSidebarStyles("/")}
+            >
                 <ListItemIcon sx={iconStyles}><HomeIcon /></ListItemIcon>
                 {open && <ListItemText primary="Home" />}
             </ListItemButton>
 
-            <ListItemButton onClick={handleNavigation("/Teacher/class")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/Teacher/class")} 
+                sx={getSidebarStyles("/Teacher/class")}
+            >
                 <ListItemIcon sx={iconStyles}><ClassOutlinedIcon /></ListItemIcon>
                 {open && <ListItemText primary="Classes" />}
             </ListItemButton>
 
-            <ListItemButton onClick={handleNavigation("/Teacher/subjects")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/Teacher/subjects")} 
+                sx={getSidebarStyles("/Teacher/subjects")}
+            >
                 <ListItemIcon sx={iconStyles}><MenuBookIcon /></ListItemIcon>
                 {open && <ListItemText primary="Subjects" />}
             </ListItemButton>
 
-            <ListItemButton onClick={handleNavigation("/Teacher/timetable")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/Teacher/timetable")} 
+                sx={getSidebarStyles("/Teacher/timetable")}
+            >
                 <ListItemIcon sx={iconStyles}><ScheduleIcon /></ListItemIcon>
                 {open && <ListItemText primary="Timetable" />}
             </ListItemButton>
 
             {isClassTeacher && (
-                <ListItemButton onClick={handleNavigation("/Teacher/attendance")} sx={sidebarStyles}>
+                <ListItemButton 
+                    onClick={handleNavigation("/Teacher/attendance")} 
+                    sx={getSidebarStyles("/Teacher/attendance")}
+                >
                     <ListItemIcon sx={iconStyles}><CheckCircleOutlineIcon /></ListItemIcon>
                     {open && <ListItemText primary="Attendance" />}
                 </ListItemButton>
             )}
 
-            <ListItemButton onClick={handleNavigation("/Teacher/marks")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/Teacher/marks")} 
+                sx={getSidebarStyles("/Teacher/marks")}
+            >
                 <ListItemIcon sx={iconStyles}><GradeIcon /></ListItemIcon>
                 {open && <ListItemText primary="Marks" />}
             </ListItemButton>
 
-            <ListItemButton onClick={handleNavigation("/Teacher/notices")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/Teacher/notices")} 
+                sx={getSidebarStyles("/Teacher/notices")}
+            >
                 <ListItemIcon sx={iconStyles}><AnnouncementOutlinedIcon /></ListItemIcon>
                 {open && <ListItemText primary="Notices" />}
             </ListItemButton>
 
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />
 
-            <ListItemButton onClick={handleNavigation("/Teacher/profile")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/Teacher/profile")} 
+                sx={getSidebarStyles("/Teacher/profile")}
+            >
                 <ListItemIcon sx={iconStyles}><AccountCircleOutlinedIcon /></ListItemIcon>
                 {open && <ListItemText primary="Profile" />}
             </ListItemButton>
 
-            <ListItemButton onClick={handleNavigation("/logout")} sx={sidebarStyles}>
+            <ListItemButton 
+                onClick={handleNavigation("/logout")} 
+                sx={getSidebarStyles("/logout")}
+            >
                 <ListItemIcon sx={iconStyles}><ExitToAppIcon /></ListItemIcon>
                 {open && <ListItemText primary="Logout" />}
             </ListItemButton>

@@ -36,6 +36,24 @@ import SearchIcon from "@mui/icons-material/Search";
 
 const BASE_URL = process.env.REACT_APP_BASE_URL || '';
 
+/* ===================== MONTH HELPERS ===================== */
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+const parseMonthYear = (monthYear) => {
+  const [month, year] = monthYear.split(" ");
+  return new Date(Number(year), MONTH_NAMES.indexOf(month), 1);
+};
+
+const formatMonthYear = (date) => {
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+};
+
+/* ========================================================= */
+
 const TeacherSalaries = () => {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
@@ -46,7 +64,7 @@ const TeacherSalaries = () => {
   const [snack, setSnack] = useState({ open: false, message: "" });
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
-  const [monthFilter, setMonthFilter] = useState(getCurrentMonth());
+  const [monthFilter, setMonthFilter] = useState("");
 
   const getAdminID = () => {
     if (currentUser?.adminID) return currentUser.adminID;
@@ -113,13 +131,46 @@ const TeacherSalaries = () => {
     }
   }, [salaryData]);
 
-  function getCurrentMonth() {
-    const months = [
-      "January", "February", "March", "April", "May", "June",
-      "July", "August", "September", "October", "November", "December"
-    ];
-    return months[new Date().getMonth()] + " " + new Date().getFullYear();
-  }
+  /* ===================== SMART MONTH LOGIC ===================== */
+
+  const firstSalaryMonth = useMemo(() => {
+    const months = Object.values(salaryData)
+      .map(d => d?.month)
+      .filter(Boolean);
+
+    if (!months.length) {
+      // If no salary data exists, start from current month
+      const now = new Date();
+      return formatMonthYear(now);
+    }
+
+    const earliest = months
+      .map(parseMonthYear)
+      .sort((a, b) => a - b)[0];
+
+    return formatMonthYear(earliest);
+  }, [salaryData]);
+
+  const monthOptions = useMemo(() => {
+    const startDate = parseMonthYear(firstSalaryMonth);
+    const list = [];
+
+    // Generate 8 months starting from the earliest salary month
+    for (let i = 0; i < 8; i++) {
+      const d = new Date(startDate);
+      d.setMonth(d.getMonth() + i);
+      list.push(formatMonthYear(d));
+    }
+
+    return list;
+  }, [firstSalaryMonth]);
+
+  // Set initial month filter
+  useEffect(() => {
+    if (!monthFilter && monthOptions.length) {
+      setMonthFilter(monthOptions[0]);
+    }
+  }, [monthOptions, monthFilter]);
 
   const getSalaryKey = (teacherId, month) => `${teacherId}_${month}`;
 
@@ -235,15 +286,9 @@ const TeacherSalaries = () => {
                 value={monthFilter}
                 onChange={(e) => setMonthFilter(e.target.value)}
               >
-                {["January", "February", "March", "April", "May", "June",
-                  "July", "August", "September", "October", "November", "December"].map(month => {
-                    const year = new Date().getFullYear();
-                    return (
-                      <MenuItem key={`${month} ${year}`} value={`${month} ${year}`}>
-                        {month} {year}
-                      </MenuItem>
-                    );
-                  })}
+                {monthOptions.map(m => (
+                  <MenuItem key={m} value={m}>{m}</MenuItem>
+                ))}
               </Select>
             </FormControl>
 

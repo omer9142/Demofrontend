@@ -533,6 +533,66 @@ const MarksPage = () => {
     border: '#e0e0e0',
   };
 
+  // Mobile Student Row Component - Stack layout instead of table
+  const MobileStudentRow = ({ student }) => {
+    const hasMarks = studentMarks[student._id] !== "" && 
+                   studentMarks[student._id] !== null && 
+                   studentMarks[student._id] !== undefined;
+    
+    return (
+      <Paper 
+        elevation={0} 
+        sx={{ 
+          p: 2, 
+          mb: 2, 
+          border: `1px solid ${hasMarks ? customTheme.primary : customTheme.border}`,
+          borderRadius: 2,
+          backgroundColor: hasMarks ? '#f0f9ff' : customTheme.surface
+        }}
+      >
+        <Grid container spacing={2} alignItems="center">
+          <Grid item xs={12} sm={8}>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: '600', color: customTheme.text }}>
+                {student.name}
+              </Typography>
+              <Typography variant="caption" sx={{ color: customTheme.textSecondary }}>
+                Roll: {student.rollNum || 'N/A'}
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TextField
+              fullWidth
+              type="number"
+              size="small"
+              value={studentMarks[student._id] || ""}
+              onChange={(e) => handleStudentMarksChange(student._id, e.target.value)}
+              placeholder="Marks"
+              inputProps={{ 
+                min: 0, 
+                max: formData.totalMarks,
+                style: { textAlign: 'center' }
+              }}
+              sx={{
+                '& .MuiInputBase-root': { 
+                  color: customTheme.text,
+                  backgroundColor: '#fff'
+                },
+                '& .MuiOutlinedInput-notchedOutline': { 
+                  borderColor: hasMarks ? customTheme.primary : customTheme.border 
+                },
+                '&:hover .MuiOutlinedInput-notchedOutline': { 
+                  borderColor: customTheme.accent 
+                }
+              }}
+            />
+          </Grid>
+        </Grid>
+      </Paper>
+    );
+  };
+
   if (fetchingData) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
@@ -546,7 +606,11 @@ const MarksPage = () => {
     <>
       <ScrollToTop />
       <Box sx={{ backgroundColor: customTheme.background, minHeight: '100vh', py: 4 }}>
-        <Container maxWidth="lg" sx={{ width: '90%' }}>
+        <Container maxWidth="lg" sx={{ 
+          width: '95%',
+          maxWidth: '100%',
+          px: { xs: 1, sm: 2, md: 3 }
+        }}>
           {/* Header */}
           <Typography 
             variant="h4" 
@@ -557,7 +621,7 @@ const MarksPage = () => {
               textAlign: 'center',
               borderBottom: `2px solid ${customTheme.accent}`,
               pb: 1,
-              fontSize: { xs: '1.75rem', md: '2.125rem' }
+              fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2.125rem' }
             }}
           >
             Marks Management
@@ -570,10 +634,11 @@ const MarksPage = () => {
               mb: 4,
               borderRadius: 2,
               boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
-              border: `1px solid ${customTheme.border}`
+              border: `1px solid ${customTheme.border}`,
+              overflow: 'hidden'
             }}
           >
-            <CardContent>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Box sx={{ textAlign: 'center', mb: 3 }}>
                 <Typography 
                   variant="h6" 
@@ -581,7 +646,7 @@ const MarksPage = () => {
                     color: customTheme.accent,
                     fontWeight: '600',
                     mb: 1,
-                    fontSize: { xs: '1.1rem', md: '1.25rem' }
+                    fontSize: { xs: '1rem', sm: '1.1rem', md: '1.25rem' }
                   }}
                 >
                   Add New Marks
@@ -590,16 +655,17 @@ const MarksPage = () => {
                 {selectedClassName && (
                   <Chip
                     icon={<ClassIcon />}
-                    label={`Selected Class: ${selectedClassName}`}
+                    label={`Class: ${selectedClassName}`}
                     variant="outlined"
                     sx={{
                       backgroundColor: '#e3f2fd',
                       color: customTheme.primary,
                       borderColor: customTheme.primary,
                       fontWeight: 'bold',
-                      fontSize: { xs: '0.8rem', md: '0.9rem' },
+                      fontSize: { xs: '0.75rem', sm: '0.85rem', md: '0.9rem' },
                       px: 2,
-                      py: 1
+                      py: 1,
+                      maxWidth: '100%'
                     }}
                   />
                 )}
@@ -607,13 +673,14 @@ const MarksPage = () => {
               
               <Grid container spacing={2}>
                 {/* Class Selection */}
-                <Grid item xs={12} md={6}>
+                <Grid item xs={12}>
                   <FormControl fullWidth>
                     <InputLabel sx={{ color: customTheme.textSecondary }}>Class</InputLabel>
                     <Select
                       value={selectedClassId}
                       onChange={handleClassChange}
                       label="Class"
+                      size={isMobile ? "small" : "medium"}
                       sx={{
                         color: customTheme.text,
                         '& .MuiOutlinedInput-notchedOutline': { borderColor: customTheme.border },
@@ -634,8 +701,8 @@ const MarksPage = () => {
                   </FormControl>
                 </Grid>
 
-                {/* Subject Dropdown - NOW ONLY SHOWS SUBJECTS FOR SELECTED CLASS */}
-                <Grid item xs={12} md={6}>
+                {/* Subject Dropdown */}
+                <Grid item xs={12}>
                   <TextField
                     select
                     fullWidth
@@ -644,6 +711,7 @@ const MarksPage = () => {
                     value={formData.subjectId}
                     onChange={handleChange}
                     disabled={!selectedClassId}
+                    size={isMobile ? "small" : "medium"}
                     sx={{
                       '& .MuiInputBase-root': { color: customTheme.text },
                       '& .MuiInputLabel-root': { color: customTheme.textSecondary },
@@ -666,7 +734,7 @@ const MarksPage = () => {
                   </TextField>
                 </Grid>
 
-                <Grid item xs={12} md={4}>
+                <Grid item xs={12} sm={6}>
                   <TextField
                     select
                     fullWidth
@@ -674,6 +742,7 @@ const MarksPage = () => {
                     name="assessmentType"
                     value={formData.assessmentType}
                     onChange={handleChange}
+                    size={isMobile ? "small" : "medium"}
                     sx={{
                       '& .MuiInputBase-root': { color: customTheme.text },
                       '& .MuiInputLabel-root': { color: customTheme.textSecondary },
@@ -690,14 +759,15 @@ const MarksPage = () => {
                   </TextField>
                 </Grid>
 
-                <Grid item xs={12} md={4}>
+                <Grid item xs={12} sm={6}>
                   <TextField
                     fullWidth
                     label="Topic"
                     name="topic"
                     value={formData.topic}
                     onChange={handleChange}
-                    placeholder="e.g., Chapter 1, Algebra, etc."
+                    placeholder="e.g., Chapter 1, Algebra"
+                    size={isMobile ? "small" : "medium"}
                     sx={{
                       '& .MuiInputBase-root': { color: customTheme.text },
                       '& .MuiInputLabel-root': { color: customTheme.textSecondary },
@@ -707,7 +777,7 @@ const MarksPage = () => {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={2}>
+                <Grid item xs={6} sm={3}>
                   <TextField
                     fullWidth
                     label="Date"
@@ -716,6 +786,7 @@ const MarksPage = () => {
                     InputLabelProps={{ shrink: true }}
                     value={formData.date}
                     onChange={handleChange}
+                    size={isMobile ? "small" : "medium"}
                     sx={{
                       '& .MuiInputBase-root': { color: customTheme.text },
                       '& .MuiInputLabel-root': { color: customTheme.textSecondary },
@@ -725,7 +796,7 @@ const MarksPage = () => {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={2}>
+                <Grid item xs={6} sm={3}>
                   <TextField
                     fullWidth
                     label="Total Marks"
@@ -733,7 +804,8 @@ const MarksPage = () => {
                     type="number"
                     value={formData.totalMarks}
                     onChange={handleChange}
-                    placeholder="Enter total marks"
+                    placeholder="100"
+                    size={isMobile ? "small" : "medium"}
                     sx={{
                       '& .MuiInputBase-root': { color: customTheme.text },
                       '& .MuiInputLabel-root': { color: customTheme.textSecondary },
@@ -750,7 +822,8 @@ const MarksPage = () => {
                   display: 'block', 
                   mt: 2, 
                   color: customTheme.textSecondary,
-                  fontStyle: 'italic'
+                  fontStyle: 'italic',
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
                 }}
               >
                 Select class and fill in the details above. Then enter marks for each student below and click "Save All Marks".
@@ -766,10 +839,11 @@ const MarksPage = () => {
                 mb: 4,
                 borderRadius: 2,
                 boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
-                border: `1px solid ${customTheme.border}`
+                border: `1px solid ${customTheme.border}`,
+                overflow: 'hidden'
               }}
             >
-              <CardContent>
+              <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                 <Typography 
                   variant="h6" 
                   sx={{ 
@@ -778,83 +852,105 @@ const MarksPage = () => {
                     mb: 3,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 1
+                    gap: 1,
+                    fontSize: { xs: '1rem', sm: '1.1rem' }
                   }}
                 >
-                  <Person />
+                  <Person sx={{ fontSize: { xs: '1.2rem', sm: '1.5rem' } }} />
                   Enter Marks for Students ({students.length})
                 </Typography>
 
-                <Box sx={{ overflowX: 'auto' }}>
-                  <Table>
-                    <TableHead>
-                      <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
-                        <TableCell sx={{ fontWeight: 'bold', minWidth: '300px' }}>Student Name</TableCell>
-                        <TableCell sx={{ fontWeight: 'bold', width: '250px' }}>Obtained Marks</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {students.map((student) => {
-                        const hasMarks = studentMarks[student._id] !== "" && 
-                                       studentMarks[student._id] !== null && 
-                                       studentMarks[student._id] !== undefined;
-                        return (
-                          <TableRow 
-                            key={student._id}
-                            sx={{ 
-                              '&:hover': { backgroundColor: '#f9f9f9' },
-                              backgroundColor: hasMarks ? '#f0f9ff' : 'transparent'
-                            }}
-                          >
-                            <TableCell>
-                              <Typography variant="body1" sx={{ fontWeight: '500', color: customTheme.text }}>
-                                {student.name}
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: customTheme.textSecondary }}>
-                                Roll: {student.rollNum || 'N/A'}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>
-                              <TextField
-                                fullWidth
-                                type="number"
-                                size="small"
-                                value={studentMarks[student._id] || ""}
-                                onChange={(e) => handleStudentMarksChange(student._id, e.target.value)}
-                                placeholder="Enter marks"
-                                inputProps={{ min: 0, max: formData.totalMarks }}
-                                sx={{
-                                  '& .MuiInputBase-root': { 
-                                    color: customTheme.text,
-                                    backgroundColor: '#fff'
-                                  },
-                                  '& .MuiOutlinedInput-notchedOutline': { 
-                                    borderColor: hasMarks ? customTheme.primary : customTheme.border 
-                                  },
-                                  '&:hover .MuiOutlinedInput-notchedOutline': { 
-                                    borderColor: customTheme.accent 
-                                  }
-                                }}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </Box>
+                {/* Mobile View - Stack Layout */}
+                {isMobile ? (
+                  <Box>
+                    {students.map((student) => (
+                      <MobileStudentRow key={student._id} student={student} />
+                    ))}
+                  </Box>
+                ) : (
+                  /* Desktop View - Table Layout */
+                  <Box sx={{ overflowX: 'auto' }}>
+                    <Table>
+                      <TableHead>
+                        <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+                          <TableCell sx={{ fontWeight: 'bold', minWidth: '300px' }}>Student Name</TableCell>
+                          <TableCell sx={{ fontWeight: 'bold', width: '250px' }}>Obtained Marks</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {students.map((student) => {
+                          const hasMarks = studentMarks[student._id] !== "" && 
+                                         studentMarks[student._id] !== null && 
+                                         studentMarks[student._id] !== undefined;
+                          return (
+                            <TableRow 
+                              key={student._id}
+                              sx={{ 
+                                '&:hover': { backgroundColor: '#f9f9f9' },
+                                backgroundColor: hasMarks ? '#f0f9ff' : 'transparent'
+                              }}
+                            >
+                              <TableCell>
+                                <Typography variant="body1" sx={{ fontWeight: '500', color: customTheme.text }}>
+                                  {student.name}
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: customTheme.textSecondary }}>
+                                  Roll: {student.rollNum || 'N/A'}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                <TextField
+                                  fullWidth
+                                  type="number"
+                                  size="small"
+                                  value={studentMarks[student._id] || ""}
+                                  onChange={(e) => handleStudentMarksChange(student._id, e.target.value)}
+                                  placeholder="Enter marks"
+                                  inputProps={{ min: 0, max: formData.totalMarks }}
+                                  sx={{
+                                    '& .MuiInputBase-root': { 
+                                      color: customTheme.text,
+                                      backgroundColor: '#fff'
+                                    },
+                                    '& .MuiOutlinedInput-notchedOutline': { 
+                                      borderColor: hasMarks ? customTheme.primary : customTheme.border 
+                                    },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': { 
+                                      borderColor: customTheme.accent 
+                                    }
+                                  }}
+                                />
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </Box>
+                )}
 
                 <Divider sx={{ my: 3 }} />
 
-                <Box sx={{ display: 'flex', gap: 2, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Typography variant="body2" sx={{ color: customTheme.textSecondary }}>
+                <Box sx={{ 
+                  display: 'flex', 
+                  gap: 2, 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center', 
+                  flexWrap: 'wrap',
+                  flexDirection: { xs: 'column', sm: 'row' }
+                }}>
+                  <Typography variant="body2" sx={{ 
+                    color: customTheme.textSecondary,
+                    textAlign: { xs: 'center', sm: 'left' },
+                    mb: { xs: 2, sm: 0 }
+                  }}>
                     Total Marks: <strong>{formData.totalMarks}</strong> | 
                     Students with marks entered: <strong>
                       {Object.values(studentMarks).filter(m => m !== "" && m !== null && m !== undefined).length}
                     </strong> / {students.length}
                   </Typography>
 
-                  <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: { xs: 'center', sm: 'flex-end' } }}>
                     <Button 
                       variant="outlined"
                       onClick={() => {
@@ -865,6 +961,7 @@ const MarksPage = () => {
                         setStudentMarks(clearedMarks);
                       }}
                       disabled={submitting}
+                      size={isMobile ? "small" : "medium"}
                       sx={{
                         borderColor: customTheme.textSecondary,
                         color: customTheme.textSecondary,
@@ -882,6 +979,7 @@ const MarksPage = () => {
                       onClick={handleSaveAllMarks}
                       disabled={submitting || !formData.subjectId || !formData.assessmentType}
                       startIcon={submitting ? <CircularProgress size={20} /> : <CheckCircle />}
+                      size={isMobile ? "medium" : "large"}
                       sx={{
                         backgroundColor: customTheme.accent,
                         color: '#ffffff',
@@ -930,21 +1028,34 @@ const MarksPage = () => {
               backgroundColor: customTheme.surface,
               borderRadius: 2,
               boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
-              border: `1px solid ${customTheme.border}`
+              border: `1px solid ${customTheme.border}`,
+              overflow: 'hidden'
             }}
           >
-            <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+              <Box sx={{ 
+                display: 'flex', 
+                justifyContent: 'space-between', 
+                alignItems: 'center', 
+                mb: 3, 
+                flexDirection: { xs: 'column', sm: 'row' }, 
+                gap: 2 
+              }}>
                 <Typography 
                   variant="h6" 
                   sx={{ 
                     color: customTheme.accent,
                     fontWeight: '600',
-                    textAlign: { xs: 'center', sm: 'left' }
+                    textAlign: { xs: 'center', sm: 'left' },
+                    fontSize: { xs: '1rem', sm: '1.1rem' }
                   }}
                 >
                   Marks Records ({filteredMarks.length})
-                  <Typography variant="caption" sx={{ display: 'block', color: customTheme.textSecondary }}>
+                  <Typography variant="caption" sx={{ 
+                    display: 'block', 
+                    color: customTheme.textSecondary,
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                  }}>
                     Filtered from {marksList.length} total records
                   </Typography>
                 </Typography>
@@ -969,7 +1080,7 @@ const MarksPage = () => {
 
               {/* NEW: Filter dropdowns for marks records */}
               <Grid container spacing={2} sx={{ mb: 3 }}>
-                <Grid item xs={12} md={6}>
+                <Grid item xs={12} sm={6}>
                   <FormControl fullWidth size="small">
                     <InputLabel sx={{ color: customTheme.textSecondary }}>Filter by Class</InputLabel>
                     <Select
@@ -996,7 +1107,7 @@ const MarksPage = () => {
                   </FormControl>
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                <Grid item xs={12} sm={6}>
                   <FormControl fullWidth size="small">
                     <InputLabel sx={{ color: customTheme.textSecondary }}>Filter by Assessment Type</InputLabel>
                     <Select
