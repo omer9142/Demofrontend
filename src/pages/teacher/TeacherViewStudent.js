@@ -5,6 +5,7 @@ import { getUserDetails } from '../../redux/userRelated/userHandle';
 import { getStudentAttendance } from '../../redux/studentRelated/studentHandle';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
+import StudentHealthDisplay from '../admin/studentRelated/StudentHealthDisplay';
 
 import {
   Box,
@@ -29,6 +30,7 @@ import {
   CardContent,
   Chip,
   Stack,
+  Divider,
 } from '@mui/material';
 
 import Tab from '@mui/material/Tab';
@@ -40,6 +42,12 @@ import InsertChartIcon from '@mui/icons-material/InsertChart';
 import InsertChartOutlinedIcon from '@mui/icons-material/InsertChartOutlined';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
+import LocalHospital from '@mui/icons-material/LocalHospital';
+import Person from '@mui/icons-material/Person';
+import Phone from '@mui/icons-material/Phone';
+import ContactEmergency from '@mui/icons-material/ContactEmergency';
+import DateRange from '@mui/icons-material/DateRange';
+import LocationOn from '@mui/icons-material/LocationOn';
 
 import CustomBarChart from '../../components/CustomBarChart';
 import CustomPieChart from '../../components/CustomPieChart';
@@ -101,6 +109,11 @@ const TeacherViewStudent = () => {
 
   const handleTabChange = (_e, newValue) => setValue(newValue);
   const handleSectionChange = (_e, newSection) => setSelectedSection(newSection);
+
+  // Navigate to health management page
+  const handleManageHealth = () => {
+    navigate(`/Teacher/students/${studentID}/health`);
+  };
 
   // Use per-day attendance from Redux if available, otherwise fall back to userDetails.attendance
   const subjectAttendance = useMemo(() => {
@@ -169,99 +182,121 @@ const TeacherViewStudent = () => {
     return (
       <Box sx={{ py: 2 }}>
         {/* Header */}
-        <Paper elevation={3} sx={{ p: 3, mb: 3 }}>
-          <Box display="flex" justifyContent="center" flexDirection="column" alignItems="center">
-            <Avatar
-              alt="Student Avatar"
-              src={s?.profileImage?.url || ''}
-              sx={{ width: 120, height: 120, mb: 2, fontSize: '3rem', bgcolor: 'primary.main' }}
-            >
-              {s?.name?.charAt(0)}
-            </Avatar>
+        <Card elevation={3} sx={{ mb: 3 }}>
+          <CardContent>
+            <Box display="flex" justifyContent="center" flexDirection="column" alignItems="center">
+              <Avatar
+                alt="Student Avatar"
+                src={s?.profileImage?.url || ''}
+                sx={{ width: 120, height: 120, mb: 2, fontSize: '3rem', bgcolor: 'primary.main' }}
+              >
+                {s?.name?.charAt(0)}
+              </Avatar>
 
-            <Typography variant="h4" gutterBottom textAlign="center">
-              {s?.name || 'N/A'}
-            </Typography>
-            <Typography variant="h6" color="textSecondary" gutterBottom>
-              Roll No: {s?.rollNum || 'N/A'}
-            </Typography>
-            <Typography variant="subtitle1" color="textSecondary" gutterBottom>
-              Class: {s?.sclassName?.sclassName || 'N/A'}
-            </Typography>
-            <Typography variant="subtitle1" color="textSecondary">
-              School: {s?.school?.schoolName || 'N/A'}
-            </Typography>
-          </Box>
-        </Paper>
+              <Typography variant="h4" gutterBottom textAlign="center">
+                {s?.name || 'N/A'}
+              </Typography>
+              <Typography variant="h6" color="textSecondary" gutterBottom>
+                Roll No: {s?.rollNum || 'N/A'}
+              </Typography>
+              <Typography variant="subtitle1" color="textSecondary" gutterBottom>
+                Class: {s?.sclassName?.sclassName || 'N/A'}
+              </Typography>
+              <Typography variant="subtitle1" color="textSecondary">
+                School: {s?.school?.schoolName || 'N/A'}
+              </Typography>
+            </Box>
+          </CardContent>
+        </Card>
 
         {/* Personal Information */}
-        <Paper elevation={2} sx={{ mb: 3 }}>
-          <Box sx={{ p: 3 }}>
-            <Typography
-              variant="h6"
-              gutterBottom
-              sx={{ borderBottom: '2px solid #1976d2', pb: 1, mb: 2, color: 'primary.main' }}
-            >
-              Personal Information
-            </Typography>
-            <Grid container spacing={3}>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Date of Birth:</strong>{' '}
-                  {s?.dob ? new Date(s.dob).toDateString() : 'N/A'}
+        <Grid container spacing={3} sx={{ mb: 3 }}>
+          <Grid item xs={12} md={6}>
+            <Card elevation={2}>
+              <CardContent>
+                <Typography variant="h6" color="primary" gutterBottom>
+                  <Person sx={{ mr: 1, verticalAlign: 'middle' }} />
+                  Personal Information
                 </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Guardian's Name:</strong> {s?.fatherName || 'N/A'}
+                <Divider sx={{ mb: 2 }} />
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <DateRange sx={{ mr: 1, color: 'text.secondary' }} />
+                    <Box>
+                      <Typography variant="body2" color="textSecondary">Date of Birth</Typography>
+                      <Typography variant="body1">
+                        {s?.dob ? new Date(s.dob).toDateString() : 'N/A'}
+                      </Typography>
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Person sx={{ mr: 1, color: 'text.secondary' }} />
+                    <Box>
+                      <Typography variant="body2" color="textSecondary">Guardian's Name</Typography>
+                      <Typography variant="body1">{s?.fatherName || 'N/A'}</Typography>
+                    </Box>
+                  </Box>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} md={6}>
+            <Card elevation={2}>
+              <CardContent>
+                <Typography variant="h6" color="primary" gutterBottom>
+                  <Phone sx={{ mr: 1, verticalAlign: 'middle' }} />
+                  Contact Information
                 </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Email:</strong> {s?.email || 'N/A'}
+                <Divider sx={{ mb: 2 }} />
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Phone sx={{ mr: 1, color: 'text.secondary' }} />
+                    <Box>
+                      <Typography variant="body2" color="textSecondary">Phone</Typography>
+                      <Typography variant="body1">{s?.phoneNumber || 'N/A'}</Typography>
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <ContactEmergency sx={{ mr: 1, color: 'text.secondary' }} />
+                    <Box>
+                      <Typography variant="body2" color="textSecondary">Emergency Contact</Typography>
+                      <Typography variant="body1">{s?.emergencyContact || 'N/A'}</Typography>
+                    </Box>
+                  </Box>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12}>
+            <Card elevation={2}>
+              <CardContent>
+                <Typography variant="h6" color="primary" gutterBottom>
+                  <LocationOn sx={{ mr: 1, verticalAlign: 'middle' }} />
+                  Address Information
                 </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Phone:</strong> {s?.phoneNumber || 'N/A'}
+                <Divider sx={{ mb: 2 }} />
+                <Typography variant="body1">{s?.address || 'N/A'}</Typography>
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+                  Student ID: {getDisplayStudentId(s)}
                 </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Address:</strong> {s?.address || 'N/A'}
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+                  Admission Date: {s?.createdAt ? new Date(s.createdAt).toDateString() : 'N/A'}
                 </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Emergency Contact:</strong> {s?.emergencyContact || 'N/A'}
-                </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Student ID:</strong> {getDisplayStudentId(s)}
-                </Typography>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Admission Date:</strong>{' '}
-                  {s?.createdAt ? new Date(s.createdAt).toDateString() : 'N/A'}
-                </Typography>
-              </Grid>
-            </Grid>
-          </Box>
-        </Paper>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
 
         {/* Attendance Overview Card */}
         {Array.isArray(subjectAttendance) && subjectAttendance.length > 0 && (
-          <Paper elevation={2} sx={{ mb: 3 }}>
-            <Box sx={{ p: 3 }}>
-              <Typography
-                variant="h6"
-                gutterBottom
-                sx={{ borderBottom: '2px solid #1976d2', pb: 1, mb: 2, color: 'primary.main' }}
-              >
+          <Card elevation={2} sx={{ mb: 3 }}>
+            <CardContent>
+              <Typography variant="h6" color="primary" gutterBottom>
                 Attendance Overview
               </Typography>
+              <Divider sx={{ mb: 2 }} />
               <Grid container spacing={3}>
                 <Grid item xs={12} md={6}>
                   <Typography variant="body1" sx={{ mb: 2 }}>
@@ -278,21 +313,18 @@ const TeacherViewStudent = () => {
                   </Box>
                 </Grid>
               </Grid>
-            </Box>
-          </Paper>
+            </CardContent>
+          </Card>
         )}
 
         {/* Academic Summary (teacher-scoped marks) */}
         {filteredMarks.length > 0 && (
-          <Paper elevation={2} sx={{ mb: 3 }}>
-            <Box sx={{ p: 3 }}>
-              <Typography
-                variant="h6"
-                gutterBottom
-                sx={{ borderBottom: '2px solid #1976d2', pb: 1, mb: 2, color: 'primary.main' }}
-              >
+          <Card elevation={2} sx={{ mb: 3 }}>
+            <CardContent>
+              <Typography variant="h6" color="primary" gutterBottom>
                 Academic Summary (Your Subjects)
               </Typography>
+              <Divider sx={{ mb: 2 }} />
               <Grid container spacing={3}>
                 <Grid item xs={12} sm={6}>
                   <Typography variant="body1" sx={{ mb: 1 }}>
@@ -311,9 +343,34 @@ const TeacherViewStudent = () => {
                   </Typography>
                 </Grid>
               </Grid>
-            </Box>
-          </Paper>
+            </CardContent>
+          </Card>
         )}
+
+        {/* Action Button - MANAGE HEALTH */}
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+          <Button 
+            variant="contained" 
+            sx={{
+              background: 'linear-gradient(135deg, #1976d2 0%, #42a5f5 100%)',
+              color: 'white',
+              px: 4,
+              py: 1.5,
+              fontSize: '1rem',
+              fontWeight: 'bold',
+              '&:hover': {
+                background: 'linear-gradient(135deg, #1565c0 0%, #1976d2 100%)',
+                transform: 'scale(1.03)',
+              },
+              transition: 'all 0.3s ease'
+            }}
+            onClick={handleManageHealth}
+            startIcon={<LocalHospital />}
+            size="large"
+          >
+            Manage Health
+          </Button>
+        </Box>
       </Box>
     );
   };
@@ -389,10 +446,10 @@ const TeacherViewStudent = () => {
     );
 
     return (
-      <Box>
+      <Box sx={{ pb: 8 }}> {/* Add padding bottom to accommodate fixed navigation */}
         {selectedSection === 'table' ? renderTableSection() : renderChartSection()}
 
-        <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0 }} elevation={3}>
+        <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000 }} elevation={3}>
           <BottomNavigation value={selectedSection} onChange={handleSectionChange} showLabels>
             <BottomNavigationAction
               label="Table"
@@ -658,8 +715,8 @@ const TeacherViewStudent = () => {
 
         {/* Responsive Marks Display */}
         {isMobile ? (
-          <Box>
-            <Typography variant="h5" sx={{ color: customTheme.accent, fontWeight: '600', mb: 2, px: 1 }}>
+          <Box sx={{ px: 1 }}>
+            <Typography variant="h5" sx={{ color: customTheme.accent, fontWeight: '600', mb: 2 }}>
               Assessment Results
             </Typography>
             {studentMarks.map((mark, index) => (
@@ -681,7 +738,11 @@ const TeacherViewStudent = () => {
               py: 1.5,
               fontSize: '1.1rem',
               fontWeight: 'bold',
-              '&:hover': { backgroundColor: '#000000', transform: 'translateY(-2px)', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' },
+              '&:hover': { 
+                backgroundColor: '#000000', 
+                transform: 'translateY(-2px)', 
+                boxShadow: '0 4px 12px rgba(0,0,0,0.2)' 
+              },
               transition: 'all 0.3s ease'
             }}
             onClick={() => navigate('/Teacher/marks')}
@@ -702,12 +763,27 @@ const TeacherViewStudent = () => {
             <Tab label="Details" value="1" />
             <Tab label="Attendance" value="2" />
             <Tab label="Marks" value="3" />
+            <Tab label="Health" value="4" />
           </TabList>
         </Box>
 
-        <TabPanel value="1"><StudentDetailsSection /></TabPanel>
-        <TabPanel value="2"><StudentAttendanceSection /></TabPanel>
-        <TabPanel value="3"><StudentMarksSection /></TabPanel>
+        <TabPanel value="1" sx={{ p: { xs: 1, sm: 2, md: 3 } }}>
+          <StudentDetailsSection />
+        </TabPanel>
+        <TabPanel value="2" sx={{ p: { xs: 1, sm: 2, md: 3 } }}>
+          <StudentAttendanceSection />
+        </TabPanel>
+        <TabPanel value="3" sx={{ p: { xs: 0, sm: 1 } }}>
+          <StudentMarksSection />
+        </TabPanel>
+        <TabPanel value="4" sx={{ p: { xs: 1, sm: 2, md: 3 } }}>
+  <StudentHealthDisplay 
+    studentId={studentID}
+    userRole="Teacher"
+    canEdit={true}
+    onEditClick={handleManageHealth}
+  />
+</TabPanel>
       </TabContext>
     </Container>
   );

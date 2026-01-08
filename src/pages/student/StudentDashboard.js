@@ -26,6 +26,7 @@ import StudentMarksPage from './StudentMarks';
 import StudentFeesDashboard from './StudentFees';
 import StudentShowNotices from './StudentNotices';
 import ScrollWrapper from '../../components/ScrollWrapper';
+import StudentHealthRecords from './StudentHealthRecords.jsx';
 
 const StudentDashboard = () => {
     const [open, setOpen] = useState(true);
@@ -122,6 +123,7 @@ const StudentDashboard = () => {
                         <Route path="/Student/Marks" element={<StudentMarksPage sidebarOpen={open} />} />
                         <Route path="/Student/fees" element={<StudentFeesDashboard />} />
                         <Route path="/Student/notices" element={<StudentShowNotices />} />
+                        <Route path="/Student/health" element={<StudentHealthRecords />} />
 
                         <Route path="/logout" element={<Logout />} />
                     </Routes>

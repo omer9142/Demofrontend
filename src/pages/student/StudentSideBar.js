@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import MenuIcon from '@mui/icons-material/Menu';
-
+import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import HomeIcon from '@mui/icons-material/Home';
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
@@ -110,6 +110,7 @@ const StudentSideBar = ({ open }) => {
                 <NavItem path="/Student/marks" icon={GradeIcon} text="Grade Report" />
                 <NavItem path="/Student/timetable" icon={ScheduleIcon} text="Timetable" />
                 <NavItem path="/Student/notices" icon={CampaignIcon} text="Notices" />
+                <NavItem path="/Student/health" icon={LocalHospitalIcon} text="Health Records" />
                 <NavItem path="/Student/fees" icon={AccountBalanceWalletIcon} text="Fees" />
                 <NavItem path="/Student/complain" icon={AnnouncementOutlinedIcon} text="Complain" />
             </React.Fragment>
@@ -233,7 +234,15 @@ const StudentSideBar = ({ open }) => {
                     </ListItemIcon>
                     {open && <ListItemText primary="Fees" />}
                 </ListItemButton>
-
+<ListItemButton
+    onClick={handleNavigation("/Student/health")}
+    sx={getSidebarStyles("/Student/health")}
+>
+    <ListItemIcon sx={iconStyles}>
+        <LocalHospitalIcon />
+    </ListItemIcon>
+    {open && <ListItemText primary="Health Records" />}
+</ListItemButton>
                 <ListItemButton
                     onClick={handleNavigation("/Student/complain")}
                     sx={getSidebarStyles("/Student/complain")}
@@ -253,6 +262,7 @@ const StudentSideBar = ({ open }) => {
                     </ListItemIcon>
                     {open && <ListItemText primary="Notices" />}
                 </ListItemButton>
+
             </React.Fragment>
 
             <Divider sx={{ backgroundColor: '#333', my: 1 }} />

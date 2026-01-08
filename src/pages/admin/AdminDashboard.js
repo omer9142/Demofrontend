@@ -54,6 +54,8 @@ import ScrollWrapper from '../../components/ScrollWrapper';
 
 import AdminAttendanceTracker from './AttendanceTracker/AdminAttendanceTracker';
 
+import StudentHealthForm from './studentRelated/StudentHealthForm';
+
 const AdminDashboard = () => {
     const [open, setOpen] = useState(true);
     const isMobile = useMediaQuery('(max-width: 768px)');
@@ -183,6 +185,9 @@ const AdminDashboard = () => {
                     {/* Finance */}
                     <Route path="/Admin/addfinance" element={<AddFinance />} />
                     <Route path="/Admin/fees" element={<FinanceHome />} />
+
+                    {/* Student Health Management */}
+                    <Route path="/Admin/students/:studentId/health" element={<StudentHealthForm />} />
 
                     <Route path="/logout" element={<Logout />} />
                 </Routes>

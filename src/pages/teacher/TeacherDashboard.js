@@ -30,6 +30,7 @@ import MarksPage from './MarksPage';
 import ClassAttendance from './ClassAttendance';
 import ScrollWrapper from '../../components/ScrollWrapper';
 import TeacherShowNotices from './TeacherNotices';
+import StudentHealthForm from '../admin/studentRelated/StudentHealthForm';
 
 import { useSelector } from 'react-redux';
 
@@ -140,6 +141,7 @@ const TeacherDashboard = () => {
 
                         <Route path="/Teacher/timetable" element={<TeacherTimeTable />} />
                         <Route path="/Teacher/marks" element={<MarksPage />} />
+                       <Route path="/Teacher/students/:studentId/health" element={<StudentHealthForm />} />
 
                         <Route path="/logout" element={<Logout />} />
                     </Routes>

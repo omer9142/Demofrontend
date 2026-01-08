@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getUserDetails, updateUser } from '../../../redux/userRelated/userHandle';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getSubjectList } from '../../../redux/sclassRelated/sclassHandle';
+import StudentHealthDisplay from './StudentHealthDisplay';
 import axios from 'axios';
 import {
   Box,
@@ -54,6 +55,7 @@ import {
   ContactEmergency,
   DateRange,
   Lock,
+  LocalHospital, // Added for health button icon
 } from '@mui/icons-material';
 import { removeStuff, updateStudentFields, getStudentAttendance, getStudentDetailsWithPassword } from '../../../redux/studentRelated/studentHandle';
 
@@ -280,6 +282,11 @@ const ViewStudent = () => {
     setPassword('');
     setShowCurrentPassword(false);
     setShowPassword(false);
+  };
+
+  // Navigate to health management page
+  const handleManageHealth = () => {
+    navigate(`/Admin/students/${studentID}/health`);
   };
 
   // ---------- attendance memo (per-day system) ----------
@@ -754,28 +761,6 @@ const ViewStudent = () => {
                         readOnly: true,
                         startAdornment: (
                           <InputAdornment position="start">
-                            <Email color="primary" />
-                          </InputAdornment>
-                        ),
-                      }}
-                      sx={{
-                        '& .MuiInputBase-root': {
-                          backgroundColor: 'background.default',
-                        }
-                      }}
-                    />
-                  </Grid>
-                  <Grid item xs={12} md={6}>
-                    <TextField
-                      fullWidth
-                      label="Current Password"
-                      type={showCurrentPassword ? 'text' : 'password'}
-                      value={currentPassword}
-                      variant="outlined"
-                      InputProps={{
-                        readOnly: true,
-                        startAdornment: (
-                          <InputAdornment position="start">
                             <Lock color="primary" />
                           </InputAdornment>
                         ),
@@ -856,7 +841,7 @@ const ViewStudent = () => {
           </Card>
         )}
 
-        {/* Action Buttons */}
+        {/* Action Buttons - UPDATED WITH HEALTH BUTTON */}
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
           <Button 
             variant="contained" 
@@ -867,6 +852,24 @@ const ViewStudent = () => {
           >
             Edit Student
           </Button>
+          
+          {/* NEW: Manage Health Button */}
+          <Button 
+            variant="contained" 
+            sx={{
+              ...styles.styledButton,
+              background: 'linear-gradient(135deg, #1976d2 0%, #42a5f5 100%)',
+              '&:hover': {
+                background: 'linear-gradient(135deg, #1565c0 0%, #1976d2 100%)',
+              },
+            }}
+            onClick={handleManageHealth}
+            startIcon={<LocalHospital />}
+            size="large"
+          >
+            Manage Health
+          </Button>
+          
           <Button 
             variant="contained" 
             color="error" 
@@ -923,6 +926,7 @@ const ViewStudent = () => {
               <Tab label="Details" value="1" />
               <Tab label="Attendance" value="2" />
               <Tab label="Marks" value="3" />
+              <Tab label="Health" value="4" />
             </TabList>
           </Box>
           <Container sx={{ py: 3, mb: 8 }}>
@@ -935,6 +939,14 @@ const ViewStudent = () => {
             <TabPanel value="3" sx={{ px: 0 }}>
               <StudentMarksSection />
             </TabPanel>
+            <TabPanel value="4" sx={{ px: 0 }}>
+  <StudentHealthDisplay 
+    studentId={studentID}
+    userRole={currentUser?.role}
+    canEdit={true}
+    onEditClick={handleManageHealth}
+  />
+</TabPanel>
           </Container>
         </TabContext>
       </Box>
@@ -1185,3 +1197,4 @@ const styles = {
     },
   },
 };
+                     
