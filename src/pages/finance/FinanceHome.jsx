@@ -951,7 +951,7 @@ const formatMonthForCSV = (monthYear) => {
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(e.target.value)}
                   >
-                    <MenuItem value="">All Months</MenuItem>
+                  
                     {monthOptions.map((option) => (
                       <MenuItem key={option.value} value={option.value}>
                         {option.label}

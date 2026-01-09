@@ -293,22 +293,22 @@ const submitHandler = async (e) => {
                       label={financeData.length} 
                       color="primary" 
                       size="small"
-                      sx={{ fontWeight: 'bold', fontSize: '0.875rem' }}
+                      sx={{  fontSize: '0.5rem' }}
                     />
                   </Box>
                   <BlueButton
-                    size="large"
+                    size="small"
                     variant="contained"
                     onClick={() => setShowForm(true)}
                     startIcon={<PersonAddIcon />}
                     sx={{ 
-                      px: 3,
-                      py: 1.5,
+                      px: 0.8,
+                      py: 0.8,
                       borderRadius: 3,
                       boxShadow: 3,
                       '&:hover': {
                         boxShadow: 6,
-                        transform: 'translateY(-2px)'
+                        transform: 'translateY(-1px)'
                       }
                     }}
                   >

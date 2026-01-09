@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from "react-router-dom";
 import {
-    Paper, Box, IconButton, Table, TableBody, TableContainer, TableHead
+    Paper, Box, IconButton, Table, TableBody, TableContainer, TableHead, useMediaQuery
 } from '@mui/material';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -16,6 +16,7 @@ const ShowNotices = () => {
 
     const navigate = useNavigate()
     const dispatch = useDispatch();
+    const isMobile = useMediaQuery('(max-width: 768px)');
     const { noticesList, loading, error, response } = useSelector((state) => state.notice);
     const { currentUser } = useSelector(state => state.user)
 
@@ -40,9 +41,9 @@ const ShowNotices = () => {
     };
 
     const noticeColumns = [
-        { id: 'title', label: 'Title', minWidth: 170 },
-        { id: 'details', label: 'Details', minWidth: 100 },
-        { id: 'date', label: 'Date', minWidth: 170 },
+        { id: 'title', label: 'Title', minWidth: isMobile ? 80 : 170 },
+        { id: 'details', label: 'Details', minWidth: isMobile ? 120 : 100 },
+        { id: 'date', label: 'Date', minWidth: isMobile ? 80 : 170 },
     ];
 
     const noticeRows = noticesList && noticesList.length > 0 && noticesList.map((notice) => {
@@ -83,25 +84,31 @@ const ShowNotices = () => {
                         :
                         <Paper sx={{ width: '100%', overflow: 'hidden' }}>
                             {Array.isArray(noticesList) && noticesList.length > 0 && (
-                                <TableContainer>
-                                    <Table stickyHeader aria-label="sticky table">
+                                <TableContainer sx={{ overflowX: 'auto' }}>
+                                    <Table stickyHeader aria-label="sticky table" sx={{ minWidth: { xs: 'auto', sm: 650 } }}>
                                         <TableHead>
                                             <StyledTableRow>
                                                 {noticeColumns.map((column) => (
                                                     <StyledTableCell
                                                         key={column.id}
                                                         align={column.align}
-                                                        style={{ minWidth: column.minWidth }}
+                                                        sx={{
+                                                            minWidth: column.minWidth,
+                                                            fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                                            padding: { xs: '8px 4px', sm: '16px' }
+                                                        }}
                                                     >
                                                         {column.label}
                                                     </StyledTableCell>
                                                 ))}
                                                 <StyledTableCell 
                                                     align="right"
-                                                    style={{ 
-                                                        minWidth: '300px',
-                                                        paddingRight: '60px',
-                                                        textAlign: 'right'
+                                                    sx={{
+                                                        minWidth: { xs: 80, sm: 300 },
+                                                        paddingRight: { xs: '8px', sm: '60px' },
+                                                        textAlign: 'right',
+                                                        fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                                        padding: { xs: '8px 4px', sm: '16px' }
                                                     }}
                                                 >
                                                     Actions
@@ -115,7 +122,16 @@ const ShowNotices = () => {
                                                     {noticeColumns.map((column) => {
                                                         const value = row[column.id];
                                                         return (
-                                                            <StyledTableCell key={column.id} align={column.align}>
+                                                            <StyledTableCell 
+                                                                key={column.id} 
+                                                                align={column.align}
+                                                                sx={{
+                                                                    fontSize: { xs: '0.7rem', sm: '0.875rem' },
+                                                                    padding: { xs: '8px 4px', sm: '16px' },
+                                                                    whiteSpace: 'normal',
+                                                                    wordWrap: 'break-word'
+                                                                }}
+                                                            >
                                                                 {column.format && typeof value === 'number'
                                                                     ? column.format(value)
                                                                     : value}
@@ -124,22 +140,29 @@ const ShowNotices = () => {
                                                     })}
                                                     <StyledTableCell 
                                                         align="right"
-                                                        style={{ 
+                                                        sx={{
                                                             textAlign: 'right',
-                                                            paddingRight: '40px'
+                                                            paddingRight: { xs: '8px', sm: '40px' },
+                                                            padding: { xs: '8px 4px', sm: '16px' }
                                                         }}
                                                     >
-                                                        <div style={{ 
+                                                        <Box sx={{ 
                                                             display: 'flex', 
                                                             justifyContent: 'flex-end',
                                                             alignItems: 'center',
                                                             width: '100%',
-                                                            gap: '1rem'
+                                                            gap: { xs: '0.3rem', sm: '1rem' }
                                                         }}>
-                                                            <IconButton onClick={() => deleteHandler(row.id, "Notice")}>
-                                                                <DeleteIcon color="error" />
+                                                            <IconButton 
+                                                                onClick={() => deleteHandler(row.id, "Notice")}
+                                                                size={isMobile ? "small" : "medium"}
+                                                            >
+                                                                <DeleteIcon 
+                                                                    color="error" 
+                                                                    fontSize={isMobile ? "small" : "medium"}
+                                                                />
                                                             </IconButton>
-                                                        </div>
+                                                        </Box>
                                                     </StyledTableCell>
                                                 </StyledTableRow>
                                             ))}

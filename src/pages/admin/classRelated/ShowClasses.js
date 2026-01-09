@@ -9,7 +9,8 @@ import {
   TableHead,
   TextField,
   Typography,
-  Chip
+  Chip,
+  useMediaQuery
 } from '@mui/material';
 import DeleteIcon from "@mui/icons-material/Delete";
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
@@ -30,6 +31,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 const ShowClasses = () => {
   const navigate = useNavigate()
   const dispatch = useDispatch();
+  const isMobile = useMediaQuery('(max-width: 768px)');
 
   const { sclassesList, loading, error, getresponse } = useSelector((state) => state.sclass);
   const { currentUser } = useSelector(state => state.user)
@@ -93,7 +95,7 @@ const ShowClasses = () => {
   });
 
   const sclassColumns = [
-    { id: 'name', label: 'Class Name', minWidth: 170 },
+    { id: 'name', label: 'Class Name', minWidth: isMobile ? 100 : 170 },
   ]
 
   // Use filtered and sorted classes
@@ -247,25 +249,31 @@ const ShowClasses = () => {
 
               {sclassRows.length > 0 ? (
                 <>
-                  <TableContainer>
-                    <Table stickyHeader aria-label="sticky table">
+                  <TableContainer sx={{ overflowX: 'auto' }}>
+                    <Table stickyHeader aria-label="sticky table" sx={{ minWidth: { xs: 'auto', sm: 650 } }}>
                       <TableHead>
                         <StyledTableRow>
                           {sclassColumns.map((column) => (
                             <StyledTableCell
                               key={column.id}
                               align={column.align}
-                              style={{ minWidth: column.minWidth }}
+                              sx={{ 
+                                minWidth: column.minWidth,
+                                fontSize: { xs: '0.875rem', sm: '1rem' },
+                                padding: { xs: '12px 8px', sm: '16px' }
+                              }}
                             >
                               {column.label}
                             </StyledTableCell>
                           ))}
                           <StyledTableCell 
                             align="right"
-                            style={{ 
-                              minWidth: '300px',
-                              paddingRight: '60px',
-                              textAlign: 'right'
+                            sx={{ 
+                              minWidth: { xs: 140, sm: 300 },
+                              paddingRight: { xs: '8px', sm: '60px' },
+                              textAlign: 'right',
+                              fontSize: { xs: '0.875rem', sm: '1rem' },
+                              padding: { xs: '12px 8px', sm: '16px' }
                             }}
                           >
                             Actions
@@ -279,7 +287,14 @@ const ShowClasses = () => {
                             {sclassColumns.map((column) => {
                               const value = row[column.id];
                               return (
-                                <StyledTableCell key={column.id} align={column.align}>
+                                <StyledTableCell 
+                                  key={column.id} 
+                                  align={column.align}
+                                  sx={{
+                                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                    padding: { xs: '12px 8px', sm: '16px' }
+                                  }}
+                                >
                                   {column.format && typeof value === 'number'
                                     ? column.format(value)
                                     : value}
@@ -288,28 +303,32 @@ const ShowClasses = () => {
                             })}
                             <StyledTableCell 
                               align="right"
-                              style={{ 
+                              sx={{ 
                                 textAlign: 'right',
-                                paddingRight: '40px'
+                                paddingRight: { xs: '8px', sm: '40px' },
+                                padding: { xs: '12px 8px', sm: '16px' }
                               }}
                             >
-                              <div style={{ 
-                                display: 'flex', 
-                                justifyContent: 'flex-end',
-                                alignItems: 'center',
-                                width: '100%',
-                                gap: '1rem'
-                              }}>
-                                <ButtonContainer>
-                                  <IconButton onClick={() => deleteHandler(row.id, "Sclass")} color="secondary">
-                                    <DeleteIcon color="error" />
-                                  </IconButton>
-                                  <BlueButton variant="contained"
-                                    onClick={() => navigate("/Admin/classes/class/" + row.id)}>
-                                    View
-                                  </BlueButton>
-                                </ButtonContainer>
-                              </div>
+                              <ButtonContainer isMobile={isMobile}>
+                                <IconButton 
+                                  onClick={() => deleteHandler(row.id, "Sclass")} 
+                                  color="secondary"
+                                  size={isMobile ? "small" : "medium"}
+                                >
+                                  <DeleteIcon color="error" fontSize={isMobile ? "small" : "medium"} />
+                                </IconButton>
+                                <BlueButton 
+                                  variant="contained"
+                                  onClick={() => navigate("/Admin/classes/class/" + row.id)}
+                                  sx={{
+                                    fontSize: { xs: '0.7rem', sm: '0.875rem' },
+                                    padding: { xs: '4px 8px', sm: '6px 16px' },
+                                    minWidth: { xs: '50px', sm: 'auto' }
+                                  }}
+                                >
+                                  View
+                                </BlueButton>
+                              </ButtonContainer>
                             </StyledTableCell>
                           </StyledTableRow>
                         ))}
@@ -331,19 +350,19 @@ const ShowClasses = () => {
     onClick={handlePrevious}
     disabled={page === 1}
     sx={{ 
-      border: '1px solid #7575755e', // Dark gray border
+      border: '1px solid #7575755e',
         borderRadius: 1,
-        color: '#777575ff', // White arrow
-        backgroundColor: '#ffffffff', // Dark gray background
+        color: '#777575ff',
+        backgroundColor: '#ffffffff',
         '&:hover:not(:disabled)': {
-            backgroundColor: '#a09e9edcff', // Slightly darker gray on hover
+            backgroundColor: '#a09e9edcff',
             borderColor: '#61616157',
         },
         '&:disabled': {
-            backgroundColor: '#ffffffff', // Even darker gray when disabled
+            backgroundColor: '#ffffffff',
             borderColor: '#42424234',
-            color: '#606060ff', // White arrow when disabled
-            opacity: 0.7, // Full opacity - not light
+            color: '#606060ff',
+            opacity: 0.7,
             cursor: 'not-allowed'
         }
     }}
@@ -395,19 +414,19 @@ const ShowClasses = () => {
     onClick={handleNext}
     disabled={page >= pageCount}
     sx={{ 
-        border: '1px solid #7575755e', // Dark gray border
+        border: '1px solid #7575755e',
         borderRadius: 1,
-        color: '#777575ff', // White arrow
-        backgroundColor: '#ffffffff', // Dark gray background
+        color: '#777575ff',
+        backgroundColor: '#ffffffff',
         '&:hover:not(:disabled)': {
-            backgroundColor: '#a09e9edcff', // Slightly darker gray on hover
+            backgroundColor: '#a09e9edcff',
             borderColor: '#61616157',
         },
         '&:disabled': {
-           backgroundColor: '#ffffffff', // Even darker gray when disabled
+           backgroundColor: '#ffffffff',
             borderColor: '#42424234',
-            color: '#606060ff', // White arrow when disabled
-            opacity: 0.7, // Full opacity - not light
+            color: '#606060ff',
+            opacity: 0.7,
             cursor: 'not-allowed'
         }
     }}
@@ -448,6 +467,7 @@ export default ShowClasses;
 const ButtonContainer = styled.div`
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 1rem;
+  justify-content: ${props => props.isMobile ? 'flex-end' : 'center'};
+  gap: ${props => props.isMobile ? '0.3rem' : '1rem'};
+  width: 100%;
 `;

@@ -766,13 +766,7 @@ const ViewStudent = () => {
                         ),
                         endAdornment: (
                           <InputAdornment position="end">
-                            <IconButton
-                              onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                              edge="end"
-                              aria-label="toggle password visibility"
-                            >
-                              {showCurrentPassword ? <VisibilityOff /> : <Visibility />}
-                            </IconButton>
+                           
                           </InputAdornment>
                         ),
                       }}

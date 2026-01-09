@@ -499,8 +499,8 @@ const ClassAttendance = () => {
             <Grid item xs={12} md={4}>
               <Card sx={{ mb: 3, boxShadow: theme.shadows[3] }}>
                 <CardContent sx={{ p: 3 }}>
-                  <Typography variant="h6" gutterBottom fontWeight="bold">
-                    Class Selection
+                  <Typography variant="h6" gutterBottom fontWeight="bold" color="primary">
+                    Attendance Summary
                   </Typography>
 
                   {classTeacherClasses.length > 1 && (
@@ -527,9 +527,7 @@ const ClassAttendance = () => {
                       borderRadius: 2,
                     }}
                   >
-                    <Typography variant="subtitle2" color="primary" gutterBottom>
-                      Attendance Summary
-                    </Typography>
+                   
                     <Box display="flex" justifyContent="space-between" mb={1}>
                       <Typography variant="body2">Present:</Typography>
                       <Chip

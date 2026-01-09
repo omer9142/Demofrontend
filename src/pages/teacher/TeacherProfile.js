@@ -118,18 +118,18 @@ const TeacherProfile = () => {
 
             {/* Teacher Info */}
             <Grid item xs={12}>
-              <Typography variant="h5" align="center" fontWeight={600}>
+              <MobileTitle variant="h5" align="center" fontWeight={600}>
                 {currentUser?.name}
-              </Typography>
-              <Typography variant="subtitle1" align="center" color="text.secondary">
+              </MobileTitle>
+              <MobileSubtitle variant="subtitle1" align="center" color="text.secondary">
                 School: {teacherSchool}
-              </Typography>
-              <Typography variant="subtitle1" align="center" color="text.secondary">
+              </MobileSubtitle>
+              <MobileSubtitle variant="subtitle1" align="center" color="text.secondary">
                 Classes: {teachClasses.map((cls) => cls?.sclassName).join(', ') || 'N/A'}
-              </Typography>
-              <Typography variant="subtitle1" align="center" color="text.secondary">
+              </MobileSubtitle>
+              <MobileSubtitle variant="subtitle1" align="center" color="text.secondary">
                 Subjects: {teachSubjects.map((sub) => sub?.subName).join(', ') || 'N/A'}
-              </Typography>
+              </MobileSubtitle>
             </Grid>
           </Grid>
         </StyledPaper>
@@ -137,29 +137,36 @@ const TeacherProfile = () => {
         {/* Personal Info Section */}
         <StyledCard>
           <CardContent>
-            <Typography variant="h4" gutterBottom fontWeight={600}>
+            <MobileSectionTitle variant="h4" gutterBottom fontWeight={600}>
               Personal Information
-            </Typography>
+            </MobileSectionTitle>
             <br />
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
                 <InfoLabel>Date of Birth:</InfoLabel>{' '}
-                {currentUser?.dob ? new Date(currentUser.dob).toDateString() : 'N/A'}
+                <MobileInfoText>
+                  {currentUser?.dob ? new Date(currentUser.dob).toDateString() : 'N/A'}
+                </MobileInfoText>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <InfoLabel>Father's Name:</InfoLabel> {currentUser?.fatherName || 'N/A'}
+                <InfoLabel>Father's Name:</InfoLabel>{' '}
+                <MobileInfoText>{currentUser?.fatherName || 'N/A'}</MobileInfoText>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <InfoLabel>Email:</InfoLabel> {currentUser?.email || 'N/A'}
+                <InfoLabel>Email:</InfoLabel>{' '}
+                <MobileInfoText>{currentUser?.email || 'N/A'}</MobileInfoText>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <InfoLabel>Phone:</InfoLabel> {currentUser?.phoneNumber || 'N/A'}
+                <InfoLabel>Phone:</InfoLabel>{' '}
+                <MobileInfoText>{currentUser?.phoneNumber || 'N/A'}</MobileInfoText>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <InfoLabel>Address:</InfoLabel> {currentUser?.address || 'N/A'}
+                <InfoLabel>Address:</InfoLabel>{' '}
+                <MobileInfoText>{currentUser?.address || 'N/A'}</MobileInfoText>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <InfoLabel>Emergency Contact:</InfoLabel> {currentUser?.emergencyContact || 'N/A'}
+                <InfoLabel>Emergency Contact:</InfoLabel>{' '}
+                <MobileInfoText>{currentUser?.emergencyContact || 'N/A'}</MobileInfoText>
               </Grid>
             </Grid>
           </CardContent>
@@ -168,28 +175,63 @@ const TeacherProfile = () => {
         {/* Editable Update Form (kept same) */}
         <Card sx={{ mt: 3 }}>
           <CardContent>
-            <Typography variant="h6" gutterBottom>
+            <MobileFormTitle variant="h6" gutterBottom>
               Update Details
-            </Typography>
+            </MobileFormTitle>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
-                <TextField label="Name" name="name" fullWidth value={formData.name} onChange={handleInputChange} />
+                <MobileTextField 
+                  label="Name" 
+                  name="name" 
+                  fullWidth 
+                  value={formData.name} 
+                  onChange={handleInputChange} 
+                  size="small"
+                />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField label="Email" name="email" fullWidth value={formData.email} onChange={handleInputChange} />
+                <MobileTextField 
+                  label="Email" 
+                  name="email" 
+                  fullWidth 
+                  value={formData.email} 
+                  onChange={handleInputChange} 
+                  size="small"
+                />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField label="Phone" name="phoneNumber" fullWidth value={formData.phoneNumber} onChange={handleInputChange} />
+                <MobileTextField 
+                  label="Phone" 
+                  name="phoneNumber" 
+                  fullWidth 
+                  value={formData.phoneNumber} 
+                  onChange={handleInputChange} 
+                  size="small"
+                />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField label="Address" name="address" fullWidth value={formData.address} onChange={handleInputChange} />
+                <MobileTextField 
+                  label="Address" 
+                  name="address" 
+                  fullWidth 
+                  value={formData.address} 
+                  onChange={handleInputChange} 
+                  size="small"
+                />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField label="Emergency Contact" name="emergencyContact" fullWidth value={formData.emergencyContact} onChange={handleInputChange} />
+                <MobileTextField 
+                  label="Emergency Contact" 
+                  name="emergencyContact" 
+                  fullWidth 
+                  value={formData.emergencyContact} 
+                  onChange={handleInputChange} 
+                  size="small"
+                />
               </Grid>
             </Grid>
             <Box display="flex" justifyContent="flex-end" mt={2}>
-              <Button
+              <MobileButton
                 variant="contained"
                 color="primary"
                 onClick={handleSaveChanges}
@@ -197,7 +239,7 @@ const TeacherProfile = () => {
                 startIcon={saving ? <CircularProgress size={20} /> : null}
               >
                 {saving ? 'Saving...' : 'Save Changes'}
-              </Button>
+              </MobileButton>
             </Box>
           </CardContent>
         </Card>
@@ -249,4 +291,65 @@ const FileInput = styled.input`
 const InfoLabel = styled.strong`
   color: #333;
   font-weight: 600;
+  @media (max-width: 600px) {
+    font-size: 0.95rem;
+    display: block;
+    margin-bottom: 2px;
+  }
+`;
+
+/* -------------------- Mobile-specific Typography Components -------------------- */
+
+const MobileTitle = styled(Typography)`
+  @media (max-width: 600px) {
+    font-size: 1.5rem !important;
+    line-height: 1.3;
+  }
+`;
+
+const MobileSubtitle = styled(Typography)`
+  @media (max-width: 600px) {
+    font-size: 0.9rem !important;
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+`;
+
+const MobileSectionTitle = styled(Typography)`
+  @media (max-width: 600px) {
+    font-size: 1.4rem !important;
+    line-height: 1.3;
+  }
+`;
+
+const MobileFormTitle = styled(Typography)`
+  @media (max-width: 600px) {
+    font-size: 1.2rem !important;
+    line-height: 1.3;
+  }
+`;
+
+const MobileInfoText = styled.span`
+  @media (max-width: 600px) {
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+`;
+
+const MobileTextField = styled(TextField)`
+  @media (max-width: 600px) {
+    & .MuiInputBase-root {
+      font-size: 0.95rem;
+    }
+    & .MuiInputLabel-root {
+      font-size: 0.95rem;
+    }
+  }
+`;
+
+const MobileButton = styled(Button)`
+  @media (max-width: 600px) {
+    font-size: 0.9rem !important;
+    padding: 8px 16px !important;
+  }
 `;

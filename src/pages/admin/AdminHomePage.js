@@ -43,9 +43,9 @@ const AdminHomePage = () => {
     const numberOfTeachers = teachersList && teachersList.length;
 
     const noticeColumns = [
-        { id: 'title', label: 'Title', minWidth: 170 },
-        { id: 'details', label: 'Details', minWidth: 100 },
-        { id: 'date', label: 'Date', minWidth: 170 },
+        { id: 'title', label: 'Title', minWidth: 80 },
+        { id: 'details', label: 'Details', minWidth: 120 },
+        { id: 'date', label: 'Date', minWidth: 80 },
     ];
 
     const noticeRows = noticesList && noticesList.length > 0 && noticesList.map((notice) => {
@@ -108,15 +108,19 @@ const AdminHomePage = () => {
                                 ) : (
                                     <Paper sx={{ width: '100%', overflow: 'hidden' }}>
                                         {Array.isArray(noticesList) && noticesList.length > 0 && (
-                                            <TableContainer>
-                                                <Table stickyHeader aria-label="sticky table">
+                                            <TableContainer sx={{ maxHeight: 440, overflowX: 'auto' }}>
+                                                <Table stickyHeader aria-label="sticky table" sx={{ minWidth: { xs: 'auto', sm: 650 } }}>
                                                     <TableHead>
                                                         <StyledTableRow>
                                                             {noticeColumns.map((column) => (
                                                                 <StyledTableCell
                                                                     key={column.id}
                                                                     align={column.align}
-                                                                    style={{ minWidth: column.minWidth }}
+                                                                    sx={{ 
+                                                                        minWidth: { xs: column.id === 'details' ? 120 : 80, sm: column.minWidth },
+                                                                        maxWidth: { xs: column.id === 'details' ? 150 : 90, sm: 'none' },
+                                                                        padding: { xs: '8px 4px', sm: '16px' },
+                                                                    }}
                                                                 >
                                                                     {column.label}
                                                                 </StyledTableCell>
@@ -130,7 +134,19 @@ const AdminHomePage = () => {
                                                                 {noticeColumns.map((column) => {
                                                                     const value = row[column.id];
                                                                     return (
-                                                                        <StyledTableCell key={column.id} align={column.align}>
+                                                                        <StyledTableCell 
+                                                                            key={column.id} 
+                                                                            align={column.align}
+                                                                            sx={{
+                                                                                whiteSpace: 'normal',
+                                                                                wordWrap: 'break-word',
+                                                                                overflow: 'hidden',
+                                                                                fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                                                                padding: { xs: '8px 4px', sm: '16px' },
+                                                                                minWidth: { xs: column.id === 'details' ? 120 : 80, sm: column.minWidth },
+                                                                                maxWidth: { xs: column.id === 'details' ? 150 : 90, sm: 'none' },
+                                                                            }}
+                                                                        >
                                                                             {column.format && typeof value === 'number'
                                                                                 ? column.format(value)
                                                                                 : value}
@@ -166,7 +182,7 @@ const StyledPaper = styled(Paper)`
 `;
 
 const Title = styled.p`
-  font-size: 1.25rem;
+  font-size: 1rem;
 `;
 
 const Data = styled(CountUp)`

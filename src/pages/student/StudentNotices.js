@@ -16,7 +16,8 @@ import {
     Stack,
     useMediaQuery,
     useTheme,
-    Container
+    Container,
+    Divider
 } from '@mui/material';
 import AnnouncementIcon from '@mui/icons-material/Announcement';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
@@ -87,32 +88,171 @@ const StudentShowNotices = () => {
         };
     });
 
-    // Mobile Card View
-    const MobileNoticeCard = ({ notice }) => {
-        return (
-            <Card sx={{ mb: 2, border: '1px solid #e0e0e0' }}>
-                <CardContent>
-                    <Stack spacing={2}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'text.primary', flex: 1 }}>
-                                {notice.title}
-                            </Typography>
-                            <Chip 
-                                icon={<CalendarTodayIcon sx={{ fontSize: 16 }} />}
-                                label={notice.date}
-                                size="small"
-                                sx={{ bgcolor: '#f5f5f5' }}
-                            />
+    // Mobile View - Unified Component
+    const MobileNoticesView = () => (
+        <Paper 
+            sx={{ 
+                width: '100%',
+                overflow: 'hidden',
+                borderRadius: 2,
+                boxShadow: 3,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: 'background.paper'
+            }}
+        >
+            {/* Header */}
+            <Box sx={{ 
+                p: 2.5, 
+                bgcolor: '#000', 
+                color: 'white',
+                borderBottom: '1px solid',
+                borderColor: 'divider'
+            }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                    <AnnouncementIcon sx={{ mr: 1.5, fontSize: 28 }} />
+                    <Typography variant="h5" sx={{ fontWeight: 'bold', fontSize: '1.4rem' }}>
+                        School Notices
+                    </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Typography variant="body2" sx={{ opacity: 0.9, fontSize: '0.9rem' }}>
+                        {noticeRows.length} {noticeRows.length === 1 ? 'notice' : 'notices'} available
+                    </Typography>
+                    <Chip 
+                        icon={<CalendarTodayIcon sx={{ fontSize: 16 }} />}
+                        label="Latest Updates"
+                        size="small"
+                        sx={{ 
+                            bgcolor: 'rgba(255,255,255,0.15)', 
+                            color: 'white',
+                            fontWeight: 500
+                        }}
+                    />
+                </Box>
+            </Box>
+
+            {/* Notices Content */}
+            <Box sx={{ 
+                maxHeight: '70vh',
+                overflowY: 'auto',
+                '&::-webkit-scrollbar': {
+                    width: '8px',
+                },
+                '&::-webkit-scrollbar-track': {
+                    background: '#f1f1f1',
+                },
+                '&::-webkit-scrollbar-thumb': {
+                    background: '#888',
+                    borderRadius: '4px',
+                },
+                '&::-webkit-scrollbar-thumb:hover': {
+                    background: '#555',
+                }
+            }}>
+                {noticeRows.map((notice, index) => (
+                    <Box key={notice.id}>
+                        <Box sx={{ p: 2.5 }}>
+                            {/* Notice Header */}
+                            <Box sx={{ 
+                                display: 'flex', 
+                                alignItems: 'flex-start', 
+                                justifyContent: 'space-between',
+                                mb: 1.5 
+                            }}>
+                                <Box sx={{ flex: 1, mr: 1 }}>
+                                    <Typography 
+                                        variant="h6" 
+                                        sx={{ 
+                                            fontWeight: 'bold', 
+                                            color: 'text.primary',
+                                            fontSize: '1.1rem',
+                                            lineHeight: 1.3
+                                        }}
+                                    >
+                                        {notice.title}
+                                    </Typography>
+                                </Box>
+                                <Chip 
+                                    icon={<CalendarTodayIcon sx={{ fontSize: 14 }} />}
+                                    label={notice.date}
+                                    size="small"
+                                    sx={{ 
+                                        bgcolor: 'grey.100',
+                                        color: 'grey.800',
+                                        fontWeight: 500,
+                                        fontSize: '0.8rem',
+                                        minWidth: '85px'
+                                    }}
+                                />
+                            </Box>
+
+                            {/* Notice Details */}
+                            <Box sx={{ 
+                                bgcolor: 'grey.50',
+                                borderRadius: 1.5,
+                                p: 2,
+                                border: '1px solid',
+                                borderColor: 'grey.200'
+                            }}>
+                                <Typography 
+                                    variant="body1" 
+                                    sx={{ 
+                                        color: 'text.secondary',
+                                        fontSize: '0.95rem',
+                                        lineHeight: 1.6,
+                                        whiteSpace: 'pre-line'
+                                    }}
+                                >
+                                    {notice.details}
+                                </Typography>
+                            </Box>
+
+                            {/* Notice Footer */}
+                            <Box sx={{ 
+                                display: 'flex', 
+                                justifyContent: 'flex-end', 
+                                mt: 1.5
+                            }}>
+                                <Typography 
+                                    variant="caption" 
+                                    sx={{ 
+                                        color: 'grey.600',
+                                        fontSize: '0.75rem',
+                                        fontStyle: 'italic'
+                                    }}
+                                >
+                                    Notice #{index + 1}
+                                </Typography>
+                            </Box>
                         </Box>
                         
-                        <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                            {notice.details}
-                        </Typography>
-                    </Stack>
-                </CardContent>
-            </Card>
-        );
-    };
+                        {/* Divider between notices (except last) */}
+                        {index < noticeRows.length - 1 && (
+                            <Divider sx={{ 
+                                mx: 2.5, 
+                                borderColor: 'grey.300',
+                                opacity: 0.6
+                            }} />
+                        )}
+                    </Box>
+                ))}
+            </Box>
+
+            {/* Footer */}
+            <Box sx={{ 
+                p: 2, 
+                bgcolor: 'grey.50',
+                borderTop: '1px solid',
+                borderColor: 'divider',
+                textAlign: 'center'
+            }}>
+                <Typography variant="caption" sx={{ color: 'grey.600', fontSize: '0.8rem' }}>
+                    All notices are official communications from the school administration
+                </Typography>
+            </Box>
+        </Paper>
+    );
 
     // Desktop Table View
     const DesktopNoticesTable = () => (
@@ -184,23 +324,7 @@ const StudentShowNotices = () => {
                 }}
             >
                 {isMobile ? (
-                    <Box>
-                        <Box sx={{ mb: 3, p: 2, bgcolor: '#000', color: 'white', borderRadius: 1 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                <AnnouncementIcon sx={{ mr: 1 }} />
-                                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                                    School Notices
-                                </Typography>
-                            </Box>
-                            <Typography variant="body2" sx={{ opacity: 0.8 }}>
-                                {noticeRows.length} {noticeRows.length === 1 ? 'notice' : 'notices'} available
-                            </Typography>
-                        </Box>
-
-                        {noticeRows.map((notice) => (
-                            <MobileNoticeCard key={notice.id} notice={notice} />
-                        ))}
-                    </Box>
+                    <MobileNoticesView />
                 ) : (
                     <DesktopNoticesTable />
                 )}

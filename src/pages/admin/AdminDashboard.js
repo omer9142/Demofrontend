@@ -57,8 +57,9 @@ import AdminAttendanceTracker from './AttendanceTracker/AdminAttendanceTracker';
 import StudentHealthForm from './studentRelated/StudentHealthForm';
 
 const AdminDashboard = () => {
-    const [open, setOpen] = useState(true);
     const isMobile = useMediaQuery('(max-width: 768px)');
+    // Open by default on desktop, closed on mobile
+    const [open, setOpen] = useState(!isMobile);
 
     const toggleDrawer = () => setOpen(!open);
 

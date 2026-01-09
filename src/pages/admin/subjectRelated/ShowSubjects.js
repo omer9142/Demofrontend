@@ -7,7 +7,7 @@ import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import {
     Paper, Box, IconButton, Typography, Table, TableBody, TableContainer, TableHead,
-    MenuItem, Select, FormControl, InputLabel
+    MenuItem, Select, FormControl, InputLabel, useMediaQuery
 } from '@mui/material';
 import DeleteIcon from "@mui/icons-material/Delete";
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
@@ -19,6 +19,7 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 const ShowSubjects = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const isMobile = useMediaQuery('(max-width: 768px)');
     const { subjectsList, loading, error, response, sclassesList } = useSelector((state) => state.sclass);
     const { currentUser } = useSelector(state => state.user);
 
@@ -66,9 +67,9 @@ const ShowSubjects = () => {
         : [];
 
     const subjectColumns = [
-        { id: 'subName', label: 'Subject Name', minWidth: 170 },
-        { id: 'sessions', label: 'Sessions', minWidth: 170 },
-        { id: 'sclassName', label: 'Class', minWidth: 170 },
+        { id: 'subName', label: 'Subject Name', minWidth: isMobile ? 80 : 170 },
+        { id: 'sessions', label: 'Sessions', minWidth: isMobile ? 60 : 170 },
+        { id: 'sclassName', label: 'Class', minWidth: isMobile ? 70 : 170 },
     ];
 
     const subjectRows = filteredSubjects.map((subject) => {
@@ -181,22 +182,30 @@ const ShowSubjects = () => {
                             </Box>
 
                             {filteredSubjects.length > 0 ? (
-                                <TableContainer>
-                                    <Table stickyHeader aria-label="sticky table">
+                                <TableContainer sx={{ overflowX: 'auto' }}>
+                                    <Table stickyHeader aria-label="sticky table" sx={{ minWidth: { xs: 'auto', sm: 650 } }}>
                                         <TableHead>
                                             <StyledTableRow>
                                                 {subjectColumns.map((column) => (
                                                     <StyledTableCell
                                                         key={column.id}
                                                         align={column.align}
-                                                        style={{ minWidth: column.minWidth }}
+                                                        sx={{
+                                                            minWidth: column.minWidth,
+                                                            fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                                            padding: { xs: '8px 4px', sm: '16px' }
+                                                        }}
                                                     >
                                                         {column.label}
                                                     </StyledTableCell>
                                                 ))}
                                                 <StyledTableCell
                                                     align="center"
-                                                    style={{ minWidth: '200px' }}
+                                                    sx={{
+                                                        minWidth: { xs: 120, sm: 200 },
+                                                        fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                                        padding: { xs: '8px 4px', sm: '16px' }
+                                                    }}
                                                 >
                                                     Actions
                                                 </StyledTableCell>
@@ -209,21 +218,51 @@ const ShowSubjects = () => {
                                                     {subjectColumns.map((column) => {
                                                         const value = row[column.id];
                                                         return (
-                                                            <StyledTableCell key={column.id} align={column.align}>
+                                                            <StyledTableCell 
+                                                                key={column.id} 
+                                                                align={column.align}
+                                                                sx={{
+                                                                    fontSize: { xs: '0.7rem', sm: '0.875rem' },
+                                                                    padding: { xs: '8px 4px', sm: '16px' },
+                                                                    whiteSpace: 'normal',
+                                                                    wordWrap: 'break-word'
+                                                                }}
+                                                            >
                                                                 {column.format && typeof value === 'number'
                                                                     ? column.format(value)
                                                                     : value}
                                                             </StyledTableCell>
                                                         );
                                                     })}
-                                                    <StyledTableCell align="center">
-                                                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                            <IconButton onClick={() => deleteHandler(row.id, "Subject")}>
-                                                                <DeleteIcon color="error" />
+                                                    <StyledTableCell 
+                                                        align="center"
+                                                        sx={{
+                                                            padding: { xs: '8px 4px', sm: '16px' }
+                                                        }}
+                                                    >
+                                                        <Box sx={{ 
+                                                            display: 'flex', 
+                                                            justifyContent: 'center', 
+                                                            gap: { xs: 0.3, sm: 1 },
+                                                            flexWrap: 'nowrap'
+                                                        }}>
+                                                            <IconButton 
+                                                                onClick={() => deleteHandler(row.id, "Subject")}
+                                                                size={isMobile ? "small" : "medium"}
+                                                            >
+                                                                <DeleteIcon 
+                                                                    color="error" 
+                                                                    fontSize={isMobile ? "small" : "medium"}
+                                                                />
                                                             </IconButton>
                                                             <BlueButton
                                                                 variant="contained"
                                                                 onClick={() => navigate(`/Admin/subjects/subject/${row.sclassID}/${row.id}`)}
+                                                                sx={{
+                                                                    fontSize: { xs: '0.65rem', sm: '0.875rem' },
+                                                                    padding: { xs: '4px 6px', sm: '6px 16px' },
+                                                                    minWidth: { xs: '45px', sm: 'auto' }
+                                                                }}
                                                             >
                                                                 View
                                                             </BlueButton>

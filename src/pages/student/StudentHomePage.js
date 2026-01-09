@@ -357,7 +357,7 @@ const StudentHomePage = () => {
           </Grid>
 
           {/* Notifications Panel */}
-          <Grid item xs={12} md={6}>
+           <Grid item xs={12} md={6}>
             <NotificationCard>
               <NoticeContainer>
                 <SeeNotice />
@@ -433,11 +433,47 @@ const NotificationCard = styled(Paper)`
   overflow: hidden;
   display: flex;
   flex-direction: column;
+
+  @media (max-width: 600px) {
+    padding: 16px;
+    min-height: auto;
+    max-width: 100vw;
+    margin-left: -8px;
+    margin-right: -8px;
+    border-radius: 0;
+    box-shadow: none;
+  }
 `;
 
 const NoticeContainer = styled.div`
   flex: 1;
   overflow-y: auto;
+  
+  @media (max-width: 600px) {
+    overflow-x: hidden;
+    width: 100%;
+    
+    /* Target the SeeNotice component's content */
+    & > div {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    
+    /* Target tables or wide content inside notices */
+    & table {
+      width: 100% !important;
+      max-width: 100% !important;
+      table-layout: fixed;
+    }
+    
+    /* Target any content that might be causing overflow */
+    & * {
+      max-width: 100%;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+  }
 `;
 
 export default StudentHomePage;

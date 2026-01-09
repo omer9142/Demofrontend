@@ -232,26 +232,32 @@ const AdminAttendanceTracker = () => {
             <Table size={isMobile ? "small" : "medium"}>
               <TableHead sx={{ bgcolor: alpha(theme.palette.grey[500], 0.1) }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: "bold" }}>Class Name</TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>
-                    <Box display="flex" alignItems="center" gap={0.5}>
-                      <Person fontSize="small" />
-                      Class Teacher
-                    </Box>
+                  <TableCell sx={{ fontWeight: "bold", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                    {isMobile ? "Class" : "Class Name"}
                   </TableCell>
-                  <TableCell align="center" sx={{ fontWeight: "bold" }}>
+                  <TableCell sx={{ fontWeight: "bold", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                    {isMobile ? "Teacher" : (
+                      <Box display="flex" alignItems="center" gap={0.5}>
+                        <Person fontSize="medium" />
+                        Class Teacher
+                      </Box>
+                    )}
+                  </TableCell>
+                  <TableCell align="center" sx={{ fontWeight: "bold", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     Status
                   </TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>
-                    <Box display="flex" alignItems="center" gap={0.5}>
-                      <AccessTime fontSize="small" />
-                      Marked At
-                    </Box>
+                  <TableCell sx={{ fontWeight: "bold", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                    {isMobile ? "Time" : (
+                      <Box display="flex" alignItems="center" gap={0.5}>
+                        <AccessTime fontSize="medium" />
+                        Marked At
+                      </Box>
+                    )}
                   </TableCell>
-                  <TableCell align="center" sx={{ fontWeight: "bold" }}>
+                  <TableCell align="center" sx={{ fontWeight: "bold", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     <Tooltip title="Number of times attendance was taken">
                       <Box display="flex" alignItems="center" justifyContent="left" marginLeft={2} >
-                        Times Taken
+                        {isMobile ? "Times" : "Times Taken"}
                       </Box>
                     </Tooltip>
                   </TableCell>

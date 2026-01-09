@@ -81,6 +81,12 @@ const TeacherSalaries = () => {
 
   const adminID = getAdminID();
 
+  // Get current month
+  const getCurrentMonthYear = () => {
+    const now = new Date();
+    return formatMonthYear(now);
+  };
+
   // Fetch teachers from backend
   useEffect(() => {
     const fetchTeachers = async () => {
@@ -140,8 +146,7 @@ const TeacherSalaries = () => {
 
     if (!months.length) {
       // If no salary data exists, start from current month
-      const now = new Date();
-      return formatMonthYear(now);
+      return getCurrentMonthYear();
     }
 
     const earliest = months
@@ -153,13 +158,16 @@ const TeacherSalaries = () => {
 
   const monthOptions = useMemo(() => {
     const startDate = parseMonthYear(firstSalaryMonth);
+    const currentMonthYear = getCurrentMonthYear();
     const list = [];
 
     // Generate 8 months starting from the earliest salary month
     for (let i = 0; i < 8; i++) {
       const d = new Date(startDate);
       d.setMonth(d.getMonth() + i);
-      list.push(formatMonthYear(d));
+      const monthYear = formatMonthYear(d);
+      const isCurrent = monthYear === currentMonthYear;
+      list.push({ value: monthYear, isCurrent });
     }
 
     return list;
@@ -168,7 +176,7 @@ const TeacherSalaries = () => {
   // Set initial month filter
   useEffect(() => {
     if (!monthFilter && monthOptions.length) {
-      setMonthFilter(monthOptions[0]);
+      setMonthFilter(monthOptions[0].value);
     }
   }, [monthOptions, monthFilter]);
 
@@ -286,8 +294,10 @@ const TeacherSalaries = () => {
                 value={monthFilter}
                 onChange={(e) => setMonthFilter(e.target.value)}
               >
-                {monthOptions.map(m => (
-                  <MenuItem key={m} value={m}>{m}</MenuItem>
+                {monthOptions.map(({ value, isCurrent }) => (
+                  <MenuItem key={value} value={value}>
+                    {value} {isCurrent && "(current)"}
+                  </MenuItem>
                 ))}
               </Select>
             </FormControl>
