@@ -21,7 +21,8 @@ export const fetchFees = (adminID, params = {}) => async (dispatch) => {
   dispatch(requestStart());
   try {
     const query = { 
-      adminID, 
+      adminID,
+      limit: 1000, 
       ...params
     };
     const res = await axios.get(`${BASE}/fees`, { params: query });

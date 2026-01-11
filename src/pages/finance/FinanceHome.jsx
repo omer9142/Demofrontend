@@ -457,56 +457,56 @@ const formatMonthLabel = (monthYear, isCurrent = false) => {
   ];
 
   const filteredFees = useMemo(() => {
-    let filtered = fees;
+  let filtered = fees;
+  
+  // ✅ FIX: Only filter by month if selectedMonth exists AND is not empty string
+  if (selectedMonth && selectedMonth !== "") {
+    const [month, year] = selectedMonth.split('/').map(Number);
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const monthName = monthNames[month - 1];
     
-    if (selectedMonth) {
-      const [month, year] = selectedMonth.split('/').map(Number);
-      const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-      ];
-      const monthName = monthNames[month - 1];
+    filtered = filtered.filter((fee) => {
+      if (!fee.month) return false;
       
-      filtered = filtered.filter((fee) => {
-        if (!fee.month) return false;
-        
-        const feeMonth = fee.month.toLowerCase();
-        const checkMonth = monthName.toLowerCase();
-        
-        return feeMonth.includes(checkMonth) || 
-               feeMonth.includes(checkMonth.substring(0, 3)) ||
-               feeMonth.includes(year.toString());
-      });
-    }
-    
-    if (search || filterStatus) {
-      filtered = filtered.filter((fee) => {
-        const searchMatch = search ?
-          (fee.student?.name?.toLowerCase().includes(search.toLowerCase()) ||
-            fee.student?.rollNum?.toString().includes(search)) :
-          true;
+      const feeMonth = fee.month.toLowerCase();
+      const checkMonth = monthName.toLowerCase();
+      
+      return feeMonth.includes(checkMonth) || 
+             feeMonth.includes(checkMonth.substring(0, 3)) ||
+             feeMonth.includes(year.toString());
+    });
+  }
+  
+  if (search || filterStatus) {
+    filtered = filtered.filter((fee) => {
+      const searchMatch = search ?
+        (fee.student?.name?.toLowerCase().includes(search.toLowerCase()) ||
+          fee.student?.rollNum?.toString().includes(search)) :
+        true;
 
-        const status = fee.status || "Unpaid";
-        const displayStatus = getComputedStatus(fee);
-        
-        let statusMatch = true;
-        if (filterStatus) {
-          if (filterStatus === "Paid") {
-            statusMatch = status === "Paid";
-          } else if (filterStatus === "Unpaid") {
-            statusMatch = status === "Unpaid";
-          } else if (filterStatus === "Overdue") {
-            statusMatch = displayStatus === "Overdue";
-          }
+      const status = fee.status || "Unpaid";
+      const displayStatus = getComputedStatus(fee);
+      
+      let statusMatch = true;
+      if (filterStatus) {
+        if (filterStatus === "Paid") {
+          statusMatch = status === "Paid";
+        } else if (filterStatus === "Unpaid") {
+          statusMatch = status === "Unpaid";
+        } else if (filterStatus === "Overdue") {
+          statusMatch = displayStatus === "Overdue";
         }
+      }
 
-        return searchMatch && statusMatch;
-      });
-    }
-    
-    return filtered;
-  }, [fees, search, filterStatus, selectedMonth]);
-
+      return searchMatch && statusMatch;
+    });
+  }
+  
+  return filtered;
+}, [fees, search, filterStatus, selectedMonth]);
   
 
   const computedSummary = useMemo(() => {
