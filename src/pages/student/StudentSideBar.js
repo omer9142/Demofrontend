@@ -234,15 +234,7 @@ const StudentSideBar = ({ open }) => {
                     </ListItemIcon>
                     {open && <ListItemText primary="Fees" />}
                 </ListItemButton>
-<ListItemButton
-    onClick={handleNavigation("/Student/health")}
-    sx={getSidebarStyles("/Student/health")}
->
-    <ListItemIcon sx={iconStyles}>
-        <LocalHospitalIcon />
-    </ListItemIcon>
-    {open && <ListItemText primary="Health Records" />}
-</ListItemButton>
+
                 <ListItemButton
                     onClick={handleNavigation("/Student/complain")}
                     sx={getSidebarStyles("/Student/complain")}
