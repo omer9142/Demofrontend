@@ -48,6 +48,7 @@ import {
   Avatar,
   useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -215,7 +216,7 @@ const FinanceHome = () => {
   const [selectedFeeForDiscount, setSelectedFeeForDiscount] = useState(null);
   const [discountedAmount, setDiscountedAmount] = useState("");
   const [newFee, setNewFee] = useState({ student: "", amount: "", dueDate: "", remarks: "" });
-  const [bulkParams, setBulkParams] = useState({ classId: "", amount: "", dueDate: "",month: new Date().toLocaleString('default', { month: 'long' }), remarks: "" });
+  const [bulkParams, setBulkParams] = useState({ classIds: [],  amount: "", dueDate: "",month: new Date().toLocaleString('default', { month: 'long' }), remarks: "" });
   const [selected, setSelected] = useState(new Set());
   const [filterStatus, setFilterStatus] = useState("");
   const [search, setSearch] = useState("");
@@ -694,35 +695,52 @@ const FinanceHome = () => {
   const openBulkDialog = () => setBulkOpen(true);
   const closeBulkDialog = () => {
     setBulkOpen(false);
-    setBulkParams({ classId: "", amount: "", dueDate: "", month: "", remarks: "" });
+    setBulkParams({ classIds: [], amount: "", dueDate: "", month: "", remarks: "" });
   };
 
   const handleBulkCreate = async () => {
-    if (!bulkParams.classId || !bulkParams.amount || !bulkParams.dueDate || !bulkParams.month) {
-      setSnack({ open: true, message: "Please select class, month, provide amount and due date" });
-      return;
-    }
-    try {
-      setLoadingAction(true);
-      const payload = {
-        adminID,
-        classId: bulkParams.classId,
-        amount: bulkParams.amount,
-        dueDate: bulkParams.dueDate,
-        month: bulkParams.month,
-        remarks: bulkParams.remarks,
-      };
-      await dispatch(createBulkFees(payload));
-      setSnack({ open: true, message: "Bulk fees created for selected class" });
-      closeBulkDialog();
-      await dispatch(fetchFeeSummary(adminID));
-      await dispatch(fetchFees(adminID));
-    } catch (err) {
-      setSnack({ open: true, message: err.message || "Failed to create bulk" });
-    } finally {
-      setLoadingAction(false);
-    }
-  };
+  // Validate required fields
+  if (!bulkParams.classIds || bulkParams.classIds.length === 0) {
+    setSnack({ open: true, message: "Please select at least one class" });
+    return;
+  }
+  
+  if (!bulkParams.amount || !bulkParams.dueDate || !bulkParams.month) {
+    setSnack({ open: true, message: "Please provide amount, due date, and month" });
+    return;
+  }
+  
+  try {
+    setLoadingAction(true);
+    const payload = {
+      adminID,
+      classIds: bulkParams.classIds,  // Send array of class IDs
+      amount: bulkParams.amount,
+      dueDate: bulkParams.dueDate,
+      month: bulkParams.month,
+      remarks: bulkParams.remarks,
+    };
+    
+    const result = await dispatch(createBulkFees(payload));
+    
+    // Show detailed success message
+    const classCount = bulkParams.classIds.length;
+    const studentCount = result?.createdCount || 0;
+    
+    setSnack({ 
+      open: true, 
+      message: `Successfully created ${studentCount} fee record(s) for ${classCount} class${classCount > 1 ? 'es' : ''}` 
+    });
+    
+    closeBulkDialog();
+    await dispatch(fetchFeeSummary(adminID));
+    await dispatch(fetchFees(adminID));
+  } catch (err) {
+    setSnack({ open: true, message: err.message || "Failed to create bulk fees" });
+  } finally {
+    setLoadingAction(false);
+  }
+};
 
   const toggleSelect = (id) => {
     const s = new Set(selected);
@@ -1567,100 +1585,165 @@ const FinanceHome = () => {
 
       {/* Bulk create dialog */}
       <Dialog open={bulkOpen} onClose={closeBulkDialog} fullWidth maxWidth="sm">
-        <DialogTitle sx={{
-          backgroundColor: '#1976d2',
-          color: 'white',
-          borderBottom: 1,
-          borderColor: 'divider'
-        }}>
-          Generate Challans for Selected Class
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: 3 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Select a class to create fee records for all active students in that class with the specified amount and due date.
-          </Typography>
+  <DialogTitle sx={{
+    backgroundColor: '#1976d2',
+    color: 'white',
+    borderBottom: 1,
+    borderColor: 'divider',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  }}>
+    <Typography variant="h6" component="span">
+      Generate Challans for Selected Classes
+    </Typography>
+    <IconButton
+      onClick={closeBulkDialog}
+      sx={{
+        color: 'white',
+        '&:hover': {
+          backgroundColor: 'rgba(255, 255, 255, 0.1)'
+        }
+      }}
+      size="small"
+    >
+      <CloseIcon />
+    </IconButton>
+  </DialogTitle>
+  <DialogContent dividers sx={{ p: 3 }}>
+    <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      Select one or more classes to create fee records for all active students with the specified amount and due date.
+    </Typography>
 
-          <FormControl fullWidth margin="normal">
-            <InputLabel>Select Class *</InputLabel>
-            <Select
-              label="Select Class *"
-              value={bulkParams.classId}
-              onChange={(e) => setBulkParams((p) => ({ ...p, classId: e.target.value }))}
-            >
-              <MenuItem value="">-- Choose a class --</MenuItem>
-              {sclassesList && sclassesList.length > 0 ? (
-                sclassesList.map((sclass) => (
-                  <MenuItem key={sclass._id} value={sclass._id}>
-                    {getReadableClassName(sclass.sclassName)}
-                  </MenuItem>
-                ))
-              ) : (
-                <MenuItem disabled>No classes available</MenuItem>
-              )}
-            </Select>
-          </FormControl>
-
-         <FormControl fullWidth margin="normal">
-  <InputLabel>Month *</InputLabel>
-  <Select
-    label="Month *"
-    value={bulkParams.month}
-    onChange={(e) => setBulkParams((p) => ({ ...p, month: e.target.value }))}
-  >
-    <MenuItem value="">-- Select Month --</MenuItem>
-    {allMonths.map((month) => (
-      <MenuItem 
-        key={month} 
-        value={month}
-        // Optional: Add a visual indicator for current month
-        sx={month === new Date().toLocaleString('default', { month: 'long' }) ? 
-          { fontWeight: 'bold', backgroundColor: '#e3f2fd' } : {}}
+    <FormControl fullWidth margin="normal">
+      <InputLabel>Select Classes *</InputLabel>
+      <Select
+        label="Select Classes *"
+        multiple
+        value={bulkParams.classIds || []}
+        onChange={(e) => {
+          const value = e.target.value;
+          // Handle "Select All" option
+          if (value.includes('select-all')) {
+            if (bulkParams.classIds?.length === sclassesList.length) {
+              // If all are selected, deselect all
+              setBulkParams((p) => ({ ...p, classIds: [] }));
+            } else {
+              // Select all classes
+              setBulkParams((p) => ({ 
+                ...p, 
+                classIds: sclassesList.map(cls => cls._id) 
+              }));
+            }
+          } else {
+            setBulkParams((p) => ({ ...p, classIds: value }));
+          }
+        }}
+        renderValue={(selected) => {
+          if (selected.length === 0) return "-- Choose classes --";
+          if (selected.length === sclassesList.length) return "All Classes Selected";
+          return `${selected.length} class${selected.length > 1 ? 'es' : ''} selected`;
+        }}
       >
-        {month}
-        {month === new Date().toLocaleString('default', { month: 'long' }) && 
-          " (Current)"}
-      </MenuItem>
-    ))}
-  </Select>
-</FormControl>
+        {/* Select All Option */}
+        <MenuItem value="select-all">
+          <Checkbox 
+            checked={bulkParams.classIds?.length === sclassesList.length && sclassesList.length > 0}
+            indeterminate={bulkParams.classIds?.length > 0 && bulkParams.classIds?.length < sclassesList.length}
+          />
+          <Typography fontWeight="bold" color="primary">
+            Select All Classes
+          </Typography>
+        </MenuItem>
+        
+        <Divider />
+        
+        {/* Individual Class Options */}
+        {sclassesList && sclassesList.length > 0 ? (
+          sclassesList.map((sclass) => (
+            <MenuItem key={sclass._id} value={sclass._id}>
+              <Checkbox checked={bulkParams.classIds?.indexOf(sclass._id) > -1} />
+              {getReadableClassName(sclass.sclassName)}
+            </MenuItem>
+          ))
+        ) : (
+          <MenuItem disabled>No classes available</MenuItem>
+        )}
+      </Select>
+      
+      {bulkParams.classIds && bulkParams.classIds.length > 0 && (
+        <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+          {bulkParams.classIds.length} class{bulkParams.classIds.length > 1 ? 'es' : ''} selected
+        </Typography>
+      )}
+    </FormControl>
 
-          <TextField
-            label="Amount per Student"
-            value={bulkParams.amount}
-            onChange={(e) => setBulkParams((p) => ({ ...p, amount: e.target.value }))}
-            type="number"
-            fullWidth
-            margin="normal"
-            variant="outlined"
-          />
-          <TextField
-            label="Due Date"
-            type="date"
-            InputLabelProps={{ shrink: true }}
-            value={bulkParams.dueDate}
-            onChange={(e) => setBulkParams((p) => ({ ...p, dueDate: e.target.value }))}
-            fullWidth
-            margin="normal"
-            variant="outlined"
-          />
-          <TextField
-            label="Remarks (optional)"
-            value={bulkParams.remarks}
-            onChange={(e) => setBulkParams((p) => ({ ...p, remarks: e.target.value }))}
-            fullWidth
-            margin="normal"
-            variant="outlined"
-            multiline
-            rows={2}
-          />
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={closeBulkDialog}>Cancel</Button>
-          <Button onClick={handleBulkCreate} variant="contained">
-            Generate Challans
-          </Button>
-        </DialogActions>
-      </Dialog>
+    <FormControl fullWidth margin="normal">
+      <InputLabel>Month *</InputLabel>
+      <Select
+        label="Month *"
+        value={bulkParams.month}
+        onChange={(e) => setBulkParams((p) => ({ ...p, month: e.target.value }))}
+      >
+        <MenuItem value="">-- Select Month --</MenuItem>
+        {allMonths.map((month) => (
+          <MenuItem 
+            key={month} 
+            value={month}
+            sx={month === new Date().toLocaleString('default', { month: 'long' }) ? 
+              { fontWeight: 'bold', backgroundColor: '#e3f2fd' } : {}}
+          >
+            {month}
+            {month === new Date().toLocaleString('default', { month: 'long' }) && 
+              " (Current)"}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+
+    <TextField
+      label="Amount per Student"
+      value={bulkParams.amount}
+      onChange={(e) => setBulkParams((p) => ({ ...p, amount: e.target.value }))}
+      type="number"
+      fullWidth
+      margin="normal"
+      variant="outlined"
+    />
+    
+    <TextField
+      label="Due Date"
+      type="date"
+      InputLabelProps={{ shrink: true }}
+      value={bulkParams.dueDate}
+      onChange={(e) => setBulkParams((p) => ({ ...p, dueDate: e.target.value }))}
+      fullWidth
+      margin="normal"
+      variant="outlined"
+    />
+    
+    <TextField
+      label="Remarks (optional)"
+      value={bulkParams.remarks}
+      onChange={(e) => setBulkParams((p) => ({ ...p, remarks: e.target.value }))}
+      fullWidth
+      margin="normal"
+      variant="outlined"
+      multiline
+      rows={2}
+    />
+  </DialogContent>
+  <DialogActions sx={{ p: 2 }}>
+    <Button onClick={closeBulkDialog}>Cancel</Button>
+    <Button 
+      onClick={handleBulkCreate} 
+      variant="contained"
+      disabled={!bulkParams.classIds || bulkParams.classIds.length === 0}
+    >
+      Generate Challans
+    </Button>
+  </DialogActions>
+</Dialog>
 
       {/* Discount Amount Dialog */}
       <Dialog open={discountDialogOpen} onClose={() => setDiscountDialogOpen(false)} fullWidth maxWidth="sm">

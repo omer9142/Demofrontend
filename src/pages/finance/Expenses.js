@@ -1,5 +1,6 @@
 // src/pages/finance/Expenses.jsx
 import React, { useState, useEffect, useMemo } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
   Card,
@@ -12,7 +13,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper,
   IconButton,
   Tooltip,
   CircularProgress,
@@ -41,7 +41,17 @@ import ReceiptIcon from "@mui/icons-material/Receipt";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import EditIcon from "@mui/icons-material/Edit";
 import SearchIcon from "@mui/icons-material/Search";
-import FilterListIcon from "@mui/icons-material/FilterList";
+import CategoryIcon from "@mui/icons-material/Category";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+
+// Import Redux actions
+import { 
+  getAllExpenses, 
+  getExpenseSummary, 
+  addNewExpense, 
+  updateExpenseDetails, 
+  deleteExpenseRecord 
+} from "../../redux/expensesRelated/expensesHandle";
 
 /* ===================== MONTH HELPERS ===================== */
 
@@ -62,53 +72,80 @@ const formatMonthYear = (date) => {
 /* ========================================================= */
 
 const Expenses = () => {
-  const [expenses, setExpenses] = useState([]);
+  const dispatch = useDispatch();
+  const { currentUser } = useSelector((state) => state.user);
+  const { expensesList, expenseSummary, loading, error, response } = useSelector((state) => state.expenses);
+
   const [openDialog, setOpenDialog] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [currentExpense, setCurrentExpense] = useState(null);
   const [newExpense, setNewExpense] = useState({
     item: "",
-    price: "",
+    amount: "",
     date: new Date().toISOString().split('T')[0],
-    description: ""
+    description: "",
+    category: "other"
   });
-  const [snack, setSnack] = useState({ open: false, message: "" });
-  const [loading, setLoading] = useState(false);
+  const [snack, setSnack] = useState({ open: false, message: "", severity: "success" });
   const [monthFilter, setMonthFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
 
-  // Load expenses from localStorage on mount
+  const getAdminID = () => {
+    if (currentUser?.adminID) return currentUser.adminID;
+    if (currentUser?._id) return currentUser._id;
+
+    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    if (userInfo?.adminID) return userInfo.adminID;
+    if (userInfo?._id) return userInfo._id;
+    if (userInfo?.user?.adminID) return userInfo.user.adminID;
+    if (userInfo?.user?._id) return userInfo.user._id;
+
+    return null;
+  };
+
+  const adminID = getAdminID();
+
+  // Get current month
+  const getCurrentMonthYear = () => {
+    const now = new Date();
+    return formatMonthYear(now);
+  };
+
+  // Fetch expenses when adminID or filters change
   useEffect(() => {
-    const savedExpenses = localStorage.getItem("schoolExpenses");
-    if (savedExpenses) {
-      try {
-        const parsedExpenses = JSON.parse(savedExpenses);
-        setExpenses(parsedExpenses);
-      } catch (error) {
-        console.error("Error loading expenses:", error);
+    if (adminID) {
+      dispatch(getAllExpenses(adminID, { 
+        month: monthFilter, 
+        category: categoryFilter, 
+        search 
+      }));
+      
+      if (monthFilter) {
+        dispatch(getExpenseSummary(adminID, monthFilter));
       }
     }
-  }, []);
+  }, [dispatch, adminID, monthFilter, categoryFilter, search]);
 
-  // Save expenses to localStorage whenever they change
+  // Show error/response messages from Redux
   useEffect(() => {
-    if (expenses.length > 0) {
-      localStorage.setItem("schoolExpenses", JSON.stringify(expenses));
-    } else {
-      localStorage.removeItem("schoolExpenses");
+    if (error) {
+      setSnack({ open: true, message: error, severity: "error" });
     }
-  }, [expenses]);
+    if (response) {
+      setSnack({ open: true, message: response, severity: "success" });
+    }
+  }, [error, response]);
 
   /* ===================== SMART MONTH LOGIC ===================== */
 
   const firstExpenseMonth = useMemo(() => {
-    if (!expenses.length) {
+    if (!expensesList.length) {
       // If no expenses exist, start from current month
-      const now = new Date();
-      return formatMonthYear(now);
+      return getCurrentMonthYear();
     }
 
-    const dates = expenses
+    const dates = expensesList
       .map(exp => new Date(exp.date))
       .filter(date => !isNaN(date.getTime()));
 
@@ -119,7 +156,7 @@ const Expenses = () => {
 
     const earliest = dates.sort((a, b) => a - b)[0];
     return formatMonthYear(earliest);
-  }, [expenses]);
+  }, [expensesList]);
 
   const monthOptions = useMemo(() => {
     const startDate = parseMonthYear(firstExpenseMonth);
@@ -145,7 +182,7 @@ const Expenses = () => {
   /* ===================== FILTERED EXPENSES ===================== */
 
   const filteredExpenses = useMemo(() => {
-    return expenses.filter(expense => {
+    return expensesList.filter(expense => {
       // Month filter
       const expenseDate = new Date(expense.date);
       const expenseMonthYear = formatMonthYear(expenseDate);
@@ -157,27 +194,32 @@ const Expenses = () => {
           expense.description?.toLowerCase().includes(search.toLowerCase())
         : true;
 
-      return monthMatch && searchMatch;
+      // Category filter
+      const categoryMatch = categoryFilter 
+        ? expense.category === categoryFilter 
+        : true;
+
+      return monthMatch && searchMatch && categoryMatch;
     });
-  }, [expenses, monthFilter, search]);
+  }, [expensesList, monthFilter, search, categoryFilter]);
 
   /* ===================== SUMMARY CALCULATIONS ===================== */
 
   const getTotalExpenses = useMemo(() => {
-    return filteredExpenses.reduce((sum, exp) => sum + parseFloat(exp.price || 0), 0);
+    return filteredExpenses.reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
   }, [filteredExpenses]);
 
   const getSelectedMonthExpenses = useMemo(() => {
     if (!monthFilter) return 0;
     
-    return expenses
+    return expensesList
       .filter(exp => {
         const expenseDate = new Date(exp.date);
         const expenseMonthYear = formatMonthYear(expenseDate);
         return expenseMonthYear === monthFilter;
       })
-      .reduce((sum, exp) => sum + parseFloat(exp.price || 0), 0);
-  }, [expenses, monthFilter]);
+      .reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
+  }, [expensesList, monthFilter]);
 
   /* ===================== HANDLERS ===================== */
 
@@ -186,9 +228,10 @@ const Expenses = () => {
     setCurrentExpense(null);
     setNewExpense({
       item: "",
-      price: "",
+      amount: "",
       date: new Date().toISOString().split('T')[0],
-      description: ""
+      description: "",
+      category: "other"
     });
     setOpenDialog(true);
   };
@@ -198,9 +241,10 @@ const Expenses = () => {
     setCurrentExpense(expense);
     setNewExpense({
       item: expense.item,
-      price: expense.price,
-      date: expense.date,
-      description: expense.description || ""
+      amount: expense.amount,
+      date: expense.date.split('T')[0],
+      description: expense.description || "",
+      category: expense.category || "other"
     });
     setOpenDialog(true);
   };
@@ -211,63 +255,68 @@ const Expenses = () => {
     setCurrentExpense(null);
     setNewExpense({
       item: "",
-      price: "",
+      amount: "",
       date: new Date().toISOString().split('T')[0],
-      description: ""
+      description: "",
+      category: "other"
     });
   };
 
-  const handleAddExpense = () => {
-    if (!newExpense.item || !newExpense.price) {
-      setSnack({ open: true, message: "Please fill in item name and price" });
+  const handleAddExpense = async () => {
+    if (!newExpense.item || !newExpense.amount) {
+      setSnack({ open: true, message: "Please fill in item name and amount", severity: "warning" });
       return;
     }
 
-    if (parseFloat(newExpense.price) <= 0) {
-      setSnack({ open: true, message: "Price must be greater than 0" });
+    if (parseFloat(newExpense.amount) <= 0) {
+      setSnack({ open: true, message: "Amount must be greater than 0", severity: "warning" });
       return;
     }
 
-    setLoading(true);
+    if (!adminID) {
+      setSnack({ open: true, message: "Admin ID not found. Please log in again.", severity: "error" });
+      return;
+    }
 
-    setTimeout(() => {
+    try {
+      const expenseData = {
+        ...newExpense,
+        amount: parseFloat(newExpense.amount),
+        date: new Date(newExpense.date).toISOString(),
+        school: adminID
+      };
+
       if (editMode && currentExpense) {
         // Update existing expense
-        const updatedExpenses = expenses.map(exp =>
-          exp.id === currentExpense.id
-            ? { ...exp, ...newExpense }
-            : exp
-        );
-        setExpenses(updatedExpenses);
-        setSnack({ open: true, message: "Expense updated successfully" });
+        await dispatch(updateExpenseDetails(currentExpense._id, expenseData));
       } else {
         // Add new expense
-        const expense = {
-          id: Date.now(),
-          ...newExpense,
-          createdAt: new Date().toISOString()
-        };
-        setExpenses([expense, ...expenses]);
-        setSnack({ open: true, message: "Expense added successfully" });
+        await dispatch(addNewExpense(expenseData));
       }
 
-      setLoading(false);
       handleCloseDialog();
-    }, 500);
+    } catch (err) {
+      console.error("Failed to save expense:", err);
+      setSnack({ open: true, message: "Failed to save expense", severity: "error" });
+    }
   };
 
-  const handleDeleteExpense = (id) => {
+  const handleDeleteExpense = async (expenseId) => {
     if (!window.confirm("Are you sure you want to delete this expense?")) {
       return;
     }
 
-    setLoading(true);
-    setTimeout(() => {
-      const updatedExpenses = expenses.filter(exp => exp.id !== id);
-      setExpenses(updatedExpenses);
-      setSnack({ open: true, message: "Expense deleted successfully" });
-      setLoading(false);
-    }, 300);
+    if (!adminID) {
+      setSnack({ open: true, message: "Admin ID not found", severity: "error" });
+      return;
+    }
+
+    try {
+      await dispatch(deleteExpenseRecord(expenseId, adminID));
+    } catch (err) {
+      console.error("Failed to delete expense:", err);
+      setSnack({ open: true, message: "Failed to delete expense", severity: "error" });
+    }
   };
 
   const formatDate = (dateStr) => {
@@ -282,6 +331,33 @@ const Expenses = () => {
       return dateStr;
     }
   };
+
+  const categoryOptions = [
+    { value: "stationery", label: "Stationery", color: "#1976d2" },
+    { value: "electricity", label: "Electricity", color: "#2e7d32" },
+    { value: "rent", label: "Rent", color: "#ed6c02" },
+    { value: "maintenance", label: "Maintenance", color: "#9c27b0" },
+    { value: "salary", label: "Salary", color: "#d32f2f" },
+    { value: "other", label: "Other", color: "#616161" }
+  ];
+
+  const getCategoryColor = (category) => {
+    const found = categoryOptions.find(c => c.value === category);
+    return found ? found.color : "#616161";
+  };
+
+  const getCategorySummary = () => {
+    const summary = {};
+    categoryOptions.forEach(cat => {
+      const total = filteredExpenses
+        .filter(exp => exp.category === cat.value)
+        .reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
+      summary[cat.value] = total;
+    });
+    return summary;
+  };
+
+  const categorySummary = getCategorySummary();
 
   return (
     <Box sx={{ p: 3, backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
@@ -315,9 +391,30 @@ const Expenses = () => {
                     label="Month"
                     value={monthFilter}
                     onChange={(e) => setMonthFilter(e.target.value)}
+                    disabled={loading}
                   >
                     {monthOptions.map(m => (
                       <MenuItem key={m} value={m}>{m}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <FormControl size="small" sx={{ minWidth: 140 }}>
+                  <InputLabel>Category</InputLabel>
+                  <Select
+                    label="Category"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    disabled={loading}
+                  >
+                    <MenuItem value="">All Categories</MenuItem>
+                    {categoryOptions.map(cat => (
+                      <MenuItem key={cat.value} value={cat.value}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: cat.color }} />
+                          {cat.label}
+                        </Box>
+                      </MenuItem>
                     ))}
                   </Select>
                 </FormControl>
@@ -328,6 +425,7 @@ const Expenses = () => {
                   onChange={(e) => setSearch(e.target.value)}
                   size="small"
                   sx={{ minWidth: 200 }}
+                  disabled={loading}
                   endAdornment={
                     <InputAdornment position="end">
                       <SearchIcon />
@@ -346,6 +444,7 @@ const Expenses = () => {
             onClick={handleOpenDialog}
             fullWidth
             size="large"
+            disabled={loading}
             sx={{ 
               height: '100%',
               backgroundColor: '#1976d2',
@@ -409,7 +508,71 @@ const Expenses = () => {
           </Card>
         </Grid>
 
+        <Grid item xs={12} sm={6} md={4}>
+          <Card sx={{
+            backgroundColor: 'white',
+            borderLeft: '4px solid #9c27b0',
+            boxShadow: 1
+          }}>
+            <CardContent>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    Categories
+                  </Typography>
+                  <Typography variant="h4" fontWeight="bold" color="#9c27b0">
+                    {Object.keys(categorySummary).filter(cat => categorySummary[cat] > 0).length}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Active categories
+                  </Typography>
+                </Box>
+                <CategoryIcon sx={{ fontSize: 48, color: '#9c27b0', opacity: 0.3 }} />
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
       </Grid>
+
+      {/* Category Breakdown */}
+      <Card sx={{ mb: 3, boxShadow: 2 }}>
+        <CardContent>
+          <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CategoryIcon /> Category Breakdown
+          </Typography>
+          <Grid container spacing={2}>
+            {categoryOptions.map(cat => {
+              const total = categorySummary[cat.value] || 0;
+              if (total === 0) return null;
+              
+              const percentage = getTotalExpenses > 0 ? (total / getTotalExpenses * 100).toFixed(1) : 0;
+              
+              return (
+                <Grid item xs={6} sm={4} md={2} key={cat.value}>
+                  <Card sx={{ 
+                    backgroundColor: cat.color + '10', 
+                    border: `1px solid ${cat.color}20`,
+                    height: '100%'
+                  }}>
+                    <CardContent sx={{ p: 2, textAlign: 'center' }}>
+                      <Typography variant="body2" color="text.secondary" gutterBottom>
+                        {cat.label}
+                      </Typography>
+                      <Typography variant="h6" fontWeight="bold" color={cat.color}>
+                        Rs. {total.toLocaleString()}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {percentage}%
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              );
+            })}
+          </Grid>
+        </CardContent>
+      </Card>
 
       {/* Expenses Table */}
       <Card sx={{ boxShadow: 2 }}>
@@ -442,8 +605,9 @@ const Expenses = () => {
                 <TableRow>
                   <TableCell><strong>Date</strong></TableCell>
                   <TableCell><strong>Item Name</strong></TableCell>
+                  <TableCell><strong>Category</strong></TableCell>
                   <TableCell><strong>Description</strong></TableCell>
-                  <TableCell align="right"><strong>Price (Rs.)</strong></TableCell>
+                  <TableCell align="right"><strong>Amount (Rs.)</strong></TableCell>
                   <TableCell align="center"><strong>Actions</strong></TableCell>
                 </TableRow>
               </TableHead>
@@ -451,7 +615,7 @@ const Expenses = () => {
               <TableBody>
                 {loading && filteredExpenses.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
+                    <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
                       <CircularProgress />
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
                         Loading expenses...
@@ -460,13 +624,13 @@ const Expenses = () => {
                   </TableRow>
                 ) : filteredExpenses.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
+                    <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
                       <ShoppingCartIcon sx={{ fontSize: 64, color: '#bdbdbd', mb: 2 }} />
                       <Typography variant="h6" color="text.secondary">
                         No expenses found
                       </Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        {search || monthFilter !== monthOptions[0] 
+                        {search || monthFilter !== monthOptions[0] || categoryFilter
                           ? 'Try adjusting your filters' 
                           : 'Click "Add New Expense" to get started'}
                       </Typography>
@@ -475,7 +639,7 @@ const Expenses = () => {
                 ) : (
                   filteredExpenses.map((expense) => (
                     <TableRow 
-                      key={expense.id}
+                      key={expense._id}
                       hover
                       sx={{ '&:last-child td': { borderBottom: 0 } }}
                     >
@@ -492,13 +656,24 @@ const Expenses = () => {
                         </Typography>
                       </TableCell>
                       <TableCell>
+                        <Chip
+                          label={categoryOptions.find(c => c.value === expense.category)?.label || "Other"}
+                          size="small"
+                          sx={{
+                            backgroundColor: getCategoryColor(expense.category) + '20',
+                            color: getCategoryColor(expense.category),
+                            fontWeight: 500
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
                         <Typography variant="body2" color="text.secondary">
                           {expense.description || "—"}
                         </Typography>
                       </TableCell>
                       <TableCell align="right">
                         <Typography variant="body1" fontWeight="600" color="#1976d2">
-                          Rs. {parseFloat(expense.price).toLocaleString()}
+                          Rs. {parseFloat(expense.amount).toLocaleString()}
                         </Typography>
                       </TableCell>
                       <TableCell align="center">
@@ -508,15 +683,17 @@ const Expenses = () => {
                               onClick={() => handleEditExpense(expense)}
                               size="small"
                               color="primary"
+                              disabled={loading}
                             >
                               <EditIcon />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Delete expense">
                             <IconButton
-                              onClick={() => handleDeleteExpense(expense.id)}
+                              onClick={() => handleDeleteExpense(expense._id)}
                               size="small"
                               color="error"
+                              disabled={loading}
                             >
                               <DeleteIcon />
                             </IconButton>
@@ -539,7 +716,7 @@ const Expenses = () => {
               <Grid container justifyContent="space-between" alignItems="center">
                 <Grid item>
                   <Typography variant="body2" color="text.secondary">
-                    Showing {filteredExpenses.length} of {expenses.length} expenses
+                    Showing {filteredExpenses.length} of {expensesList.length} expenses
                     {monthFilter && ` for ${monthFilter}`}
                   </Typography>
                 </Grid>
@@ -585,17 +762,45 @@ const Expenses = () => {
             margin="normal"
             variant="outlined"
             placeholder="e.g., Stationery, Electricity Bill"
+            disabled={loading}
           />
-          <TextField
-            label="Price (Rs.) *"
-            value={newExpense.price}
-            onChange={(e) => setNewExpense({ ...newExpense, price: e.target.value })}
-            type="number"
-            fullWidth
-            margin="normal"
-            variant="outlined"
-            inputProps={{ min: 0, step: "0.01" }}
-          />
+          
+          <Grid container spacing={2}>
+            <Grid item xs={6}>
+              <TextField
+                label="Amount (Rs.) *"
+                value={newExpense.amount}
+                onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
+                type="number"
+                fullWidth
+                margin="normal"
+                variant="outlined"
+                inputProps={{ min: 0, step: "0.01" }}
+                disabled={loading}
+              />
+            </Grid>
+            <Grid item xs={6}>
+              <FormControl fullWidth margin="normal">
+                <InputLabel>Category *</InputLabel>
+                <Select
+                  value={newExpense.category}
+                  onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value })}
+                  label="Category *"
+                  disabled={loading}
+                >
+                  {categoryOptions.map(cat => (
+                    <MenuItem key={cat.value} value={cat.value}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: cat.color }} />
+                        {cat.label}
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+          </Grid>
+
           <TextField
             label="Date *"
             type="date"
@@ -605,7 +810,9 @@ const Expenses = () => {
             fullWidth
             margin="normal"
             variant="outlined"
+            disabled={loading}
           />
+          
           <TextField
             label="Description"
             value={newExpense.description}
@@ -616,6 +823,7 @@ const Expenses = () => {
             multiline
             rows={3}
             placeholder="Additional details about this expense"
+            disabled={loading}
           />
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
@@ -626,7 +834,7 @@ const Expenses = () => {
             onClick={handleAddExpense} 
             variant="contained"
             disabled={loading}
-            startIcon={loading ? <CircularProgress size={20} /> : null}
+            startIcon={loading ? <CircularProgress size={20} /> : <AddIcon />}
           >
             {editMode ? 'Update Expense' : 'Add Expense'}
           </Button>
@@ -637,9 +845,15 @@ const Expenses = () => {
       <Snackbar
         open={snack.open}
         autoHideDuration={4000}
-        onClose={() => setSnack({ open: false, message: "" })}
+        onClose={() => setSnack({ open: false, message: "", severity: "success" })}
         message={snack.message}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        sx={{
+          '& .MuiSnackbarContent-root': {
+            backgroundColor: snack.severity === 'error' ? '#d32f2f' : 
+                            snack.severity === 'warning' ? '#ed6c02' : '#2e7d32'
+          }
+        }}
       />
     </Box>
   );

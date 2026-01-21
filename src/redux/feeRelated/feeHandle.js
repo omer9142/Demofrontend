@@ -76,7 +76,8 @@ export const createFee = (feeData) => async (dispatch) => {
 
 /**
  * Bulk create fees (generate challans)
- * payload: { adminID, classId, amount, dueDate, month, remarks }
+ * payload: { adminID, classIds?: [classId1, classId2], classId?, amount, dueDate, month, remarks }
+ * Now supports both single classId (backward compatibility) and multiple classIds
  */
 export const createBulkFees = (payload) => async (dispatch) => {
   dispatch(requestStart());
@@ -84,9 +85,13 @@ export const createBulkFees = (payload) => async (dispatch) => {
     const config = { headers: { "Content-Type": "application/json" } };
     const res = await axios.post(`${BASE}/fees/bulk-create`, payload, config);
     if (res.status === 201) {
-      // refresh
+      // Log the response for debugging
+      console.log("Bulk fees created:", res.data);
+      
+      // Refresh data
       dispatch(fetchFeeSummary(payload.adminID));
       dispatch(fetchFees(payload.adminID));
+      
       return res.data;
     } else {
       dispatch(requestFailed("Failed to create bulk fees"));

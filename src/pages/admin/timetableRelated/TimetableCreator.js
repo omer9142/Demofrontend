@@ -44,6 +44,8 @@ const TimetableCreator = () => {
   const [selectedClass, setSelectedClass] = useState("");
   const [grid, setGrid] = useState({});
   const [loading, setLoading] = useState(false);
+  const [loadingTimetable, setLoadingTimetable] = useState(false);
+  const [breakAfterPeriod, setBreakAfterPeriod] = useState(4); // Default: break after 4th period
 
   // ✅ Fetch all classes using Redux (like TimetableManager)
   useEffect(() => {
@@ -69,15 +71,63 @@ const TimetableCreator = () => {
 
     fetchSubjects();
 
-    // reset grid when class changes
-    const emptyGrid = {};
-    days.forEach((day) => {
-      emptyGrid[day] = {};
-      periods.forEach((_, idx) => {
-        emptyGrid[day][idx + 1] = "";
-      });
-    });
-    setGrid(emptyGrid);
+    // Fetch existing timetable if available
+    const fetchExistingTimetable = async () => {
+      setLoadingTimetable(true);
+      try {
+        const res = await axios.get(
+          `${process.env.REACT_APP_BASE_URL}/timetable/class/${selectedClass}`
+        );
+        
+        if (res.data && res.data.length > 0) {
+          // Load existing timetable into grid
+          const existingGrid = {};
+          days.forEach((day) => {
+            existingGrid[day] = {};
+            periods.forEach((_, idx) => {
+              existingGrid[day][idx + 1] = "";
+            });
+          });
+
+          res.data.forEach((entry) => {
+            if (existingGrid[entry.day]) {
+              existingGrid[entry.day][entry.periodNumber] = entry.subject;
+            }
+          });
+
+          setGrid(existingGrid);
+
+          // Set break position from existing data
+          if (res.data[0].breakAfterPeriod !== undefined) {
+            setBreakAfterPeriod(res.data[0].breakAfterPeriod);
+          }
+        } else {
+          // Initialize empty grid
+          const emptyGrid = {};
+          days.forEach((day) => {
+            emptyGrid[day] = {};
+            periods.forEach((_, idx) => {
+              emptyGrid[day][idx + 1] = "";
+            });
+          });
+          setGrid(emptyGrid);
+        }
+      } catch (err) {
+        console.error("Error fetching existing timetable:", err);
+        // Initialize empty grid on error
+        const emptyGrid = {};
+        days.forEach((day) => {
+          emptyGrid[day] = {};
+          periods.forEach((_, idx) => {
+            emptyGrid[day][idx + 1] = "";
+          });
+        });
+        setGrid(emptyGrid);
+      }
+      setLoadingTimetable(false);
+    };
+
+    fetchExistingTimetable();
   }, [selectedClass]);
 
   // Handle dropdown change in cell
@@ -118,7 +168,13 @@ const TimetableCreator = () => {
 
     try {
       setLoading(true);
-      await dispatch(saveTimetable({entries: timetableEntries, adminID: currentUser._id,}));
+      await dispatch(
+        saveTimetable({
+          entries: timetableEntries,
+          adminID: currentUser._id,
+          breakAfterPeriod: breakAfterPeriod, // Include break position
+        })
+      );
       alert("Timetable saved successfully!");
     } catch (err) {
       console.error("Error saving timetable:", err);
@@ -128,6 +184,90 @@ const TimetableCreator = () => {
     }
   };
 
+  // Helper function to render table headers with break column
+  const renderTableHeaders = () => {
+    const headers = [];
+    headers.push(
+      <TableCell key="day" sx={{ fontWeight: "bold" }}>
+        Day
+      </TableCell>
+    );
+
+    periods.forEach((period, index) => {
+      headers.push(
+        <TableCell key={index} align="center" sx={{ fontWeight: "bold" }}>
+          {period}
+        </TableCell>
+      );
+
+      // Add break column after the selected period
+      if (index + 1 === breakAfterPeriod) {
+        headers.push(
+          <TableCell
+            key="break"
+            align="center"
+            sx={{
+              fontWeight: "bold",
+              backgroundColor: "#f5f5f5",
+              color: "#1976d2",
+            }}
+          >
+            BREAK
+          </TableCell>
+        );
+      }
+    });
+
+    return headers;
+  };
+
+  // Helper function to render table cells with break column
+  const renderTableCells = (day) => {
+    const cells = [];
+
+    periods.forEach((_, colIndex) => {
+      cells.push(
+        <TableCell key={colIndex} align="center">
+          <FormControl fullWidth>
+            <Select
+              value={grid[day]?.[colIndex + 1] || ""}
+              onChange={(e) =>
+                handleCellChange(day, colIndex + 1, e.target.value)
+              }
+              displayEmpty
+            >
+              <MenuItem value="">--</MenuItem>
+              {subjects.map((sub) => (
+                <MenuItem key={sub._id} value={sub._id}>
+                  {sub.subName}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </TableCell>
+      );
+
+      // Add break cell after the selected period
+      if (colIndex + 1 === breakAfterPeriod) {
+        cells.push(
+          <TableCell
+            key="break"
+            align="center"
+            sx={{
+              backgroundColor: "#f5f5f5",
+              fontStyle: "italic",
+              color: "#666",
+            }}
+          >
+            Break
+          </TableCell>
+        );
+      }
+    });
+
+    return cells;
+  };
+
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h5" gutterBottom>
@@ -135,7 +275,7 @@ const TimetableCreator = () => {
       </Typography>
 
       {/* Class Selector */}
-      <FormControl fullWidth sx={{ mb: 3 }}>
+      <FormControl fullWidth sx={{ mb: 2 }}>
         <InputLabel>Select Class</InputLabel>
         <Select
           value={selectedClass}
@@ -151,7 +291,24 @@ const TimetableCreator = () => {
         </Select>
       </FormControl>
 
-      {classesLoading || loading ? (
+      {/* Break Position Selector */}
+      <FormControl fullWidth sx={{ mb: 3 }}>
+        <InputLabel>Break After Period</InputLabel>
+        <Select
+          value={breakAfterPeriod}
+          label="Break After Period"
+          onChange={(e) => setBreakAfterPeriod(e.target.value)}
+        >
+          {periods.map((period, index) => (
+            <MenuItem key={index} value={index + 1}>
+              After {period}
+            </MenuItem>
+          ))}
+          <MenuItem value={0}>No Break</MenuItem>
+        </Select>
+      </FormControl>
+
+      {classesLoading || loading || loadingTimetable ? (
         <CircularProgress />
       ) : (
         selectedClass && (
@@ -159,44 +316,14 @@ const TimetableCreator = () => {
             <TableContainer component={Paper}>
               <Table>
                 <TableHead>
-                  <TableRow>
-                    <TableCell>Day</TableCell>
-                    {periods.map((period, index) => (
-                      <TableCell key={index} align="center">
-                        {period}
-                      </TableCell>
-                    ))}
-                  </TableRow>
+                  <TableRow>{renderTableHeaders()}</TableRow>
                 </TableHead>
 
                 <TableBody>
                   {days.map((day, rowIndex) => (
                     <TableRow key={rowIndex}>
-                      <TableCell>{day}</TableCell>
-                      {periods.map((_, colIndex) => (
-                        <TableCell key={colIndex} align="center">
-                          <FormControl fullWidth>
-                            <Select
-                              value={grid[day]?.[colIndex + 1] || ""}
-                              onChange={(e) =>
-                                handleCellChange(
-                                  day,
-                                  colIndex + 1,
-                                  e.target.value
-                                )
-                              }
-                              displayEmpty
-                            >
-                              <MenuItem value="">--</MenuItem>
-                              {subjects.map((sub) => (
-                                <MenuItem key={sub._id} value={sub._id}>
-                                  {sub.subName}
-                                </MenuItem>
-                              ))}
-                            </Select>
-                          </FormControl>
-                        </TableCell>
-                      ))}
+                      <TableCell sx={{ fontWeight: "bold" }}>{day}</TableCell>
+                      {renderTableCells(day)}
                     </TableRow>
                   ))}
                 </TableBody>

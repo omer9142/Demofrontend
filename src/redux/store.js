@@ -11,6 +11,8 @@ import financeReducer from './financeRelated/financeSlice';
 import feeReducer  from './feeRelated/feeSlice';
 import {attendanceTrackerReducer} from './AttendanceTracker/attendanceTrackerSlice';
 import { studentHealthReducer } from './studentHealthRelated/studentHealthSlice';
+import { expensesReducer } from './expensesRelated/expensesSlice';
+import { salariesReducer } from './salariesRelated/salariesSlice';
 
 const store = configureStore({
     reducer: {
@@ -26,6 +28,8 @@ const store = configureStore({
         fee: feeReducer,
         attendanceTracker: attendanceTrackerReducer,
         studentHealth: studentHealthReducer,
+        expenses: expensesReducer,
+        salaries: salariesReducer,
     },
 });
 
