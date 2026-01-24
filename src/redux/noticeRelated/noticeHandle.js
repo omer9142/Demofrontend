@@ -6,11 +6,19 @@ import {
     getError
 } from './noticeSlice';
 
-export const getAllNotices = (id, address) => async (dispatch) => {
+export const getAllNotices = (id, address, role = null) => async (dispatch) => {
     dispatch(getRequest());
 
     try {
-        const result = await axios.get(`${process.env.REACT_APP_BASE_URL}/${address}List/${id}`);
+        let url = `${process.env.REACT_APP_BASE_URL}/${address}List/${id}`;
+        
+        // Add role query parameter if provided
+        if (role) {
+            url += `?role=${role}`;
+        }
+        
+        const result = await axios.get(url);
+        
         if (result.data.message) {
             dispatch(getFailed(result.data.message));
         } else {

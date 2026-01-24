@@ -9,10 +9,12 @@ import timetableReducer  from './timetableRelated/timetableSlice';
 import marksReducer from './marksRelated/marksSlice';
 import financeReducer from './financeRelated/financeSlice';
 import feeReducer  from './feeRelated/feeSlice';
-import {attendanceTrackerReducer} from './AttendanceTracker/attendanceTrackerSlice';
+import { attendanceTrackerReducer } from './AttendanceTracker/attendanceTrackerSlice';
 import { studentHealthReducer } from './studentHealthRelated/studentHealthSlice';
 import { expensesReducer } from './expensesRelated/expensesSlice';
 import { salariesReducer } from './salariesRelated/salariesSlice';
+import { libraryReducer } from './libraryRelated/librarySlice';
+import { profitReducer } from './ProfitRelated/profitSlice';
 
 const store = configureStore({
     reducer: {
@@ -30,6 +32,8 @@ const store = configureStore({
         studentHealth: studentHealthReducer,
         expenses: expensesReducer,
         salaries: salariesReducer,
+        library: libraryReducer,
+        profit: profitReducer,
     },
 });
 

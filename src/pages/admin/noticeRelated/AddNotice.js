@@ -1,45 +1,92 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { addStuff } from '../../../redux/userRelated/userHandle';
+import axios from 'axios';
 import { underControl } from '../../../redux/userRelated/userSlice';
 import { CircularProgress } from '@mui/material';
 import Popup from '../../../components/Popup';
+import DescriptionIcon from '@mui/icons-material/Description';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 
 const AddNotice = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { status, response, error } = useSelector(state => state.user);
   const { currentUser } = useSelector(state => state.user);
 
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [date, setDate] = useState('');
-  const adminID = currentUser._id
-
+  const [targetAudience, setTargetAudience] = useState('Both');
+  const [pdfFile, setPdfFile] = useState(null);
+  const [pdfFileName, setPdfFileName] = useState('');
+  
   const [loader, setLoader] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
   const [message, setMessage] = useState("");
 
-  const fields = { title, details, date, adminID };
-  const address = "Notice"
-
-  const submitHandler = (event) => {
-    event.preventDefault();
-    setLoader(true);
-    dispatch(addStuff(fields, address));
+  const handleFileChange = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      if (file.type !== 'application/pdf') {
+        setMessage("Only PDF files are allowed");
+        setShowPopup(true);
+        event.target.value = '';
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) { // 10MB
+        setMessage("File size must be less than 10MB");
+        setShowPopup(true);
+        event.target.value = '';
+        return;
+      }
+      setPdfFile(file);
+      setPdfFileName(file.name);
+    }
   };
 
-  useEffect(() => {
-    if (status === 'added') {
-      navigate('/Admin/notices');
-      dispatch(underControl())
-    } else if (status === 'error') {
-      setMessage("Network Error")
-      setShowPopup(true)
-      setLoader(false)
+  const removeFile = () => {
+    setPdfFile(null);
+    setPdfFileName('');
+    document.getElementById('pdfFileInput').value = '';
+  };
+
+  const submitHandler = async (event) => {
+    event.preventDefault();
+    setLoader(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('details', details);
+      formData.append('date', date);
+      formData.append('adminID', currentUser._id);
+      formData.append('targetAudience', targetAudience);
+      
+      if (pdfFile) {
+        formData.append('pdfFile', pdfFile);
+      }
+
+      const response = await axios.post(
+        `${process.env.REACT_APP_BASE_URL}/NoticeCreate`,
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
+
+      if (response.data) {
+        navigate('/Admin/notices');
+        dispatch(underControl());
+      }
+    } catch (error) {
+      console.error('Error creating notice:', error);
+      setMessage(error.response?.data?.message || "Network Error");
+      setShowPopup(true);
+      setLoader(false);
     }
-  }, [status, navigate, error, response, dispatch]);
+  };
 
   return (
     <div style={styles.container}>
@@ -80,6 +127,51 @@ const AddNotice = () => {
               onChange={(event) => setDate(event.target.value)}
               required 
             />
+          </div>
+
+          <div style={styles.inputGroup}>
+            <label style={styles.label}>Target Audience</label>
+            <select 
+              style={styles.select} 
+              value={targetAudience}
+              onChange={(event) => setTargetAudience(event.target.value)}
+              required
+            >
+              <option value="Both">Both (Teachers & Students)</option>
+              <option value="Teachers">Teachers Only</option>
+              <option value="Students">Students Only</option>
+            </select>
+          </div>
+
+          <div style={styles.inputGroup}>
+            <label style={styles.label}>Attach PDF (Optional)</label>
+            <div style={styles.fileUploadContainer}>
+              <input
+                id="pdfFileInput"
+                type="file"
+                accept="application/pdf"
+                onChange={handleFileChange}
+                style={styles.fileInput}
+              />
+              <label htmlFor="pdfFileInput" style={styles.fileLabel}>
+                <CloudUploadIcon style={{ marginRight: '8px' }} />
+                Choose PDF File
+              </label>
+              {pdfFileName && (
+                <div style={styles.fileInfo}>
+                  <DescriptionIcon style={{ fontSize: '18px', marginRight: '6px' }} />
+                  <span style={styles.fileName}>{pdfFileName}</span>
+                  <button 
+                    type="button" 
+                    onClick={removeFile}
+                    style={styles.removeButton}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+            </div>
+            <p style={styles.hint}>Maximum file size: 10MB</p>
           </div>
 
           <button style={styles.button} type="submit" disabled={loader}>
@@ -145,9 +237,75 @@ const styles = {
     transition: 'border 0.2s',
     fontFamily: 'inherit'
   },
+  select: {
+    padding: '12px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    fontSize: '16px',
+    outline: 'none',
+    transition: 'border 0.2s',
+    fontFamily: 'inherit',
+    backgroundColor: 'white',
+    cursor: 'pointer'
+  },
   textarea: {
     resize: 'vertical',
     minHeight: '80px'
+  },
+  fileUploadContainer: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px'
+  },
+  fileInput: {
+    display: 'none'
+  },
+  fileLabel: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '12px 20px',
+    backgroundColor: '#f5f5f5',
+    border: '2px dashed #ddd',
+    borderRadius: '4px',
+    fontSize: '14px',
+    fontWeight: '500',
+    color: '#666',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+    textAlign: 'center'
+  },
+  fileInfo: {
+    display: 'flex',
+    alignItems: 'center',
+    padding: '10px',
+    backgroundColor: '#e3f2fd',
+    borderRadius: '4px',
+    border: '1px solid #90caf9'
+  },
+  fileName: {
+    flex: 1,
+    fontSize: '14px',
+    color: '#1976d2',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap'
+  },
+  removeButton: {
+    marginLeft: '10px',
+    padding: '4px 8px',
+    backgroundColor: '#f44336',
+    color: 'white',
+    border: 'none',
+    borderRadius: '3px',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 'bold'
+  },
+  hint: {
+    fontSize: '12px',
+    color: '#999',
+    margin: '0'
   },
   button: {
     padding: '12px',
@@ -162,23 +320,5 @@ const styles = {
     marginTop: '10px'
   }
 };
-
-// Add hover and focus effects
-Object.assign(styles.input, {
-  ':focus': {
-    borderColor: '#1976d2',
-    boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.1)'
-  }
-});
-
-Object.assign(styles.button, {
-  ':hover': {
-    backgroundColor: '#1565c0'
-  },
-  ':disabled': {
-    backgroundColor: '#90caf9',
-    cursor: 'not-allowed'
-  }
-});
 
 export default AddNotice;

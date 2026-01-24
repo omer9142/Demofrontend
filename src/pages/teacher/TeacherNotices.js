@@ -1,4 +1,3 @@
-// src/pages/Teacher/TeacherShowNotices.jsx
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -17,10 +16,14 @@ import {
     Stack,
     useMediaQuery,
     useTheme,
-    Container
+    Container,
+    IconButton,
+    Button
 } from '@mui/material';
 import AnnouncementIcon from '@mui/icons-material/Announcement';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import DownloadIcon from '@mui/icons-material/Download';
 import { getAllNotices } from '../../redux/noticeRelated/noticeHandle';
 import { StyledTableCell, StyledTableRow } from '../../components/styles';
 import ScrollToTop from '../../components/ScrollToTop';
@@ -35,10 +38,29 @@ const TeacherShowNotices = () => {
 
     useEffect(() => {
         if (currentUser?._id) {
-            // Fetch notices for the teacher's school
-            dispatch(getAllNotices(currentUser.school._id || currentUser.school, "Notice"));
+            // Fetch notices with Teacher role filter
+            dispatch(getAllNotices(currentUser.school._id || currentUser.school, "Notice", "Teacher"));
         }
     }, [currentUser, dispatch]);
+
+    const handleDownloadPDF = async (url, title) => {
+        try {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = `${title}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(blobUrl);
+        } catch (error) {
+            console.error('Download error:', error);
+            // Fallback to opening in new tab if download fails
+            window.open(url, '_blank');
+        }
+    };
 
     if (loading) {
         return (
@@ -85,6 +107,8 @@ const TeacherShowNotices = () => {
             details: notice.details,
             date: dateString,
             id: notice._id,
+            targetAudience: notice.targetAudience,
+            pdfFile: notice.pdfFile
         };
     });
 
@@ -109,6 +133,33 @@ const TeacherShowNotices = () => {
                         <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                             {notice.details}
                         </Typography>
+
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Chip 
+                                label={notice.targetAudience === 'Both' ? 'All' : notice.targetAudience}
+                                size="small"
+                                sx={{ 
+                                    bgcolor: notice.targetAudience === 'Teachers' ? '#e8f5e9' : '#f3e5f5',
+                                    color: notice.targetAudience === 'Teachers' ? '#2e7d32' : '#7b1fa2'
+                                }}
+                            />
+                            
+                            {notice.pdfFile && (
+                                <Button
+                                    variant="contained"
+                                    startIcon={<PictureAsPdfIcon />}
+                                    onClick={() => handleDownloadPDF(notice.pdfFile.url, notice.title)}
+                                    size="small"
+                                    sx={{
+                                        bgcolor: '#d32f2f',
+                                        '&:hover': { bgcolor: '#b71c1c' },
+                                        textTransform: 'none'
+                                    }}
+                                >
+                                    View PDF
+                                </Button>
+                            )}
+                        </Box>
                     </Stack>
                 </CardContent>
             </Card>
@@ -143,6 +194,12 @@ const TeacherShowNotices = () => {
                             <StyledTableCell sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
                                 Date
                             </StyledTableCell>
+                            <StyledTableCell sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
+                                For
+                            </StyledTableCell>
+                            <StyledTableCell sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
+                                Attachment
+                            </StyledTableCell>
                         </StyledTableRow>
                     </TableHead>
 
@@ -162,6 +219,30 @@ const TeacherShowNotices = () => {
                                         size="small"
                                         sx={{ bgcolor: '#f5f5f5' }}
                                     />
+                                </StyledTableCell>
+                                <StyledTableCell>
+                                    <Chip 
+                                        label={row.targetAudience === 'Both' ? 'All' : row.targetAudience}
+                                        size="small"
+                                        sx={{ 
+                                            bgcolor: row.targetAudience === 'Teachers' ? '#e8f5e9' : '#f3e5f5',
+                                            color: row.targetAudience === 'Teachers' ? '#2e7d32' : '#7b1fa2'
+                                        }}
+                                    />
+                                </StyledTableCell>
+                                <StyledTableCell>
+                                    {row.pdfFile ? (
+                                        <IconButton
+                                            onClick={() => handleDownloadPDF(row.pdfFile.url, row.title)}
+                                            sx={{ color: '#d32f2f' }}
+                                        >
+                                            <PictureAsPdfIcon />
+                                        </IconButton>
+                                    ) : (
+                                        <Typography variant="body2" color="textSecondary">
+                                            No file
+                                        </Typography>
+                                    )}
                                 </StyledTableCell>
                             </StyledTableRow>
                         ))}

@@ -56,6 +56,9 @@ import AdminAttendanceTracker from './AttendanceTracker/AdminAttendanceTracker';
 
 import StudentHealthForm from './studentRelated/StudentHealthForm';
 
+import ShowLibraryBooks from './LibraryRelated/ShowLibraryBooks';
+import SellBook from './LibraryRelated/SellBook';
+
 const AdminDashboard = () => {
     const isMobile = useMediaQuery('(max-width: 768px)');
     // Open by default on desktop, closed on mobile
@@ -189,6 +192,10 @@ const AdminDashboard = () => {
 
                     {/* Student Health Management */}
                     <Route path="/Admin/students/:studentId/health" element={<StudentHealthForm />} />
+
+                    {/* Library Management */}
+                    <Route path="/Admin/library/books" element={<ShowLibraryBooks />} />
+                    <Route path="/Admin/library/sell" element={<SellBook />} />
 
                     <Route path="/logout" element={<Logout />} />
                 </Routes>

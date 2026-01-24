@@ -22,6 +22,7 @@ import ScheduleIcon from "@mui/icons-material/Schedule";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import TrendingUp from "@mui/icons-material/TrendingUp";
 import MasterSubjectManager from "./subjectRelated/MasterSubjectManager";
+import { LibraryBooks } from "@mui/icons-material";
 
 
 const SideBar = () => {
@@ -168,6 +169,18 @@ const SideBar = () => {
             />
           </ListItemIcon>
           <ListItemText primary="Subject Manager" />
+        </ListItemButton>
+        <ListItemButton onClick={handleNavigation("/Admin/library/books")}>
+          <ListItemIcon>
+            <LibraryBooks
+              color={
+                location.pathname.startsWith("/Admin/library/books")
+                  ? "primary"
+                  : "inherit"
+              }
+            />
+          </ListItemIcon>
+          <ListItemText primary="Library" />
         </ListItemButton>
 
         <ListItemButton onClick={handleNavigation("/Admin/complains")}>

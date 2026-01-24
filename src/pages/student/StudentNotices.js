@@ -8,19 +8,20 @@ import {
     TableContainer,
     TableHead,
     Typography,
-    Card,
-    CardContent,
     CircularProgress,
     Alert,
     Chip,
-    Stack,
     useMediaQuery,
     useTheme,
     Container,
-    Divider
+    Divider,
+    Button,
+    IconButton
 } from '@mui/material';
 import AnnouncementIcon from '@mui/icons-material/Announcement';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import DownloadIcon from '@mui/icons-material/Download';
 import { getAllNotices } from '../../redux/noticeRelated/noticeHandle';
 import { StyledTableCell, StyledTableRow } from '../../components/styles';
 import ScrollToTop from '../../components/ScrollToTop';
@@ -35,10 +36,29 @@ const StudentShowNotices = () => {
 
     useEffect(() => {
         if (currentUser?._id) {
-            // Fetch notices for the student's school
-            dispatch(getAllNotices(currentUser.school._id || currentUser.school, "Notice"));
+            // Fetch notices with Student role filter
+            dispatch(getAllNotices(currentUser.school._id || currentUser.school, "Notice", "Student"));
         }
     }, [currentUser, dispatch]);
+
+    const handleDownloadPDF = async (url, title) => {
+        try {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = `${title}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(blobUrl);
+        } catch (error) {
+            console.error('Download error:', error);
+            // Fallback to opening in new tab if download fails
+            window.open(url, '_blank');
+        }
+    };
 
     if (loading) {
         return (
@@ -85,10 +105,12 @@ const StudentShowNotices = () => {
             details: notice.details,
             date: dateString,
             id: notice._id,
+            targetAudience: notice.targetAudience,
+            pdfFile: notice.pdfFile
         };
     });
 
-    // Mobile View - Unified Component
+    // Mobile View
     const MobileNoticesView = () => (
         <Paper 
             sx={{ 
@@ -101,7 +123,6 @@ const StudentShowNotices = () => {
                 bgcolor: 'background.paper'
             }}
         >
-            {/* Header */}
             <Box sx={{ 
                 p: 2.5, 
                 bgcolor: '#000', 
@@ -132,28 +153,17 @@ const StudentShowNotices = () => {
                 </Box>
             </Box>
 
-            {/* Notices Content */}
             <Box sx={{ 
                 maxHeight: '70vh',
                 overflowY: 'auto',
-                '&::-webkit-scrollbar': {
-                    width: '8px',
-                },
-                '&::-webkit-scrollbar-track': {
-                    background: '#f1f1f1',
-                },
-                '&::-webkit-scrollbar-thumb': {
-                    background: '#888',
-                    borderRadius: '4px',
-                },
-                '&::-webkit-scrollbar-thumb:hover': {
-                    background: '#555',
-                }
+                '&::-webkit-scrollbar': { width: '8px' },
+                '&::-webkit-scrollbar-track': { background: '#f1f1f1' },
+                '&::-webkit-scrollbar-thumb': { background: '#888', borderRadius: '4px' },
+                '&::-webkit-scrollbar-thumb:hover': { background: '#555' }
             }}>
                 {noticeRows.map((notice, index) => (
                     <Box key={notice.id}>
                         <Box sx={{ p: 2.5 }}>
-                            {/* Notice Header */}
                             <Box sx={{ 
                                 display: 'flex', 
                                 alignItems: 'flex-start', 
@@ -187,7 +197,6 @@ const StudentShowNotices = () => {
                                 />
                             </Box>
 
-                            {/* Notice Details */}
                             <Box sx={{ 
                                 bgcolor: 'grey.50',
                                 borderRadius: 1.5,
@@ -208,12 +217,41 @@ const StudentShowNotices = () => {
                                 </Typography>
                             </Box>
 
-                            {/* Notice Footer */}
+                            {notice.pdfFile && (
+                                <Box sx={{ mt: 1.5 }}>
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<PictureAsPdfIcon />}
+                                        endIcon={<DownloadIcon />}
+                                        onClick={() => handleDownloadPDF(notice.pdfFile.url, notice.title)}
+                                        size="small"
+                                        sx={{
+                                            bgcolor: '#d32f2f',
+                                            '&:hover': { bgcolor: '#b71c1c' },
+                                            textTransform: 'none',
+                                            fontSize: '0.85rem'
+                                        }}
+                                    >
+                                        View/Download PDF
+                                    </Button>
+                                </Box>
+                            )}
+
                             <Box sx={{ 
                                 display: 'flex', 
-                                justifyContent: 'flex-end', 
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
                                 mt: 1.5
                             }}>
+                                <Chip 
+                                    label={notice.targetAudience === 'Both' ? 'All' : notice.targetAudience}
+                                    size="small"
+                                    sx={{ 
+                                        bgcolor: notice.targetAudience === 'Students' ? '#e3f2fd' : '#f3e5f5',
+                                        color: notice.targetAudience === 'Students' ? '#1976d2' : '#7b1fa2',
+                                        fontSize: '0.75rem'
+                                    }}
+                                />
                                 <Typography 
                                     variant="caption" 
                                     sx={{ 
@@ -227,19 +265,13 @@ const StudentShowNotices = () => {
                             </Box>
                         </Box>
                         
-                        {/* Divider between notices (except last) */}
                         {index < noticeRows.length - 1 && (
-                            <Divider sx={{ 
-                                mx: 2.5, 
-                                borderColor: 'grey.300',
-                                opacity: 0.6
-                            }} />
+                            <Divider sx={{ mx: 2.5, borderColor: 'grey.300', opacity: 0.6 }} />
                         )}
                     </Box>
                 ))}
             </Box>
 
-            {/* Footer */}
             <Box sx={{ 
                 p: 2, 
                 bgcolor: 'grey.50',
@@ -282,6 +314,12 @@ const StudentShowNotices = () => {
                             <StyledTableCell sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
                                 Date
                             </StyledTableCell>
+                            <StyledTableCell sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
+                                For
+                            </StyledTableCell>
+                            <StyledTableCell sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
+                                Attachment
+                            </StyledTableCell>
                         </StyledTableRow>
                     </TableHead>
 
@@ -301,6 +339,30 @@ const StudentShowNotices = () => {
                                         size="small"
                                         sx={{ bgcolor: '#f5f5f5' }}
                                     />
+                                </StyledTableCell>
+                                <StyledTableCell>
+                                    <Chip 
+                                        label={row.targetAudience === 'Both' ? 'All' : row.targetAudience}
+                                        size="small"
+                                        sx={{ 
+                                            bgcolor: row.targetAudience === 'Students' ? '#e3f2fd' : '#f3e5f5',
+                                            color: row.targetAudience === 'Students' ? '#1976d2' : '#7b1fa2'
+                                        }}
+                                    />
+                                </StyledTableCell>
+                                <StyledTableCell>
+                                    {row.pdfFile ? (
+                                        <IconButton
+                                            onClick={() => handleDownloadPDF(row.pdfFile.url, row.title)}
+                                            sx={{ color: '#d32f2f' }}
+                                        >
+                                            <PictureAsPdfIcon />
+                                        </IconButton>
+                                    ) : (
+                                        <Typography variant="body2" color="textSecondary">
+                                            No file
+                                        </Typography>
+                                    )}
                                 </StyledTableCell>
                             </StyledTableRow>
                         ))}
@@ -323,11 +385,7 @@ const StudentShowNotices = () => {
                     mb: 4
                 }}
             >
-                {isMobile ? (
-                    <MobileNoticesView />
-                ) : (
-                    <DesktopNoticesTable />
-                )}
+                {isMobile ? <MobileNoticesView /> : <DesktopNoticesTable />}
             </Container>
         </>
     );

@@ -9,6 +9,7 @@ import FinanceHome from './FinanceHome';
 import FinanceProfile from './FinanceProfile';
 import Expenses from './Expenses';
 import TeacherSalaries from './teacherSalaries';
+import SchoolProfitDashboard from './SchoolProfitDashboard';
 import ScrollWrapper from '../../components/ScrollWrapper';
 import FinanceAccountMenu from '../../components/FinanceAccountMenu';
 import FinanceSidebar from './financeSidebar';
@@ -114,6 +115,7 @@ const FinanceDashboard = () => {
                             <Route path="/Finance/teacher-salaries" element={<TeacherSalaries />} />
                             <Route path="/Finance/profile" element={<FinanceProfile />} />
                             <Route path="/logout" element={<Logout />} />
+                            <Route path="/Finance/profit-dashboard" element={<SchoolProfitDashboard />} />
                             <Route path="*" element={<Navigate to="/Finance/dashboard" />} />
                         </Routes>
                     </ScrollWrapper>
