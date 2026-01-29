@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   fetchFees,
@@ -7,7 +7,7 @@ import {
   deleteFee,
   createFee,
   createBulkFees,
-  markOverdueFees,
+  // Remove: markOverdueFees, // ← Not used
 } from "../../redux/feeRelated/feeHandle";
 import { getAllSclasses } from "../../redux/sclassRelated/sclassHandle";
 
@@ -23,7 +23,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper,
+  // Remove: Paper, // ← Not used
   Select,
   MenuItem,
   IconButton,
@@ -43,16 +43,16 @@ import {
   InputAdornment,
   Stack,
   Chip,
-  LinearProgress,
+  // Remove: LinearProgress, // ← Not used
   Divider,
   Avatar,
   useTheme,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
-import AddIcon from "@mui/icons-material/Add";
+// Remove: AddIcon, // ← Not used
 import DownloadIcon from "@mui/icons-material/Download";
-import FilterListIcon from "@mui/icons-material/FilterList";
+// Remove: FilterListIcon, // ← Not used
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import SearchIcon from "@mui/icons-material/Search";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
@@ -180,6 +180,12 @@ const FinanceHome = () => {
   const { currentUser } = useSelector((state) => state.user);
   const { sclassesList = [] } = useSelector((state) => state.sclass) || {};
 
+  // ✅ OPTIMIZATION: Local state for instant UI updates
+  const [localFees, setLocalFees] = useState([]);
+  
+  // ✅ Track pending updates to show loading state
+  const [pendingUpdates, setPendingUpdates] = useState(new Set());
+
   const getAdminID = () => {
     if (currentUser?.adminID) {
       return currentUser.adminID;
@@ -242,6 +248,11 @@ const FinanceHome = () => {
     dispatch(fetchFeeSummary(adminID));
     dispatch(getAllSclasses(adminID, "sclass"));
   }, [dispatch, adminID]);
+
+  // ✅ OPTIMIZATION: Sync local state with Redux fees
+  useEffect(() => {
+    setLocalFees(fees);
+  }, [fees]);
 
   // FIXED: Only set default month on initial load, not on every fees update
   useEffect(() => {
@@ -440,8 +451,9 @@ const FinanceHome = () => {
     "July", "August", "September", "October", "November", "December"
   ];
 
+  // ✅ OPTIMIZATION: Use localFees instead of fees for filtering
   const filteredFees = useMemo(() => {
-    let filtered = fees;
+    let filtered = localFees;
 
     // ✅ FIX: Only filter by month if selectedMonth exists AND is not empty string
     if (selectedMonth && selectedMonth !== "") {
@@ -490,12 +502,12 @@ const FinanceHome = () => {
     }
 
     return filtered;
-  }, [fees, search, filterStatus, selectedMonth]);
+  }, [localFees, search, filterStatus, selectedMonth]);
 
 
   const computedSummary = useMemo(() => {
     const filteredByMonth = selectedMonth
-  ? fees.filter(fee => {
+  ? localFees.filter(fee => {
       if (!fee.month) return false;
       const [month, year] = selectedMonth.split('/').map(Number);
       const monthNames = [
@@ -506,7 +518,7 @@ const FinanceHome = () => {
       const checkMonth = monthNames[month - 1].toLowerCase();
       return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
     })
-  : fees;
+  : localFees;
 
 
     const totalFees = filteredByMonth.length;
@@ -524,11 +536,11 @@ const FinanceHome = () => {
     });
 
     return { totalFees, paidCount, unpaidCount, overdueCount };
-  }, [fees, filteredFees, selectedMonth]);
+  }, [localFees, filteredFees, selectedMonth]);
 
   const getTotalAccumulatedAmount = useMemo(() => {
     const filteredByMonth = selectedMonth
-  ? fees.filter(fee => {
+  ? localFees.filter(fee => {
       if (!fee.month) return false;
       const [month, year] = selectedMonth.split('/').map(Number);
       const monthNames = [
@@ -539,7 +551,7 @@ const FinanceHome = () => {
       const checkMonth = monthNames[month - 1].toLowerCase();
       return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
     })
-  : fees;
+  : localFees;
 
 
     const totalAmount = filteredByMonth.reduce((sum, fee) => {
@@ -560,7 +572,7 @@ const FinanceHome = () => {
       accumulatedAmount: accumulatedAmount,
       count: filteredByMonth.length
     };
-  }, [fees, filteredFees, selectedMonth]);
+  }, [localFees, filteredFees, selectedMonth]);
 
   const applyFilters = () => {
     // Client-side filtering is automatic
@@ -571,23 +583,54 @@ const FinanceHome = () => {
     setSearch("");
   };
 
-  const handleStatusChange = async (feeId, newStatus, fee) => {
-    try {
-      setLoadingAction(true);
-      const paymentDate = newStatus === "Paid" ? new Date().toISOString() : null;
-      const updateData = {
-        status: newStatus,
-        paymentDate
+  // ✅ OPTIMIZATION: Debounced summary refresh to avoid excessive API calls
+  const debouncedRefreshSummary = useCallback(
+    (() => {
+      let timeoutId;
+      return () => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          dispatch(fetchFeeSummary(adminID));
+        }, 2000); // Refresh summary 2 seconds after last update
       };
+    })(),
+    [dispatch, adminID]
+  );
 
-      await dispatch(updateFee(feeId, updateData));
+  // ✅ OPTIMIZATION: Instant UI update with background sync
+  const handleStatusChange = async (feeId, newStatus, fee) => {
+    const paymentDate = newStatus === "Paid" ? new Date().toISOString() : null;
+    
+    // 1. Update local state immediately for instant UI feedback
+    setLocalFees(prev => prev.map(f => 
+      f._id === feeId 
+        ? { ...f, status: newStatus, paymentDate }
+        : f
+    ));
+    
+    // 2. Track this update
+    setPendingUpdates(prev => new Set(prev).add(feeId));
+
+    // 3. Update backend in background
+    try {
+      await dispatch(updateFee(feeId, { status: newStatus, paymentDate }));
+      
+      // 4. Debounced summary refresh (batches multiple updates)
+      debouncedRefreshSummary();
+      
       setSnack({ open: true, message: "Status updated" });
-      await dispatch(fetchFeeSummary(adminID));
-      await dispatch(fetchFees(adminID));
     } catch (err) {
+      // 5. Rollback on error
+      setLocalFees(prev => prev.map(f => 
+        f._id === feeId ? fee : f
+      ));
       setSnack({ open: true, message: err.message || "Failed to update" });
     } finally {
-      setLoadingAction(false);
+      setPendingUpdates(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(feeId);
+        return newSet;
+      });
     }
   };
 
@@ -613,6 +656,13 @@ const FinanceHome = () => {
 
       console.log("Applying discount - updating amount to:", discountedAmount);
 
+      // ✅ OPTIMIZATION: Update local state first
+      setLocalFees(prev => prev.map(f =>
+        f._id === selectedFeeForDiscount._id
+          ? { ...f, amount: parseFloat(discountedAmount) }
+          : f
+      ));
+
       await dispatch(updateFee(selectedFeeForDiscount._id, {
         amount: parseFloat(discountedAmount)
       }));
@@ -622,10 +672,12 @@ const FinanceHome = () => {
       setSelectedFeeForDiscount(null);
       setDiscountedAmount("");
 
-      await dispatch(fetchFees(adminID));
-      await dispatch(fetchFeeSummary(adminID));
+      // ✅ OPTIMIZATION: Only refresh summary, not full fee list
+      debouncedRefreshSummary();
     } catch (err) {
       console.error("Error applying discount:", err);
+      // Rollback on error
+      setLocalFees(fees);
       setSnack({ open: true, message: err.message || "Failed to apply discount" });
     } finally {
       setLoadingAction(false);
@@ -634,13 +686,21 @@ const FinanceHome = () => {
 
   const handleDelete = async (feeId) => {
     if (!window.confirm("Delete this fee record?")) return;
+    
     try {
       setLoadingAction(true);
+      
+      // ✅ OPTIMIZATION: Remove from local state immediately
+      setLocalFees(prev => prev.filter(f => f._id !== feeId));
+      
       await dispatch(deleteFee(feeId));
       setSnack({ open: true, message: "Deleted" });
-      await dispatch(fetchFeeSummary(adminID));
-      await dispatch(fetchFees(adminID));
+      
+      // ✅ OPTIMIZATION: Only refresh summary
+      debouncedRefreshSummary();
     } catch (err) {
+      // Rollback on error
+      setLocalFees(fees);
       setSnack({ open: true, message: err.message || "Failed to delete" });
     } finally {
       setLoadingAction(false);
@@ -663,8 +723,10 @@ const FinanceHome = () => {
       await dispatch(createFee(newFee));
       setSnack({ open: true, message: "Fee record created" });
       closeCreateDialog();
-      await dispatch(fetchFeeSummary(adminID));
-      await dispatch(fetchFees(adminID));
+      
+      // ✅ OPTIMIZATION: Only refresh what's needed
+      await dispatch(fetchFees(adminID)); // This will sync localFees via useEffect
+      debouncedRefreshSummary();
     } catch (err) {
       setSnack({ open: true, message: err.message || "Failed to create" });
     } finally {
@@ -679,48 +741,49 @@ const FinanceHome = () => {
   };
 
   const handleBulkCreate = async () => {
-  // Validate required fields
-  if (!bulkParams.classIds || bulkParams.classIds.length === 0) {
-    setSnack({ open: true, message: "Please select at least one class" });
-    return;
-  }
-  
-  if (!bulkParams.amount || !bulkParams.dueDate || !bulkParams.month) {
-    setSnack({ open: true, message: "Please provide amount, due date, and month" });
-    return;
-  }
-  
-  try {
-    setLoadingAction(true);
-    const payload = {
-      adminID,
-      classIds: bulkParams.classIds,  // Send array of class IDs
-      amount: bulkParams.amount,
-      dueDate: bulkParams.dueDate,
-      month: bulkParams.month,
-      remarks: bulkParams.remarks,
-    };
+    // Validate required fields
+    if (!bulkParams.classIds || bulkParams.classIds.length === 0) {
+      setSnack({ open: true, message: "Please select at least one class" });
+      return;
+    }
     
-    const result = await dispatch(createBulkFees(payload));
+    if (!bulkParams.amount || !bulkParams.dueDate || !bulkParams.month) {
+      setSnack({ open: true, message: "Please provide amount, due date, and month" });
+      return;
+    }
     
-    // Show detailed success message
-    const classCount = bulkParams.classIds.length;
-    const studentCount = result?.createdCount || 0;
-    
-    setSnack({ 
-      open: true, 
-      message: `Successfully created ${studentCount} fee record(s) for ${classCount} class${classCount > 1 ? 'es' : ''}` 
-    });
-    
-    closeBulkDialog();
-    await dispatch(fetchFeeSummary(adminID));
-    await dispatch(fetchFees(adminID));
-  } catch (err) {
-    setSnack({ open: true, message: err.message || "Failed to create bulk fees" });
-  } finally {
-    setLoadingAction(false);
-  }
-};
+    try {
+      setLoadingAction(true);
+      const payload = {
+        adminID,
+        classIds: bulkParams.classIds,
+        amount: bulkParams.amount,
+        dueDate: bulkParams.dueDate,
+        month: bulkParams.month,
+        remarks: bulkParams.remarks,
+      };
+      
+      const result = await dispatch(createBulkFees(payload));
+      
+      const classCount = bulkParams.classIds.length;
+      const studentCount = result?.createdCount || 0;
+      
+      setSnack({ 
+        open: true, 
+        message: `Successfully created ${studentCount} fee record(s) for ${classCount} class${classCount > 1 ? 'es' : ''}` 
+      });
+      
+      closeBulkDialog();
+      
+      // ✅ OPTIMIZATION: Only refresh what's needed
+      await dispatch(fetchFees(adminID));
+      debouncedRefreshSummary();
+    } catch (err) {
+      setSnack({ open: true, message: err.message || "Failed to create bulk fees" });
+    } finally {
+      setLoadingAction(false);
+    }
+  };
 
   const toggleSelect = (id) => {
     const s = new Set(selected);
@@ -741,9 +804,17 @@ const FinanceHome = () => {
       setSnack({ open: true, message: "No rows selected" });
       return;
     }
+    
     try {
       setLoadingAction(true);
       const paymentDate = new Date().toISOString();
+
+      // ✅ OPTIMIZATION: Update all selected in local state immediately
+      setLocalFees(prev => prev.map(f =>
+        selected.has(f._id)
+          ? { ...f, status: "Paid", paymentDate }
+          : f
+      ));
 
       await Promise.all(
         Array.from(selected).map((id) =>
@@ -754,9 +825,11 @@ const FinanceHome = () => {
       setSnack({ open: true, message: "Selected marked Paid" });
       clearSelection();
 
-      await dispatch(fetchFees(adminID));
-      await dispatch(fetchFeeSummary(adminID));
+      // ✅ OPTIMIZATION: Only refresh summary
+      debouncedRefreshSummary();
     } catch (err) {
+      // Rollback on error
+      setLocalFees(fees);
       setSnack({ open: true, message: err.message || "Bulk update failed" });
     } finally {
       setLoadingAction(false);
@@ -807,22 +880,7 @@ const FinanceHome = () => {
         "Payment Date": paymentDate,
       };
     });
-    const MONTH_SHORT = [
-      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    ];
 
-    const formatMonthForCSV = (monthYear) => {
-      // expects "1/2026"
-      if (!monthYear) return "N/A";
-
-      const [month, year] = monthYear.split("/").map(Number);
-      if (!month || !year) return monthYear;
-
-      return `${MONTH_SHORT[month - 1]}-${year}`;
-    };
-
-    // FIXED POINT 3: Use selected month for filename in MM-YYYY format
     let filenameMonth = '';
     if (selectedMonth) {
       const [month, year] = selectedMonth.split('/');
@@ -879,7 +937,6 @@ const FinanceHome = () => {
       };
     });
 
-    // FIXED POINT 3: Use selected month for filename in MM-YYYY format
     let filenameMonth = '';
     if (selectedMonth) {
       const [month, year] = selectedMonth.split('/');
@@ -967,7 +1024,7 @@ const FinanceHome = () => {
   display: 'flex', 
   gap: 1, 
   flexWrap: 'wrap',
-  justifyContent: 'flex-end'  // Add this
+  justifyContent: 'flex-end'
 }}>
   <FormControl size="small" sx={{ minWidth: 140 }}>
     <InputLabel>Select Month</InputLabel>
@@ -1392,6 +1449,7 @@ const FinanceHome = () => {
                     const actualStatus = fee.status || "Unpaid";
                     const displayStatus = getComputedStatus(fee);
                     const isOverdue = displayStatus === "Overdue";
+                    const isPending = pendingUpdates.has(fee._id);
 
                     return (
                       <TableRow
@@ -1400,7 +1458,9 @@ const FinanceHome = () => {
                         selected={isSelected}
                         sx={{
                           backgroundColor: isSelected ? '#e3f2fd' : 'inherit',
-                          '&:last-child td': { borderBottom: 0 }
+                          '&:last-child td': { borderBottom: 0 },
+                          opacity: isPending ? 0.6 : 1,
+                          transition: 'opacity 0.3s ease'
                         }}
                       >
                         <TableCell padding="checkbox">
@@ -1445,7 +1505,7 @@ const FinanceHome = () => {
                             value={actualStatus}
                             onChange={(e) => handleStatusChange(fee._id, e.target.value, fee)}
                             size="small"
-                            disabled={isOverdue}
+                            disabled={isOverdue || isPending}
                             sx={{
                               minWidth: 120,
                               backgroundColor: getStatusColor(actualStatus, theme) + '15',
@@ -1469,6 +1529,9 @@ const FinanceHome = () => {
                               </MenuItem>
                             ))}
                           </Select>
+                          {isPending && (
+                            <CircularProgress size={16} sx={{ ml: 1 }} />
+                          )}
                         </TableCell>
                         <TableCell>
                           {fee.paymentDate ? (

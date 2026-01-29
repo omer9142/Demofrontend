@@ -1,5 +1,5 @@
 // src/pages/finance/WorkerSalaries.jsx
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
@@ -54,13 +54,10 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December"
 ];
 
-const parseMonthYear = (monthYear) => {
-  const [month, year] = monthYear.split(" ");
-  return new Date(Number(year), MONTH_NAMES.indexOf(month), 1);
-};
-
-const formatMonthYear = (date) => {
-  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+const formatMonthLabel = (monthYear, isCurrent = false) => {
+  const [month, year] = monthYear.split('/').map(Number);
+  const label = `${MONTH_NAMES[month - 1]} ${year}`;
+  return isCurrent ? `${label} (Current)` : label;
 };
 
 /* ========================================================= */
@@ -190,17 +187,30 @@ const WorkerSalaries = () => {
   const { currentUser } = useSelector((state) => state.user);
   const { workerSalariesList, workerSalarySummary, loading, error, response } = useSelector((state) => state.workerSalaries);
   
+  // ✅ OPTIMIZATION: Local state for instant updates
+  const [localSalaries, setLocalSalaries] = useState([]);
+  const [pendingUpdates, setPendingUpdates] = useState(new Set());
+  
   // State for workers and local loading
   const [workers, setWorkers] = useState([]);
   const [snack, setSnack] = useState({ open: false, message: "", severity: "success" });
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterRole, setFilterRole] = useState("");
-  const [monthFilter, setMonthFilter] = useState("");
+  
+  // ✅ SAME LOGIC: Initialize with current month in M/YYYY format
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+    return `${currentMonth}/${currentYear}`;
+  });
+  
   const [salaryInputs, setSalaryInputs] = useState({});
   const [localLoading, setLocalLoading] = useState(false);
   const [workersLoading, setWorkersLoading] = useState(false);
   const [savingWorkerId, setSavingWorkerId] = useState(null);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   const getAdminID = () => {
     if (currentUser?.adminID) return currentUser.adminID;
@@ -217,15 +227,7 @@ const WorkerSalaries = () => {
 
   const adminID = getAdminID();
 
-  // Get current month
-  const getCurrentMonthYear = () => {
-    const now = new Date();
-    return formatMonthYear(now);
-  };
-
-  const currentMonthYear = getCurrentMonthYear();
-
-  // Fetch workers from backend
+  // ✅ OPTIMIZATION: Fetch workers only once on mount
   useEffect(() => {
     const fetchWorkers = async () => {
       if (!adminID) {
@@ -259,13 +261,23 @@ const WorkerSalaries = () => {
     }
   }, [adminID]);
 
-  // Fetch salaries when adminID or filters change
+  // ✅ OPTIMIZATION: Fetch salaries only once on mount (no filter dependencies)
   useEffect(() => {
-    if (adminID && monthFilter) {
-      dispatch(getAllWorkerSalaries(adminID, { month: monthFilter, status: filterStatus }));
-      dispatch(getWorkerSalarySummary(adminID, monthFilter));
+    if (adminID) {
+      dispatch(getAllWorkerSalaries(adminID));
     }
-  }, [dispatch, adminID, monthFilter, filterStatus]);
+  }, [dispatch, adminID]);
+
+  // ✅ OPTIMIZATION: Sync local state with Redux
+  useEffect(() => {
+    setLocalSalaries(workerSalariesList);
+  }, [workerSalariesList]);
+
+  // ✅ SAME LOGIC: Only set default month on initial load
+  useEffect(() => {
+    if (!isInitialLoad || localSalaries.length === 0) return;
+    setIsInitialLoad(false);
+  }, [localSalaries, isInitialLoad]);
 
   // Show error/response messages from Redux
   useEffect(() => {
@@ -277,71 +289,162 @@ const WorkerSalaries = () => {
     }
   }, [error, response]);
 
-  /* ===================== SMART MONTH LOGIC ===================== */
-
-  const firstSalaryMonth = useMemo(() => {
-    if (!workerSalariesList.length) {
-      return currentMonthYear;
-    }
-
-    const months = workerSalariesList.map(s => s.month).filter(Boolean);
-    if (!months.length) {
-      return currentMonthYear;
-    }
-
-    const earliest = months
-      .map(parseMonthYear)
-      .sort((a, b) => a - b)[0];
-
-    return formatMonthYear(earliest);
-  }, [workerSalariesList, currentMonthYear]);
+  /* ===================== EXACT SAME MONTH DROPDOWN LOGIC ===================== */
 
   const monthOptions = useMemo(() => {
-    const startDate = parseMonthYear(firstSalaryMonth);
-    const list = [];
-
-    // Generate 8 months starting from the earliest salary month
-    for (let i = 0; i < 8; i++) {
-      const d = new Date(startDate);
-      d.setMonth(d.getMonth() + i);
-      const monthYear = formatMonthYear(d);
-      const isCurrent = monthYear === currentMonthYear;
-      list.push({ value: monthYear, isCurrent });
+    if (localSalaries.length === 0) {
+      // Fallback to current month if no salaries
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      return [{ value: `${currentMonth}/${currentYear}`, label: formatMonthLabel(`${currentMonth}/${currentYear}`, true) }];
     }
 
-    return list;
-  }, [firstSalaryMonth, currentMonthYear]);
+    // Extract all months from salaries
+    const monthYears = localSalaries
+      .map(salary => {
+        if (!salary.month) return null;
 
-  // Set initial month filter to current month
-  useEffect(() => {
-    if (!monthFilter && monthOptions.length) {
-      if (monthOptions.some(opt => opt.isCurrent)) {
-        setMonthFilter(currentMonthYear);
-      } else {
-        setMonthFilter(monthOptions[0].value);
-      }
-    }
-  }, [monthOptions, monthFilter, currentMonthYear]);
+        // Parse "January 2025" format to extract month number and year
+        const monthNames = [
+          "january", "february", "march", "april", "may", "june",
+          "july", "august", "september", "october", "november", "december"
+        ];
 
-  // Initialize salary inputs from Redux data
-  useEffect(() => {
-    if (workerSalariesList.length > 0 && workers.length > 0) {
-      const inputs = {};
-      workerSalariesList.forEach(salary => {
-        if (salary.month === monthFilter) {
-          const workerId = salary.worker?._id || salary.worker;
-          if (workerId) {
-            inputs[workerId] = {
-              amount: salary.amount || "",
-              status: salary.status || "unpaid",
-              paymentDate: salary.paymentDate || null,
-              _id: salary._id
-            };
+        let monthNum = null;
+        let year = null;
+
+        const salaryMonthLower = salary.month.toLowerCase();
+        
+        // Find month name
+        for (let i = 0; i < monthNames.length; i++) {
+          if (salaryMonthLower.includes(monthNames[i]) || salaryMonthLower.includes(monthNames[i].substring(0, 3))) {
+            monthNum = i + 1;
+            break;
           }
         }
+
+        // Extract year
+        const yearMatch = salary.month.match(/\b(20\d{2})\b/);
+        if (yearMatch) {
+          year = parseInt(yearMatch[1]);
+        }
+
+        if (monthNum && year) {
+          return { month: monthNum, year: year };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (monthYears.length === 0) {
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      return [{ value: `${currentMonth}/${currentYear}`, label: formatMonthLabel(`${currentMonth}/${currentYear}`, true) }];
+    }
+
+    // Sort to find earliest
+    monthYears.sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      return a.month - b.month;
+    });
+
+    const earliestMonth = monthYears[0].month;
+    const earliestYear = monthYears[0].year;
+
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+
+    // Get unique month/year combinations that exist in the data
+    const uniqueMonthYears = new Set();
+    monthYears.forEach(my => {
+      uniqueMonthYears.add(`${my.month}/${my.year}`);
+    });
+
+    const options = [];
+
+    // Generate months from earliest to current + 6 months forward
+    let tempMonth = earliestMonth;
+    let tempYear = earliestYear;
+
+    while (tempYear < currentYear || (tempYear === currentYear && tempMonth <= currentMonth + 6)) {
+      const monthYearValue = `${tempMonth}/${tempYear}`;
+      const isCurrent = tempMonth === currentMonth && tempYear === currentYear;
+
+      // Only add months that have data OR are current/future months
+      if (uniqueMonthYears.has(monthYearValue) || tempYear > currentYear ||
+        (tempYear === currentYear && tempMonth >= currentMonth)) {
+        options.push({
+          value: monthYearValue,
+          label: formatMonthLabel(`${tempMonth}/${tempYear}`, isCurrent)
+        });
+      }
+
+      tempMonth++;
+      if (tempMonth > 12) {
+        tempMonth = 1;
+        tempYear++;
+      }
+    }
+
+    return options;
+  }, [localSalaries]);
+
+  const getCurrentMonthName = () => {
+    if (selectedMonth) {
+      const [month, year] = selectedMonth.split('/').map(Number);
+      return `${MONTH_NAMES[month - 1]} ${year}`;
+    }
+
+    const currentDate = new Date();
+    return MONTH_NAMES[currentDate.getMonth()];
+  };
+
+  const currentMonthName = getCurrentMonthName();
+
+  // ✅ OPTIMIZATION: Initialize salary inputs from local salaries (client-side filtering)
+  useEffect(() => {
+    if (localSalaries.length > 0 && workers.length > 0 && selectedMonth) {
+      const [month, year] = selectedMonth.split('/').map(Number);
+      const selectedMonthName = `${MONTH_NAMES[month - 1]} ${year}`;
+      
+      const inputs = {};
+      
+      // Filter salaries by selected month
+      const monthSalaries = localSalaries.filter(salary => {
+        if (!salary.month) return false;
+        return salary.month.toLowerCase() === selectedMonthName.toLowerCase();
       });
+
+      monthSalaries.forEach(salary => {
+        const workerId = salary.worker?._id || salary.worker;
+        if (workerId) {
+          inputs[workerId] = {
+            amount: salary.amount || "",
+            status: salary.status || "unpaid",
+            paymentDate: salary.paymentDate || null,
+            _id: salary._id
+          };
+        }
+      });
+
+      // Initialize empty inputs for workers without salary data
+      workers.forEach(worker => {
+        if (!inputs[worker._id]) {
+          inputs[worker._id] = {
+            amount: "",
+            status: "unpaid",
+            paymentDate: null,
+            _id: null
+          };
+        }
+      });
+
       setSalaryInputs(inputs);
     } else if (workers.length > 0) {
+      // Initialize empty inputs for all workers
       const inputs = {};
       workers.forEach(worker => {
         inputs[worker._id] = {
@@ -353,7 +456,28 @@ const WorkerSalaries = () => {
       });
       setSalaryInputs(inputs);
     }
-  }, [workerSalariesList, workers, monthFilter]);
+  }, [localSalaries, workers, selectedMonth]);
+
+  /* ===================== OPTIMIZATION: DEBOUNCED SUMMARY ===================== */
+
+  const debouncedRefreshSummary = useCallback(
+    (() => {
+      let timeoutId;
+      return () => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          if (selectedMonth) {
+            const [month, year] = selectedMonth.split('/').map(Number);
+            const selectedMonthName = `${MONTH_NAMES[month - 1]} ${year}`;
+            dispatch(getWorkerSalarySummary(adminID, selectedMonthName));
+          }
+        }, 2000);
+      };
+    })(),
+    [dispatch, adminID, selectedMonth]
+  );
+
+  /* ===================== HANDLERS WITH OPTIMISTIC UPDATES ===================== */
 
   const handleSalaryChange = async (workerId, value) => {
     if (!adminID) {
@@ -368,11 +492,24 @@ const WorkerSalaries = () => {
 
     setSavingWorkerId(workerId);
     setLocalLoading(true);
+    setPendingUpdates(prev => new Set(prev).add(workerId));
+
+    const [month, year] = selectedMonth.split('/').map(Number);
+    const selectedMonthName = `${MONTH_NAMES[month - 1]} ${year}`;
 
     try {
+      // ✅ OPTIMIZATION: Update local state immediately
+      setSalaryInputs(prev => ({
+        ...prev,
+        [workerId]: {
+          ...prev[workerId],
+          amount: value
+        }
+      }));
+
       const salaryData = {
         worker: workerId,
-        month: monthFilter,
+        month: selectedMonthName,
         amount: parseFloat(value),
         status: "unpaid",
         school: adminID
@@ -382,22 +519,42 @@ const WorkerSalaries = () => {
         salaryData._id = salaryInputs[workerId]._id;
       }
 
-      await dispatch(createOrUpdateWorkerSalary(salaryData));
+      const result = await dispatch(createOrUpdateWorkerSalary(salaryData));
       
+      // Update with real data from backend
+      if (result?._id) {
+        setSalaryInputs(prev => ({
+          ...prev,
+          [workerId]: {
+            ...prev[workerId],
+            _id: result._id
+          }
+        }));
+        
+        // Refresh salaries list
+        await dispatch(getAllWorkerSalaries(adminID));
+      }
+
+      debouncedRefreshSummary();
+    } catch (err) {
+      console.error("Failed to save salary:", err);
+      // Rollback on error
       setSalaryInputs(prev => ({
         ...prev,
         [workerId]: {
           ...prev[workerId],
-          amount: value,
-          _id: salaryData._id || prev[workerId]?._id
+          amount: salaryInputs[workerId]?.amount || ""
         }
       }));
-    } catch (err) {
-      console.error("Failed to save salary:", err);
       setSnack({ open: true, message: "Failed to save salary", severity: "error" });
     } finally {
       setLocalLoading(false);
       setSavingWorkerId(null);
+      setPendingUpdates(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(workerId);
+        return newSet;
+      });
     }
   };
 
@@ -410,49 +567,84 @@ const WorkerSalaries = () => {
 
     setSavingWorkerId(workerId);
     setLocalLoading(true);
+    setPendingUpdates(prev => new Set(prev).add(workerId));
+
+    const paymentDate = status === "paid" ? new Date().toISOString() : null;
 
     try {
+      // ✅ OPTIMIZATION: Update local state immediately
+      setSalaryInputs(prev => ({
+        ...prev,
+        [workerId]: {
+          ...prev[workerId],
+          status: status,
+          paymentDate: paymentDate
+        }
+      }));
+
+      const [month, year] = selectedMonth.split('/').map(Number);
+      const selectedMonthName = `${MONTH_NAMES[month - 1]} ${year}`;
+
       const salaryId = workerSalary._id;
       let result;
 
       if (salaryId) {
         const statusData = { 
           status,
-          paymentDate: status === "paid" ? new Date().toISOString() : null
+          paymentDate: paymentDate
         };
         result = await dispatch(updateWorkerSalaryStatus(salaryId, statusData));
       } else {
         const salaryData = {
           worker: workerId,
-          month: monthFilter,
+          month: selectedMonthName,
           amount: parseFloat(workerSalary.amount),
           status: status,
           school: adminID,
-          paymentDate: status === "paid" ? new Date().toISOString() : null
+          paymentDate: paymentDate
         };
         result = await dispatch(createOrUpdateWorkerSalary(salaryData));
       }
 
+      // Update with real data
       if (result?._id) {
         setSalaryInputs(prev => ({
           ...prev,
           [workerId]: {
             ...prev[workerId],
-            _id: result._id,
-            status: status,
-            paymentDate: status === "paid" ? new Date().toISOString() : null
+            _id: result._id
           }
         }));
+
+        // Refresh salaries list
+        await dispatch(getAllWorkerSalaries(adminID));
       }
+
+      debouncedRefreshSummary();
     } catch (err) {
       console.error("Failed to update status:", err);
+      // Rollback on error
+      setSalaryInputs(prev => ({
+        ...prev,
+        [workerId]: {
+          ...prev[workerId],
+          status: workerSalary.status,
+          paymentDate: workerSalary.paymentDate
+        }
+      }));
       setSnack({ open: true, message: "Failed to update status", severity: "error" });
     } finally {
       setLocalLoading(false);
       setSavingWorkerId(null);
+      setPendingUpdates(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(workerId);
+        return newSet;
+      });
     }
   };
 
+  // ✅ OPTIMIZATION: Client-side filtering (no API calls)
   const filteredWorkers = useMemo(() => {
     if (!workers.length) return [];
 
@@ -562,17 +754,18 @@ const WorkerSalaries = () => {
       <Card sx={{ mb: 3, backgroundColor: 'white', boxShadow: 1 }}>
         <CardContent>
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-            <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel>Month</InputLabel>
+            {/* ✅ EXACT SAME DROPDOWN AS FINANCEHOME */}
+            <FormControl size="small" sx={{ minWidth: 250 }}>
+              <InputLabel>Select Month</InputLabel>
               <Select
-                label="Month"
-                value={monthFilter}
-                onChange={(e) => setMonthFilter(e.target.value)}
+                label="Select Month"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
                 disabled={isLoading}
               >
-                {monthOptions.map(({ value, isCurrent }) => (
-                  <MenuItem key={value} value={value}>
-                    {isCurrent ? `${value} (Current Month)` : value}
+                {monthOptions.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
                   </MenuItem>
                 ))}
               </Select>
@@ -632,7 +825,13 @@ const WorkerSalaries = () => {
       {/* Summary Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: 'white', borderLeft: '4px solid #1976d2', boxShadow: 1 }}>
+          <Card sx={{ 
+            backgroundColor: 'white', 
+            borderLeft: '4px solid #1976d2', 
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
+          }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
@@ -642,6 +841,9 @@ const WorkerSalaries = () => {
                   <Typography variant="h4" fontWeight="bold" color="#1976d2">
                     {computedSummary.totalWorkers}
                   </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {selectedMonth && currentMonthName}
+                  </Typography>
                 </Box>
                 <BadgeIcon sx={{ fontSize: 48, color: '#1976d2', opacity: 0.3 }} />
               </Box>
@@ -650,7 +852,13 @@ const WorkerSalaries = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: 'white', borderLeft: '4px solid #2e7d32', boxShadow: 1 }}>
+          <Card sx={{ 
+            backgroundColor: 'white', 
+            borderLeft: '4px solid #2e7d32', 
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
+          }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
@@ -671,7 +879,13 @@ const WorkerSalaries = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: 'white', borderLeft: '4px solid #616161', boxShadow: 1 }}>
+          <Card sx={{ 
+            backgroundColor: 'white', 
+            borderLeft: '4px solid #616161', 
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
+          }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
@@ -692,7 +906,13 @@ const WorkerSalaries = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: 'white', borderLeft: '4px solid #ed6c02', boxShadow: 1 }}>
+          <Card sx={{ 
+            backgroundColor: 'white', 
+            borderLeft: '4px solid #ed6c02', 
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
+          }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
@@ -701,6 +921,9 @@ const WorkerSalaries = () => {
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#ed6c02">
                     Rs. {computedSummary.totalAmount.toLocaleString()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    For {currentMonthName}
                   </Typography>
                 </Box>
                 <AccountBalanceIcon sx={{ fontSize: 48, color: '#ed6c02', opacity: 0.3 }} />
@@ -721,12 +944,14 @@ const WorkerSalaries = () => {
                       borderTopRightRadius: 8
                     }}>
             <Typography variant="h6" fontWeight="600">
-              Worker Salary Records {filteredWorkers.length > 0 && `(${filteredWorkers.length})`}
+              Worker Salary Records {selectedMonth ? `- ${currentMonthName}` : ""} {filteredWorkers.length > 0 && `(${filteredWorkers.length})`}
             </Typography>
-            {monthFilter && (
-              <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.9 }}>
-                Month: {monthFilter}
-              </Typography>
+            {selectedMonth && (
+              <Chip 
+                label={`Viewing: ${currentMonthName}`}
+                size="small"
+                sx={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white', mt: 1 }}
+              />
             )}
           </Box>
 
@@ -781,7 +1006,7 @@ const WorkerSalaries = () => {
                         No workers match your filters
                       </Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        {search || filterStatus || filterRole ? 'Try adjusting your filters' : 'No workers registered yet'}
+                        {search || filterStatus || filterRole ? 'Try adjusting your filters' : `No salary records for ${currentMonthName}`}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -790,12 +1015,17 @@ const WorkerSalaries = () => {
                     const workerSalary = salaryInputs[worker._id] || { amount: "", status: "unpaid", paymentDate: null };
                     const statusColors = getStatusColor(workerSalary.status);
                     const isSaving = savingWorkerId === worker._id;
+                    const isPending = pendingUpdates.has(worker._id);
 
                     return (
                       <TableRow
                         key={worker._id}
                         hover
-                        sx={{ '&:last-child td': { borderBottom: 0 } }}
+                        sx={{ 
+                          '&:last-child td': { borderBottom: 0 },
+                          opacity: isPending ? 0.6 : 1,
+                          transition: 'opacity 0.3s ease'
+                        }}
                       >
                         <TableCell>
                           <Typography variant="subtitle2" fontWeight="500">
@@ -820,10 +1050,10 @@ const WorkerSalaries = () => {
                               workerId={worker._id}
                               currentValue={workerSalary.amount}
                               onSave={handleSalaryChange}
-                              disabled={isSaving}
-                              localLoading={isSaving}
+                              disabled={isSaving || isPending}
+                              localLoading={isSaving || isPending}
                             />
-                            {isSaving && <CircularProgress size={20} />}
+                            {(isSaving || isPending) && <CircularProgress size={20} />}
                           </Box>
                         </TableCell>
                         <TableCell>
@@ -831,7 +1061,7 @@ const WorkerSalaries = () => {
                             value={workerSalary.status}
                             onChange={(e) => handleStatusChange(worker._id, e.target.value)}
                             size="small"
-                            disabled={!workerSalary.amount || isSaving}
+                            disabled={!workerSalary.amount || isSaving || isPending}
                             sx={{
                               minWidth: 120,
                               backgroundColor: statusColors.bg,
@@ -890,14 +1120,14 @@ const WorkerSalaries = () => {
                 <Grid item>
                   <Typography variant="body2" color="text.secondary">
                     Showing {filteredWorkers.length} of {workers.length} workers
-                    {monthFilter && ` for ${monthFilter}`}
+                    {selectedMonth && ` for ${currentMonthName}`}
                   </Typography>
                 </Grid>
                 <Grid item>
                   <Card sx={{ backgroundColor: '#1976d2', color: 'white' }}>
                     <CardContent sx={{ py: 1, px: 3 }}>
                       <Typography variant="subtitle2" gutterBottom>
-                        Filtered Total
+                        Monthly Total
                       </Typography>
                       <Typography variant="h5" fontWeight="bold">
                         Rs. {computedSummary.totalAmount.toLocaleString()}

@@ -1,5 +1,5 @@
 // src/pages/finance/Expenses.jsx
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
@@ -42,7 +42,6 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import EditIcon from "@mui/icons-material/Edit";
 import SearchIcon from "@mui/icons-material/Search";
 import CategoryIcon from "@mui/icons-material/Category";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 
 // Import Redux actions
 import { 
@@ -60,13 +59,10 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December"
 ];
 
-const parseMonthYear = (monthYear) => {
-  const [month, year] = monthYear.split(" ");
-  return new Date(Number(year), MONTH_NAMES.indexOf(month), 1);
-};
-
-const formatMonthYear = (date) => {
-  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+const formatMonthLabel = (monthYear, isCurrent = false) => {
+  const [month, year] = monthYear.split('/').map(Number);
+  const label = `${MONTH_NAMES[month - 1]} ${year}`;
+  return isCurrent ? `${label} (Current)` : label;
 };
 
 /* ========================================================= */
@@ -74,7 +70,11 @@ const formatMonthYear = (date) => {
 const Expenses = () => {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
-  const { expensesList, expenseSummary, loading, error, response } = useSelector((state) => state.expenses);
+  const { expensesList, loading, error, response } = useSelector((state) => state.expenses);
+
+  // ✅ OPTIMIZATION: Local state for instant UI updates
+  const [localExpenses, setLocalExpenses] = useState([]);
+  const [pendingUpdates, setPendingUpdates] = useState(new Set());
 
   const [openDialog, setOpenDialog] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -87,9 +87,18 @@ const Expenses = () => {
     category: "other"
   });
   const [snack, setSnack] = useState({ open: false, message: "", severity: "success" });
-  const [monthFilter, setMonthFilter] = useState("");
+  
+  // ✅ SAME LOGIC: Initialize with current month in M/YYYY format
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+    return `${currentMonth}/${currentYear}`;
+  });
+  
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   const getAdminID = () => {
     if (currentUser?.adminID) return currentUser.adminID;
@@ -106,26 +115,23 @@ const Expenses = () => {
 
   const adminID = getAdminID();
 
-  // Get current month
-  const currentMonthYear = useMemo(() => {
-    const now = new Date();
-    return formatMonthYear(now);
-  }, []);
-
-  // Fetch expenses when adminID or filters change
+  // ✅ OPTIMIZATION: Initial fetch - no filters on first load
   useEffect(() => {
     if (adminID) {
-      dispatch(getAllExpenses(adminID, { 
-        month: monthFilter, 
-        category: categoryFilter, 
-        search 
-      }));
-      
-      if (monthFilter) {
-        dispatch(getExpenseSummary(adminID, monthFilter));
-      }
+      dispatch(getAllExpenses(adminID));
     }
-  }, [dispatch, adminID, monthFilter, categoryFilter, search]);
+  }, [dispatch, adminID]);
+
+  // ✅ OPTIMIZATION: Sync local state with Redux
+  useEffect(() => {
+    setLocalExpenses(expensesList);
+  }, [expensesList]);
+
+  // ✅ SAME LOGIC: Only set default month on initial load
+  useEffect(() => {
+    if (!isInitialLoad || localExpenses.length === 0) return;
+    setIsInitialLoad(false);
+  }, [localExpenses, isInitialLoad]);
 
   // Show error/response messages from Redux
   useEffect(() => {
@@ -137,75 +143,123 @@ const Expenses = () => {
     }
   }, [error, response]);
 
-  /* ===================== SMART MONTH LOGIC ===================== */
-
-  const firstExpenseMonth = useMemo(() => {
-    if (!expensesList.length) {
-      // If no expenses exist, start from current month
-      return currentMonthYear;
-    }
-
-    const dates = expensesList
-      .map(exp => new Date(exp.date))
-      .filter(date => !isNaN(date.getTime()));
-
-    if (!dates.length) {
-      return currentMonthYear;
-    }
-
-    const earliest = dates.sort((a, b) => a - b)[0];
-    return formatMonthYear(earliest);
-  }, [expensesList, currentMonthYear]);
+  /* ===================== EXACT SAME MONTH DROPDOWN LOGIC ===================== */
 
   const monthOptions = useMemo(() => {
-    const startDate = parseMonthYear(firstExpenseMonth);
-    const list = [];
-
-    // Generate 8 months starting from the earliest expense month
-    for (let i = 0; i < 8; i++) {
-      const d = new Date(startDate);
-      d.setMonth(d.getMonth() + i);
-      list.push(formatMonthYear(d));
+    if (localExpenses.length === 0) {
+      // Fallback to current month if no expenses
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      return [{ value: `${currentMonth}/${currentYear}`, label: formatMonthLabel(`${currentMonth}/${currentYear}`, true) }];
     }
 
-    return list;
-  }, [firstExpenseMonth]);
+    // Extract all months from expenses
+    const monthYears = localExpenses
+      .map(expense => {
+        if (!expense.date) return null;
 
-  // Set initial month filter to current month
-  useEffect(() => {
-    if (!monthFilter && monthOptions.length) {
-      // Default to current month if it exists in options, otherwise first option
-      if (monthOptions.includes(currentMonthYear)) {
-        setMonthFilter(currentMonthYear);
-      } else {
-        setMonthFilter(monthOptions[0]);
+        const expenseDate = new Date(expense.date);
+        const monthNum = expenseDate.getMonth() + 1;
+        const year = expenseDate.getFullYear();
+
+        if (monthNum && year) {
+          return { month: monthNum, year: year };
+        }
+        return null;
+      })
+      .filter(Boolean);
+
+    if (monthYears.length === 0) {
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      return [{ value: `${currentMonth}/${currentYear}`, label: formatMonthLabel(`${currentMonth}/${currentYear}`, true) }];
+    }
+
+    // Sort to find earliest
+    monthYears.sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      return a.month - b.month;
+    });
+
+    const earliestMonth = monthYears[0].month;
+    const earliestYear = monthYears[0].year;
+
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+
+    // Get unique month/year combinations that exist in the data
+    const uniqueMonthYears = new Set();
+    monthYears.forEach(my => {
+      uniqueMonthYears.add(`${my.month}/${my.year}`);
+    });
+
+    const options = [];
+
+    // Generate months from earliest to current + 6 months forward
+    let tempMonth = earliestMonth;
+    let tempYear = earliestYear;
+
+    while (tempYear < currentYear || (tempYear === currentYear && tempMonth <= currentMonth + 6)) {
+      const monthYearValue = `${tempMonth}/${tempYear}`;
+      const isCurrent = tempMonth === currentMonth && tempYear === currentYear;
+
+      // Only add months that have data OR are current/future months
+      if (uniqueMonthYears.has(monthYearValue) || tempYear > currentYear ||
+        (tempYear === currentYear && tempMonth >= currentMonth)) {
+        options.push({
+          value: monthYearValue,
+          label: formatMonthLabel(`${tempMonth}/${tempYear}`, isCurrent)
+        });
+      }
+
+      tempMonth++;
+      if (tempMonth > 12) {
+        tempMonth = 1;
+        tempYear++;
       }
     }
-  }, [monthOptions, monthFilter, currentMonthYear]);
+
+    return options;
+  }, [localExpenses]);
 
   /* ===================== FILTERED EXPENSES ===================== */
 
   const filteredExpenses = useMemo(() => {
-    return expensesList.filter(expense => {
-      // Month filter
-      const expenseDate = new Date(expense.date);
-      const expenseMonthYear = formatMonthYear(expenseDate);
-      const monthMatch = monthFilter ? expenseMonthYear === monthFilter : true;
+    let filtered = localExpenses;
 
-      // Search filter
-      const searchMatch = search
-        ? expense.item?.toLowerCase().includes(search.toLowerCase()) ||
-          expense.description?.toLowerCase().includes(search.toLowerCase())
-        : true;
+    // Month filter - same logic as FinanceHome
+    if (selectedMonth && selectedMonth !== "") {
+      const [month, year] = selectedMonth.split('/').map(Number);
 
-      // Category filter
-      const categoryMatch = categoryFilter 
-        ? expense.category === categoryFilter 
-        : true;
+      filtered = filtered.filter((expense) => {
+        if (!expense.date) return false;
 
-      return monthMatch && searchMatch && categoryMatch;
-    });
-  }, [expensesList, monthFilter, search, categoryFilter]);
+        const expenseDate = new Date(expense.date);
+        const expenseMonth = expenseDate.getMonth() + 1;
+        const expenseYear = expenseDate.getFullYear();
+
+        return expenseMonth === month && expenseYear === year;
+      });
+    }
+
+    // Search filter
+    if (search) {
+      filtered = filtered.filter(expense =>
+        expense.item?.toLowerCase().includes(search.toLowerCase()) ||
+        expense.description?.toLowerCase().includes(search.toLowerCase())
+      );
+    }
+
+    // Category filter
+    if (categoryFilter) {
+      filtered = filtered.filter(expense => expense.category === categoryFilter);
+    }
+
+    return filtered;
+  }, [localExpenses, selectedMonth, search, categoryFilter]);
 
   /* ===================== SUMMARY CALCULATIONS ===================== */
 
@@ -214,16 +268,47 @@ const Expenses = () => {
   }, [filteredExpenses]);
 
   const getSelectedMonthExpenses = useMemo(() => {
-    if (!monthFilter) return 0;
+    if (!selectedMonth) return 0;
     
-    return expensesList
+    const [month, year] = selectedMonth.split('/').map(Number);
+    
+    return localExpenses
       .filter(exp => {
+        if (!exp.date) return false;
         const expenseDate = new Date(exp.date);
-        const expenseMonthYear = formatMonthYear(expenseDate);
-        return expenseMonthYear === monthFilter;
+        return expenseDate.getMonth() + 1 === month && expenseDate.getFullYear() === year;
       })
       .reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
-  }, [expensesList, monthFilter]);
+  }, [localExpenses, selectedMonth]);
+
+  const getCurrentMonthName = () => {
+    if (selectedMonth) {
+      const [month, year] = selectedMonth.split('/').map(Number);
+      return `${MONTH_NAMES[month - 1]} ${year}`;
+    }
+
+    const currentDate = new Date();
+    return MONTH_NAMES[currentDate.getMonth()];
+  };
+
+  const currentMonthName = getCurrentMonthName();
+
+  /* ===================== OPTIMIZATION: DEBOUNCED SUMMARY ===================== */
+
+  const debouncedRefreshSummary = useCallback(
+    (() => {
+      let timeoutId;
+      return () => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          if (selectedMonth) {
+            dispatch(getExpenseSummary(adminID, selectedMonth));
+          }
+        }, 2000);
+      };
+    })(),
+    [dispatch, adminID, selectedMonth]
+  );
 
   /* ===================== HANDLERS ===================== */
 
@@ -291,16 +376,34 @@ const Expenses = () => {
       };
 
       if (editMode && currentExpense) {
-        // Update existing expense
+        // ✅ OPTIMIZATION: Update local state immediately
+        setLocalExpenses(prev => prev.map(exp =>
+          exp._id === currentExpense._id ? { ...exp, ...expenseData } : exp
+        ));
+
         await dispatch(updateExpenseDetails(currentExpense._id, expenseData));
       } else {
-        // Add new expense
-        await dispatch(addNewExpense(expenseData));
+        // ✅ OPTIMIZATION: Add to local state immediately (with temp ID)
+        const tempExpense = {
+          ...expenseData,
+          _id: 'temp-' + Date.now()
+        };
+        setLocalExpenses(prev => [tempExpense, ...prev]);
+
+        const result = await dispatch(addNewExpense(expenseData));
+        
+        // Replace temp with real data
+        if (result) {
+          await dispatch(getAllExpenses(adminID));
+        }
       }
 
       handleCloseDialog();
+      debouncedRefreshSummary();
     } catch (err) {
       console.error("Failed to save expense:", err);
+      // Rollback on error
+      setLocalExpenses(expensesList);
       setSnack({ open: true, message: "Failed to save expense", severity: "error" });
     }
   };
@@ -316,9 +419,16 @@ const Expenses = () => {
     }
 
     try {
+      // ✅ OPTIMIZATION: Remove from local state immediately
+      setLocalExpenses(prev => prev.filter(exp => exp._id !== expenseId));
+
       await dispatch(deleteExpenseRecord(expenseId, adminID));
+      
+      debouncedRefreshSummary();
     } catch (err) {
       console.error("Failed to delete expense:", err);
+      // Rollback on error
+      setLocalExpenses(expensesList);
       setSnack({ open: true, message: "Failed to delete expense", severity: "error" });
     }
   };
@@ -389,17 +499,18 @@ const Expenses = () => {
           <Card sx={{ backgroundColor: 'white', boxShadow: 1 }}>
             <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                {/* ✅ EXACT SAME DROPDOWN AS FINANCEHOME */}
                 <FormControl size="small" sx={{ minWidth: 250 }}>
-                  <InputLabel>Month</InputLabel>
+                  <InputLabel>Select Month</InputLabel>
                   <Select
-                    label="Month"
-                    value={monthFilter}
-                    onChange={(e) => setMonthFilter(e.target.value)}
+                    label="Select Month"
+                    value={selectedMonth}
+                    onChange={(e) => setSelectedMonth(e.target.value)}
                     disabled={loading}
                   >
-                    {monthOptions.map(m => (
-                      <MenuItem key={m} value={m}>
-                        {m === currentMonthYear ? `${m} (Current Month)` : m}
+                    {monthOptions.map((option) => (
+                      <MenuItem key={option.value} value={option.value}>
+                        {option.label}
                       </MenuItem>
                     ))}
                   </Select>
@@ -468,7 +579,9 @@ const Expenses = () => {
           <Card sx={{
             backgroundColor: 'white',
             borderLeft: '4px solid #1976d2',
-            boxShadow: 1
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
           }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -493,19 +606,21 @@ const Expenses = () => {
           <Card sx={{
             backgroundColor: 'white',
             borderLeft: '4px solid #2e7d32',
-            boxShadow: 1
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
           }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    {monthFilter === currentMonthYear ? "Current Month" : monthFilter || "Selected Month"}
+                    {selectedMonth ? "Selected Month" : "Current Month"}
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#2e7d32">
                     Rs. {getSelectedMonthExpenses.toLocaleString()}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    For selected month
+                    {selectedMonth && currentMonthName}
                   </Typography>
                 </Box>
                 <TrendingUpIcon sx={{ fontSize: 48, color: '#2e7d32', opacity: 0.3 }} />
@@ -518,7 +633,9 @@ const Expenses = () => {
           <Card sx={{
             backgroundColor: 'white',
             borderLeft: '4px solid #9c27b0',
-            boxShadow: 1
+            boxShadow: 1,
+            height: '100%',
+            minHeight: 140
           }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -545,7 +662,7 @@ const Expenses = () => {
       <Card sx={{ mb: 3, boxShadow: 2 }}>
         <CardContent>
           <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <CategoryIcon /> Category Breakdown
+            <CategoryIcon /> Category Breakdown - {currentMonthName}
           </Typography>
           <Grid container spacing={2}>
             {categoryOptions.map(cat => {
@@ -594,11 +711,11 @@ const Expenses = () => {
             alignItems: 'center'
           }}>
             <Typography variant="h6" fontWeight="600">
-              Expense Records {filteredExpenses.length > 0 && `(${filteredExpenses.length})`}
+              Expense Records {selectedMonth ? `- ${currentMonthName}` : ""} {filteredExpenses.length > 0 && `(${filteredExpenses.length})`}
             </Typography>
-            {monthFilter && (
+            {selectedMonth && (
               <Chip 
-                label={`Viewing: ${monthFilter === currentMonthYear ? "Current Month" : monthFilter}`}
+                label={`Viewing: ${currentMonthName}`}
                 size="small"
                 sx={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white' }}
               />
@@ -636,78 +753,86 @@ const Expenses = () => {
                         No expenses found
                       </Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        {search || monthFilter !== currentMonthYear || categoryFilter
+                        {selectedMonth ? `No records for ${currentMonthName}` : (search || categoryFilter
                           ? 'Try adjusting your filters' 
-                          : 'Click "Add New Expense" to get started'}
+                          : 'Click "Add New Expense" to get started')}
                       </Typography>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredExpenses.map((expense) => (
-                    <TableRow 
-                      key={expense._id}
-                      hover
-                      sx={{ '&:last-child td': { borderBottom: 0 } }}
-                    >
-                      <TableCell>
-                        <Chip 
-                          label={formatDate(expense.date)}
-                          size="small"
-                          variant="outlined"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="subtitle2" fontWeight="500">
-                          {expense.item}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={categoryOptions.find(c => c.value === expense.category)?.label || "Other"}
-                          size="small"
-                          sx={{
-                            backgroundColor: getCategoryColor(expense.category) + '20',
-                            color: getCategoryColor(expense.category),
-                            fontWeight: 500
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" color="text.secondary">
-                          {expense.description || "—"}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right">
-                        <Typography variant="body1" fontWeight="600" color="#1976d2">
-                          Rs. {parseFloat(expense.amount).toLocaleString()}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="center">
-                        <Stack direction="row" spacing={1} justifyContent="center">
-                          <Tooltip title="Edit expense">
-                            <IconButton
-                              onClick={() => handleEditExpense(expense)}
-                              size="small"
-                              color="primary"
-                              disabled={loading}
-                            >
-                              <EditIcon />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Delete expense">
-                            <IconButton
-                              onClick={() => handleDeleteExpense(expense._id)}
-                              size="small"
-                              color="error"
-                              disabled={loading}
-                            >
-                              <DeleteIcon />
-                            </IconButton>
-                          </Tooltip>
-                        </Stack>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  filteredExpenses.map((expense) => {
+                    const isPending = pendingUpdates.has(expense._id);
+                    
+                    return (
+                      <TableRow 
+                        key={expense._id}
+                        hover
+                        sx={{ 
+                          '&:last-child td': { borderBottom: 0 },
+                          opacity: isPending ? 0.6 : 1,
+                          transition: 'opacity 0.3s ease'
+                        }}
+                      >
+                        <TableCell>
+                          <Chip 
+                            label={formatDate(expense.date)}
+                            size="small"
+                            variant="outlined"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="subtitle2" fontWeight="500">
+                            {expense.item}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={categoryOptions.find(c => c.value === expense.category)?.label || "Other"}
+                            size="small"
+                            sx={{
+                              backgroundColor: getCategoryColor(expense.category) + '20',
+                              color: getCategoryColor(expense.category),
+                              fontWeight: 500
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {expense.description || "—"}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Typography variant="body1" fontWeight="600" color="#1976d2">
+                            Rs. {parseFloat(expense.amount).toLocaleString()}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="center">
+                          <Stack direction="row" spacing={1} justifyContent="center">
+                            <Tooltip title="Edit expense">
+                              <IconButton
+                                onClick={() => handleEditExpense(expense)}
+                                size="small"
+                                color="primary"
+                                disabled={loading || isPending}
+                              >
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete expense">
+                              <IconButton
+                                onClick={() => handleDeleteExpense(expense._id)}
+                                size="small"
+                                color="error"
+                                disabled={loading || isPending}
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -722,8 +847,8 @@ const Expenses = () => {
               <Grid container justifyContent="space-between" alignItems="center">
                 <Grid item>
                   <Typography variant="body2" color="text.secondary">
-                    Showing {filteredExpenses.length} of {expensesList.length} expenses
-                    {monthFilter && ` for ${monthFilter === currentMonthYear ? "Current Month" : monthFilter}`}
+                    Showing {filteredExpenses.length} of {localExpenses.length} expenses
+                    {selectedMonth && ` for ${currentMonthName}`}
                   </Typography>
                 </Grid>
                 <Grid item>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     Paper, Box, Typography, Grid, Card, CardContent, FormControl,
@@ -20,13 +20,21 @@ const SchoolProfitDashboard = () => {
     const { profitData, loading, error } = useSelector((state) => state.profit);
     const { currentUser } = useSelector((state) => state.user);
 
-    const months = [
+    const MONTH_NAMES = [
         'January', 'February', 'March', 'April', 'May', 'June',
         'July', 'August', 'September', 'October', 'November', 'December'
     ];
     
-    const currentMonth = new Date().getMonth(); // 0-indexed (0 = January)
-    const [dateRange, setDateRange] = useState(months[currentMonth]);
+    // Initialize with current month in "M/YYYY" format
+    const [dateRange, setDateRange] = useState(() => {
+        const currentDate = new Date();
+        const currentMonth = currentDate.getMonth() + 1;
+        const currentYear = currentDate.getFullYear();
+        return `${currentMonth}/${currentYear}`;
+    });
+
+    // Track if this is the initial load
+    const [isInitialLoad, setIsInitialLoad] = useState(true);
 
     useEffect(() => {
         loadProfitData();
@@ -36,20 +44,19 @@ const SchoolProfitDashboard = () => {
         const filters = {};
         
         if (dateRange !== 'all') {
-            const selectedMonth = months.indexOf(dateRange);
-            const today = new Date();
-            const currentYear = today.getFullYear();
+            // Parse the dateRange in "M/YYYY" format
+            const [month, year] = dateRange.split('/').map(Number);
+            const selectedMonth = month - 1; // Convert to 0-indexed
             
             // Create dates in local timezone to avoid timezone conversion issues
-            const startDate = new Date(currentYear, selectedMonth, 1);
-            const endDate = new Date(currentYear, selectedMonth + 1, 0);
+            const startDate = new Date(year, selectedMonth, 1);
+            const endDate = new Date(year, selectedMonth + 1, 0);
             
             // Set time to beginning and end of day
             startDate.setHours(0, 0, 0, 0);
             endDate.setHours(23, 59, 59, 999);
             
             // Format dates in a way that backend can understand
-            // Use ISO string but ensure it's the correct local time
             filters.startDate = startDate.toISOString();
             filters.endDate = endDate.toISOString();
             
@@ -71,6 +78,107 @@ const SchoolProfitDashboard = () => {
             dispatch(getProfitSummary(currentUser._id, filters, false)); // false = is ID
         }
     };
+
+    // Format month label helper
+    const formatMonthLabel = (monthYear, isCurrent = false) => {
+        const [month, year] = monthYear.split('/').map(Number);
+        const label = `${MONTH_NAMES[month - 1]} ${year}`;
+        return isCurrent ? `${label} (Current)` : label;
+    };
+
+    // Generate month options starting from earliest data to current + 6 months
+    const monthOptions = useMemo(() => {
+        // Extract all dates from profitData to find earliest record
+        const allDates = [];
+        
+        if (profitData) {
+            // Get dates from revenue records if they have timestamps
+            if (profitData.revenue?.studentFees?.records) {
+                profitData.revenue.studentFees.records.forEach(r => {
+                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
+                });
+            }
+            if (profitData.revenue?.bookSalesProfit?.records) {
+                profitData.revenue.bookSalesProfit.records.forEach(r => {
+                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
+                });
+            }
+            if (profitData.revenue?.uniformSalesProfit?.records) {
+                profitData.revenue.uniformSalesProfit.records.forEach(r => {
+                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
+                });
+            }
+            
+            // Get dates from expense records if they have timestamps
+            if (profitData.expenses?.schoolExpenses?.records) {
+                profitData.expenses.schoolExpenses.records.forEach(r => {
+                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
+                });
+            }
+            if (profitData.expenses?.teacherSalaries?.records) {
+                profitData.expenses.teacherSalaries.records.forEach(r => {
+                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
+                });
+            }
+            if (profitData.expenses?.workerSalaries?.records) {
+                profitData.expenses.workerSalaries.records.forEach(r => {
+                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
+                });
+            }
+        }
+
+        const currentDate = new Date();
+        const currentMonth = currentDate.getMonth() + 1;
+        const currentYear = currentDate.getFullYear();
+
+        let earliestMonth, earliestYear;
+
+        if (allDates.length > 0) {
+            // Sort dates to find earliest
+            allDates.sort((a, b) => a - b);
+            const earliestDate = allDates[0];
+            earliestMonth = earliestDate.getMonth() + 1;
+            earliestYear = earliestDate.getFullYear();
+        } else {
+            // No data found, default to current month
+            earliestMonth = currentMonth;
+            earliestYear = currentYear;
+        }
+
+        const options = [];
+        let tempMonth = earliestMonth;
+        let tempYear = earliestYear;
+
+        // Generate months from earliest to current + 6 months forward
+        while (tempYear < currentYear || (tempYear === currentYear && tempMonth <= currentMonth + 6)) {
+            const monthYearValue = `${tempMonth}/${tempYear}`;
+            const isCurrent = tempMonth === currentMonth && tempYear === currentYear;
+
+            options.push({
+                value: monthYearValue,
+                label: formatMonthLabel(monthYearValue, isCurrent)
+            });
+
+            tempMonth++;
+            if (tempMonth > 12) {
+                tempMonth = 1;
+                tempYear++;
+            }
+        }
+
+        return options;
+    }, [profitData]);
+
+    // Get current month name for display
+    const getCurrentMonthName = () => {
+        if (dateRange) {
+            const [month, year] = dateRange.split('/').map(Number);
+            return `${MONTH_NAMES[month - 1]} ${year}`;
+        }
+        return '';
+    };
+
+    const currentMonthName = getCurrentMonthName();
 
     if (loading) {
         return (
@@ -132,16 +240,15 @@ const SchoolProfitDashboard = () => {
                         label="Select Month"
                         onChange={(e) => setDateRange(e.target.value)}
                     >
-                        <MenuItem value="all">All Time</MenuItem>
-                        {months.map((month, index) => (
-                            <MenuItem key={month} value={month}>
-                                {month}{index === currentMonth && " (Current Month)"}
+                        {monthOptions.map((option) => (
+                            <MenuItem key={option.value} value={option.value}>
+                                {option.label}
                             </MenuItem>
                         ))}
                     </Select>
                 </FormControl>
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                    Showing data for: {dateRange === 'all' ? 'All Time' : dateRange}
+                    Showing data for: {dateRange === 'all' ? 'All Time' : currentMonthName}
                 </Typography>
             </Paper>
 
