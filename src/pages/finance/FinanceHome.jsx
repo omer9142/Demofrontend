@@ -222,10 +222,16 @@ const FinanceHome = () => {
   const [search, setSearch] = useState("");
   const [loadingAction, setLoadingAction] = useState(false);
 
-  const [selectedMonth, setSelectedMonth] = useState(
-    new Date().getMonth()
-  );
+  // FIXED: Initialize with current month and track initial load
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+    return `${currentMonth}/${currentYear}`;
+  });
 
+  // Track if this is the initial load
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   useEffect(() => {
     if (!adminID) {
@@ -237,78 +243,52 @@ const FinanceHome = () => {
     dispatch(getAllSclasses(adminID, "sclass"));
   }, [dispatch, adminID]);
 
-  // FIXED POINT 1: Find the earliest month from fee records and set it as default
+  // FIXED: Only set default month on initial load, not on every fees update
   useEffect(() => {
-    if (fees.length === 0) return;
+    // Only run this logic on initial load when fees are first fetched
+    if (!isInitialLoad || fees.length === 0) return;
 
-    // Extract all months from fees and find the earliest
-    const monthYears = fees
-      .map(fee => {
-        if (!fee.month && !fee.dueDate) return null;
+    // Mark that initial load is complete
+    setIsInitialLoad(false);
 
-        // Parse month name to get month number
-        const monthNames = [
-          "january", "february", "march", "april", "may", "june",
-          "july", "august", "september", "october", "november", "december"
-        ];
+    // Check if current month exists in the data
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+    const currentMonthValue = `${currentMonth}/${currentYear}`;
 
-        let monthNum = null;
-        let year = null;
+    // Parse month name to get month number
+    const monthNames = [
+      "january", "february", "march", "april", "may", "june",
+      "july", "august", "september", "october", "november", "december"
+    ];
 
-        // Try to find month name in the fee.month string
-        if (fee.month) {
-          const feeLower = fee.month.toLowerCase();
-          for (let i = 0; i < monthNames.length; i++) {
-            if (feeLower.includes(monthNames[i]) || feeLower.includes(monthNames[i].substring(0, 3))) {
-              monthNum = i + 1;
-              break;
-            }
-          }
+    // Check if any fee exists for the current month
+    const hasCurrentMonthData = fees.some(fee => {
+      if (!fee.month && !fee.dueDate) return false;
 
-          // Try to extract year from the fee.month string
-          const yearMatch = fee.month.match(/\b(20\d{2})\b/);
-          if (yearMatch) {
-            year = parseInt(yearMatch[1]);
-          }
-        }
+      const currentMonthName = monthNames[currentMonth - 1].toLowerCase();
 
-        // If no year found in month string, get it from dueDate
-        if (monthNum && !year && fee.dueDate) {
-          const dueDate = new Date(fee.dueDate);
-          year = dueDate.getFullYear();
-        }
+      if (fee.month) {
+        const feeLower = fee.month.toLowerCase();
+        return (feeLower.includes(currentMonthName) || 
+                feeLower.includes(currentMonthName.substring(0, 3))) &&
+               feeLower.includes(currentYear.toString());
+      }
 
-        // If still no month/year, try to get both from dueDate
-        if (!monthNum && fee.dueDate) {
-          const dueDate = new Date(fee.dueDate);
-          monthNum = dueDate.getMonth() + 1;
-          year = dueDate.getFullYear();
-        }
+      if (fee.dueDate) {
+        const dueDate = new Date(fee.dueDate);
+        return dueDate.getMonth() + 1 === currentMonth && 
+               dueDate.getFullYear() === currentYear;
+      }
 
-        if (monthNum && year) {
-          return { month: monthNum, year: year, value: `${monthNum}/${year}` };
-        }
-        return null;
-      })
-      .filter(Boolean);
+      return false;
+    });
 
-    if (monthYears.length > 0) {
-      // Sort to find the earliest month
-      monthYears.sort((a, b) => {
-        if (a.year !== b.year) return a.year - b.year;
-        return a.month - b.month;
-      });
-
-      // Set the earliest month as default
-      setSelectedMonth(monthYears[0].value);
-    } else {
-      // Fallback to current month if no valid months found
-      const currentDate = new Date();
-      const currentMonth = currentDate.getMonth() + 1;
-      const currentYear = currentDate.getFullYear();
-      setSelectedMonth(`${currentMonth}/${currentYear}`);
-    }
-  }, [fees]);
+    // If current month has data, keep it selected (already initialized)
+    // If not, we keep the current month anyway as the default view
+    // User can manually change to other months if needed
+  }, [fees, isInitialLoad]);
 
   useEffect(() => {
     if (error) setSnack({ open: true, message: error });
