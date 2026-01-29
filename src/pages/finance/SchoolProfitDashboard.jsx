@@ -2,15 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     Paper, Box, Typography, Grid, Card, CardContent, FormControl,
-    InputLabel, Select, MenuItem, Stack, Divider, CircularProgress
+    InputLabel, Select, MenuItem, Divider, CircularProgress
 } from '@mui/material';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
+import CheckroomIcon from '@mui/icons-material/Checkroom';
 import MoneyOffIcon from '@mui/icons-material/MoneyOff';
 import PaidIcon from '@mui/icons-material/Paid';
+import BadgeIcon from '@mui/icons-material/Badge';
 import { getProfitSummary } from '../../redux/ProfitRelated/profitHandle';
 
 const SchoolProfitDashboard = () => {
@@ -18,7 +20,13 @@ const SchoolProfitDashboard = () => {
     const { profitData, loading, error } = useSelector((state) => state.profit);
     const { currentUser } = useSelector((state) => state.user);
 
-    const [dateRange, setDateRange] = useState('all');
+    const months = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    
+    const currentMonth = new Date().getMonth(); // 0-indexed (0 = January)
+    const [dateRange, setDateRange] = useState(months[currentMonth]);
 
     useEffect(() => {
         loadProfitData();
@@ -28,31 +36,24 @@ const SchoolProfitDashboard = () => {
         const filters = {};
         
         if (dateRange !== 'all') {
+            const selectedMonth = months.indexOf(dateRange);
             const today = new Date();
-            let startDate;
+            const currentYear = today.getFullYear();
             
-            switch(dateRange) {
-                case 'today':
-                    startDate = new Date(today.setHours(0, 0, 0, 0));
-                    filters.startDate = startDate.toISOString();
-                    filters.endDate = new Date().toISOString();
-                    break;
-                case 'week':
-                    startDate = new Date(today.setDate(today.getDate() - 7));
-                    filters.startDate = startDate.toISOString();
-                    filters.endDate = new Date().toISOString();
-                    break;
-                case 'month':
-                    startDate = new Date(today.setMonth(today.getMonth() - 1));
-                    filters.startDate = startDate.toISOString();
-                    filters.endDate = new Date().toISOString();
-                    break;
-                case 'year':
-                    startDate = new Date(today.setFullYear(today.getFullYear() - 1));
-                    filters.startDate = startDate.toISOString();
-                    filters.endDate = new Date().toISOString();
-                    break;
-            }
+            // Create dates in local timezone to avoid timezone conversion issues
+            const startDate = new Date(currentYear, selectedMonth, 1);
+            const endDate = new Date(currentYear, selectedMonth + 1, 0);
+            
+            // Set time to beginning and end of day
+            startDate.setHours(0, 0, 0, 0);
+            endDate.setHours(23, 59, 59, 999);
+            
+            // Format dates in a way that backend can understand
+            // Use ISO string but ensure it's the correct local time
+            filters.startDate = startDate.toISOString();
+            filters.endDate = endDate.toISOString();
+            
+            console.log('Selected month:', dateRange, 'Start:', startDate, 'End:', endDate);
         }
         
         // Check if currentUser is Finance or Admin
@@ -90,8 +91,18 @@ const SchoolProfitDashboard = () => {
         );
     }
 
-    const revenue = profitData?.revenue || { studentFees: { amount: 0 }, bookSalesProfit: { amount: 0 }, total: 0 };
-    const expenses = profitData?.expenses || { schoolExpenses: { amount: 0 }, teacherSalaries: { amount: 0 }, total: 0 };
+    const revenue = profitData?.revenue || { 
+        studentFees: { amount: 0 }, 
+        bookSalesProfit: { amount: 0 }, 
+        uniformSalesProfit: { amount: 0 },
+        total: 0 
+    };
+    const expenses = profitData?.expenses || { 
+        schoolExpenses: { amount: 0 }, 
+        teacherSalaries: { amount: 0 }, 
+        workerSalaries: { amount: 0 },
+        total: 0 
+    };
     const netProfit = profitData?.netProfit || 0;
     const profitMargin = profitData?.profitMargin || 0;
 
@@ -115,19 +126,23 @@ const SchoolProfitDashboard = () => {
             {/* Date Range Filter */}
             <Paper sx={{ p: 3, mb: 3 }}>
                 <FormControl sx={{ minWidth: 250 }}>
-                    <InputLabel>Date Range</InputLabel>
+                    <InputLabel>Select Month</InputLabel>
                     <Select
                         value={dateRange}
-                        label="Date Range"
+                        label="Select Month"
                         onChange={(e) => setDateRange(e.target.value)}
                     >
                         <MenuItem value="all">All Time</MenuItem>
-                        <MenuItem value="today">Today</MenuItem>
-                        <MenuItem value="week">Last 7 Days</MenuItem>
-                        <MenuItem value="month">Last 30 Days</MenuItem>
-                        <MenuItem value="year">Last Year</MenuItem>
+                        {months.map((month, index) => (
+                            <MenuItem key={month} value={month}>
+                                {month}{index === currentMonth && " (Current Month)"}
+                            </MenuItem>
+                        ))}
                     </Select>
                 </FormControl>
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                    Showing data for: {dateRange === 'all' ? 'All Time' : dateRange}
+                </Typography>
             </Paper>
 
             {/* Main Summary Cards */}
@@ -148,9 +163,6 @@ const SchoolProfitDashboard = () => {
                             </Box>
                             <Typography variant="h4" sx={{ fontWeight: 700, color: '#4caf50', mb: 1 }}>
                                 Rs. {revenue.total.toLocaleString()}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                                Income from all sources
                             </Typography>
                         </CardContent>
                     </Card>
@@ -173,9 +185,6 @@ const SchoolProfitDashboard = () => {
                             <Typography variant="h4" sx={{ fontWeight: 700, color: '#f44336', mb: 1 }}>
                                 Rs. {expenses.total.toLocaleString()}
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                                All operational costs
-                            </Typography>
                         </CardContent>
                     </Card>
                 </Grid>
@@ -197,9 +206,6 @@ const SchoolProfitDashboard = () => {
                             <Typography variant="h4" sx={{ fontWeight: 700, color: isProfit ? '#2196f3' : '#ff9800', mb: 1 }}>
                                 Rs. {Math.abs(netProfit).toLocaleString()}
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                                Revenue - Expenses
-                            </Typography>
                         </CardContent>
                     </Card>
                 </Grid>
@@ -219,10 +225,7 @@ const SchoolProfitDashboard = () => {
                                 </Typography>
                             </Box>
                             <Typography variant="h4" sx={{ fontWeight: 700, color: '#9c27b0', mb: 1 }}>
-                                {profitMargin}%
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                                Profitability ratio
+                                {profitMargin.toFixed(2)}%
                             </Typography>
                         </CardContent>
                     </Card>
@@ -237,7 +240,7 @@ const SchoolProfitDashboard = () => {
                     Revenue Breakdown
                 </Typography>
                 <Grid container spacing={3}>
-                    <Grid item xs={12} md={6}>
+                    <Grid item xs={12} md={4}>
                         <Card sx={{ bgcolor: '#e3f2fd', height: '100%' }}>
                             <CardContent>
                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -252,16 +255,11 @@ const SchoolProfitDashboard = () => {
                                 <Typography variant="body2" color="text.secondary">
                                     {revenue.studentFees.count} fee payments
                                 </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                                    {revenue.total > 0 
-                                        ? `${((revenue.studentFees.amount / revenue.total) * 100).toFixed(1)}% of total revenue`
-                                        : '0% of total revenue'}
-                                </Typography>
                             </CardContent>
                         </Card>
                     </Grid>
 
-                    <Grid item xs={12} md={6}>
+                    <Grid item xs={12} md={4}>
                         <Card sx={{ bgcolor: '#e8f5e9', height: '100%' }}>
                             <CardContent>
                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -276,10 +274,24 @@ const SchoolProfitDashboard = () => {
                                 <Typography variant="body2" color="text.secondary">
                                     {revenue.bookSalesProfit.count} book sales
                                 </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                                    {revenue.total > 0 
-                                        ? `${((revenue.bookSalesProfit.amount / revenue.total) * 100).toFixed(1)}% of total revenue`
-                                        : '0% of total revenue'}
+                            </CardContent>
+                        </Card>
+                    </Grid>
+
+                    <Grid item xs={12} md={4}>
+                        <Card sx={{ bgcolor: '#f3e5f5', height: '100%' }}>
+                            <CardContent>
+                                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                                    <CheckroomIcon sx={{ color: '#9c27b0', mr: 1 }} />
+                                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                        Uniform Sales Profit
+                                    </Typography>
+                                </Box>
+                                <Typography variant="h4" sx={{ fontWeight: 700, color: '#9c27b0', mb: 1 }}>
+                                    Rs. {revenue.uniformSalesProfit.amount.toLocaleString()}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                    {revenue.uniformSalesProfit.count} uniform sales
                                 </Typography>
                             </CardContent>
                         </Card>
@@ -293,7 +305,7 @@ const SchoolProfitDashboard = () => {
                     Expense Breakdown
                 </Typography>
                 <Grid container spacing={3}>
-                    <Grid item xs={12} md={6}>
+                    <Grid item xs={12} md={4}>
                         <Card sx={{ bgcolor: '#fff3e0', height: '100%' }}>
                             <CardContent>
                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -308,16 +320,11 @@ const SchoolProfitDashboard = () => {
                                 <Typography variant="body2" color="text.secondary">
                                     {expenses.schoolExpenses.count} expense records
                                 </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                                    {expenses.total > 0 
-                                        ? `${((expenses.schoolExpenses.amount / expenses.total) * 100).toFixed(1)}% of total expenses`
-                                        : '0% of total expenses'}
-                                </Typography>
                             </CardContent>
                         </Card>
                     </Grid>
 
-                    <Grid item xs={12} md={6}>
+                    <Grid item xs={12} md={4}>
                         <Card sx={{ bgcolor: '#ffebee', height: '100%' }}>
                             <CardContent>
                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -332,10 +339,24 @@ const SchoolProfitDashboard = () => {
                                 <Typography variant="body2" color="text.secondary">
                                     {expenses.teacherSalaries.count} salary payments
                                 </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                                    {expenses.total > 0 
-                                        ? `${((expenses.teacherSalaries.amount / expenses.total) * 100).toFixed(1)}% of total expenses`
-                                        : '0% of total expenses'}
+                            </CardContent>
+                        </Card>
+                    </Grid>
+
+                    <Grid item xs={12} md={4}>
+                        <Card sx={{ bgcolor: '#e0f2f1', height: '100%' }}>
+                            <CardContent>
+                                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                                    <BadgeIcon sx={{ color: '#009688', mr: 1 }} />
+                                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                        Worker Salaries
+                                    </Typography>
+                                </Box>
+                                <Typography variant="h4" sx={{ fontWeight: 700, color: '#009688', mb: 1 }}>
+                                    Rs. {expenses.workerSalaries.amount.toLocaleString()}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                    {expenses.workerSalaries.count} salary payments
                                 </Typography>
                             </CardContent>
                         </Card>

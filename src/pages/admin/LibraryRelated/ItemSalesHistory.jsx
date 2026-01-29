@@ -11,32 +11,76 @@ import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import SortIcon from '@mui/icons-material/Sort';
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 
-const BookSalesHistory = () => {
+const ItemSalesHistory = () => {
     const { salesList, loading } = useSelector((state) => state.library);
 
     const [searchTerm, setSearchTerm] = useState("");
     const [sortBy, setSortBy] = useState("date-desc"); // date-desc, date-asc, amount-desc, amount-asc
     const [dateFilter, setDateFilter] = useState("all"); // all, today, week, month
 
+    // Month names for dropdown
+    const MONTH_NAMES = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    // Get current month
+    const getCurrentMonthYear = () => {
+        const now = new Date();
+        return `${MONTH_NAMES[now.getMonth()]} ${now.getFullYear()}`;
+    };
+
+    const currentMonthYear = getCurrentMonthYear();
+
+    // Generate month options (current and previous months)
+    const monthOptions = () => {
+        const now = new Date();
+        const options = [];
+        
+        // Add "All Time" option
+        options.push({ value: 'all', label: 'All Time' });
+        
+      
+        
+        // Add current month and previous months
+        for (let i = 0; i < 6; i++) { // Last 6 months including current
+            const date = new Date(now);
+            date.setMonth(now.getMonth() - i);
+            const monthYear = `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+            const isCurrent = monthYear === currentMonthYear;
+            
+            options.push({ 
+                value: monthYear, 
+                label: isCurrent ? `${monthYear} (Current Month)` : monthYear 
+            });
+        }
+        
+        return options;
+    };
+
     // Get date ranges for filtering
     const getDateRange = (filter) => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         
-        switch(filter) {
-            case 'today':
-                return { start: today, end: new Date() };
-            case 'week':
-                const weekAgo = new Date(today);
-                weekAgo.setDate(weekAgo.getDate() - 7);
-                return { start: weekAgo, end: new Date() };
-            case 'month':
-                const monthAgo = new Date(today);
-                monthAgo.setMonth(monthAgo.getMonth() - 1);
-                return { start: monthAgo, end: new Date() };
-            default:
-                return null;
+        if (filter === 'all') {
+            return null;
         }
+        
+       
+        
+        // Handle specific month filter (e.g., "January 2024")
+        const [monthName, yearStr] = filter.split(' ');
+        const monthIndex = MONTH_NAMES.indexOf(monthName);
+        const year = parseInt(yearStr);
+        
+        if (monthIndex !== -1 && !isNaN(year)) {
+            const startDate = new Date(year, monthIndex, 1, 0, 0, 0, 0);
+            const endDate = new Date(year, monthIndex + 1, 0, 23, 59, 59, 999);
+            return { start: startDate, end: endDate };
+        }
+        
+        return null;
     };
 
     // Filter sales
@@ -51,8 +95,10 @@ const BookSalesHistory = () => {
             let matchesDate = true;
             if (dateFilter !== 'all') {
                 const range = getDateRange(dateFilter);
-                const saleDate = new Date(sale.soldAt);
-                matchesDate = saleDate >= range.start && saleDate <= range.end;
+                if (range) {
+                    const saleDate = new Date(sale.soldAt);
+                    matchesDate = saleDate >= range.start && saleDate <= range.end;
+                }
             }
             
             return matchesSearch && matchesDate;
@@ -81,9 +127,11 @@ const BookSalesHistory = () => {
 
     const salesColumns = [
         { id: 'date', label: 'Date', minWidth: 120 },
-        { id: 'book', label: 'Book Title', minWidth: 180 },
-        { id: 'author', label: 'Author', minWidth: 150 },
+        { id: 'type', label: 'Type', minWidth: 100 },
+        { id: 'item', label: 'Item', minWidth: 180 },
+        { id: 'itemClass', label: 'Item Class', minWidth: 130 },
         { id: 'student', label: 'Sold To', minWidth: 150 },
+        { id: 'studentClass', label: 'Student Class', minWidth: 130 },
         { id: 'quantity', label: 'Qty', minWidth: 80 },
         { id: 'unitPrice', label: 'Unit Price', minWidth: 110 },
         { id: 'totalAmount', label: 'Total Amount', minWidth: 130 },
@@ -100,14 +148,17 @@ const BookSalesHistory = () => {
         
         return {
             date: dateString,
-            book: sale.book?.title || 'N/A',
-            author: sale.book?.author || 'N/A',
+            type: sale.itemType || 'N/A',
+            item: sale.item?.title || 'N/A',
+            itemClass: sale.item?.sclass?.sclassName || 'N/A',
             student: `${sale.student?.name || 'N/A'} (Roll: ${sale.student?.rollNum || 'N/A'})`,
+            studentClass: sale.studentClass?.sclassName || 'N/A',
             quantity: sale.quantity,
             unitPrice: `Rs. ${sale.sellingPriceAtSale?.toFixed(2)}`,
             totalAmount: `Rs. ${totalAmount.toFixed(2)}`,
             profit: `Rs. ${sale.profitAtSale?.toFixed(2)}`,
             profitValue: sale.profitAtSale,
+            typeValue: sale.itemType,
             id: sale._id,
         };
     });
@@ -136,7 +187,7 @@ const BookSalesHistory = () => {
                 <TextField
                     fullWidth
                     variant="outlined"
-                    placeholder="Search by book title or student name"
+                    placeholder="Search by item title or student name"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     InputProps={{
@@ -156,17 +207,18 @@ const BookSalesHistory = () => {
                 {/* Filters Row */}
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                     {/* Date Filter */}
-                    <FormControl sx={{ minWidth: 200, flex: 1 }}>
+                    <FormControl sx={{ minWidth: 250, flex: 1 }}>
                         <InputLabel>Date Range</InputLabel>
                         <Select
                             value={dateFilter}
                             label="Date Range"
                             onChange={(e) => setDateFilter(e.target.value)}
                         >
-                            <MenuItem value="all">All Time</MenuItem>
-                            <MenuItem value="today">Today</MenuItem>
-                            <MenuItem value="week">Last 7 Days</MenuItem>
-                            <MenuItem value="month">Last 30 Days</MenuItem>
+                            {monthOptions().map((option) => (
+                                <MenuItem key={option.value} value={option.value}>
+                                    {option.label}
+                                </MenuItem>
+                            ))}
                         </Select>
                     </FormControl>
 
@@ -222,7 +274,10 @@ const BookSalesHistory = () => {
                         )}
                         {dateFilter !== 'all' && (
                             <Chip
-                                label={`Date: ${dateFilter === 'today' ? 'Today' : dateFilter === 'week' ? 'Last 7 Days' : 'Last 30 Days'}`}
+                                label={`Date: ${dateFilter === 'today' ? 'Today' : 
+                                        dateFilter === 'week' ? 'Last 7 Days' : 
+                                        dateFilter === 'month' ? 'Last 30 Days' : 
+                                        dateFilter}`}
                                 onDelete={() => setDateFilter('all')}
                                 size="small"
                             />
@@ -258,6 +313,24 @@ const BookSalesHistory = () => {
                                 <StyledTableRow hover key={row.id}>
                                     {salesColumns.map((column) => {
                                         const value = row[column.id];
+                                        
+                                        // Type badge
+                                        if (column.id === 'type') {
+                                            const isBook = row.typeValue === 'book';
+                                            return (
+                                                <StyledTableCell key={column.id}>
+                                                    <Chip
+                                                        label={isBook ? 'Book' : 'Uniform'}
+                                                        size="small"
+                                                        sx={{
+                                                            bgcolor: isBook ? '#e3f2fd' : '#f3e5f5',
+                                                            color: isBook ? '#1976d2' : '#7b1fa2',
+                                                            fontWeight: 500
+                                                        }}
+                                                    />
+                                                </StyledTableCell>
+                                            );
+                                        }
                                         
                                         // Highlight profit column
                                         if (column.id === 'profit') {
@@ -311,4 +384,4 @@ const BookSalesHistory = () => {
     );
 };
 
-export default BookSalesHistory;
+export default ItemSalesHistory;

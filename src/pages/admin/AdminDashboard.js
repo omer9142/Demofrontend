@@ -56,8 +56,11 @@ import AdminAttendanceTracker from './AttendanceTracker/AdminAttendanceTracker';
 
 import StudentHealthForm from './studentRelated/StudentHealthForm';
 
-import ShowLibraryBooks from './LibraryRelated/ShowLibraryBooks';
+import SchoolStoreInventory from './LibraryRelated/SchoolStoreInventory';
 import SellBook from './LibraryRelated/SellBook';
+
+import ShowWorkers from './WorkerRelated/ShowWorkers';
+import AddWorker from './WorkerRelated/AddWorker';
 
 const AdminDashboard = () => {
     const isMobile = useMediaQuery('(max-width: 768px)');
@@ -194,8 +197,12 @@ const AdminDashboard = () => {
                     <Route path="/Admin/students/:studentId/health" element={<StudentHealthForm />} />
 
                     {/* Library Management */}
-                    <Route path="/Admin/library/books" element={<ShowLibraryBooks />} />
+                    <Route path="/Admin/library/books" element={<SchoolStoreInventory />} />
                     <Route path="/Admin/library/sell" element={<SellBook />} />
+
+                    {/* Worker Management */}
+                    <Route path="/Admin/workers" element={<ShowWorkers />} />
+                    <Route path="/Admin/workers/add" element={<AddWorker />} />
 
                     <Route path="/logout" element={<Logout />} />
                 </Routes>

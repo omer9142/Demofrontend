@@ -15,6 +15,7 @@ import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
+import GroupIcon from "@mui/icons-material/Group";
 import receiptLongIcon from "@mui/icons-material/ReceiptLong";
 
 const FinanceSidebar = () => {
@@ -80,6 +81,19 @@ const FinanceSidebar = () => {
           </ListItemIcon>
           <ListItemText primary="Teacher Salaries" />
         </ListItemButton>
+
+        <ListItemButton onClick={handleNavigation("/Finance/worker-salaries")}>
+  <ListItemIcon>
+    <GroupIcon 
+      color={
+        location.pathname.startsWith("/Finance/worker-salaries")
+          ? "primary"
+          : "inherit"
+      }
+    />
+  </ListItemIcon>
+  <ListItemText primary="Worker Salaries" />
+</ListItemButton>
 
         <ListItemButton onClick={handleNavigation("/Finance/profit-dashboard")}>
           <ListItemIcon>

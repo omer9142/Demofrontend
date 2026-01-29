@@ -15,6 +15,7 @@ import { expensesReducer } from './expensesRelated/expensesSlice';
 import { salariesReducer } from './salariesRelated/salariesSlice';
 import { libraryReducer } from './libraryRelated/librarySlice';
 import { profitReducer } from './ProfitRelated/profitSlice';
+import { workerSalariesReducer } from './workerSalariesRelated/workerSalariesSlice';
 
 const store = configureStore({
     reducer: {
@@ -34,6 +35,7 @@ const store = configureStore({
         salaries: salariesReducer,
         library: libraryReducer,
         profit: profitReducer,
+        workerSalaries: workerSalariesReducer,
     },
 });
 

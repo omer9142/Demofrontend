@@ -13,6 +13,7 @@ import SchoolProfitDashboard from './SchoolProfitDashboard';
 import ScrollWrapper from '../../components/ScrollWrapper';
 import FinanceAccountMenu from '../../components/FinanceAccountMenu';
 import FinanceSidebar from './financeSidebar';
+import WorkerSalaries from './WorkerSalaries';
 import ScrollToTop from '../../components/ScrollToTop'; // Import ScrollToTop
 
 const FinanceDashboard = () => {
@@ -116,6 +117,7 @@ const FinanceDashboard = () => {
                             <Route path="/Finance/profile" element={<FinanceProfile />} />
                             <Route path="/logout" element={<Logout />} />
                             <Route path="/Finance/profit-dashboard" element={<SchoolProfitDashboard />} />
+                            <Route path="/Finance/worker-salaries" element={<WorkerSalaries />} />
                             <Route path="*" element={<Navigate to="/Finance/dashboard" />} />
                         </Routes>
                     </ScrollWrapper>

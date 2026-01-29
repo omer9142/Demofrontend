@@ -1,7 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-    booksList: [],
+    itemsList: [],
     salesList: [],
     loading: false,
     error: null,
@@ -19,7 +19,7 @@ const librarySlice = createSlice({
             state.response = null;
         },
         getSuccess: (state, action) => {
-            state.booksList = action.payload;
+            state.itemsList = action.payload;
             state.loading = false;
             state.error = null;
             state.response = null;
@@ -50,7 +50,7 @@ const librarySlice = createSlice({
             state.response = null;
             state.statestatus = "added";
         },
-        bookSold: (state) => {
+        itemSold: (state) => {
             state.loading = false;
             state.error = null;
             state.response = null;
@@ -72,7 +72,7 @@ export const {
     getFailed,
     getError,
     stuffAdded,
-    bookSold,
+    itemSold,
     underControl
 } = librarySlice.actions;
 

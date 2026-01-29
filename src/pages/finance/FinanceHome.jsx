@@ -983,34 +983,27 @@ const FinanceHome = () => {
               </Stack>
             </Grid>
             <Grid item xs={12} md={6}>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <FormControl size="small" sx={{ minWidth: 140 }}>
-                  <InputLabel>Select Month</InputLabel>
-                  <Select
-                    label="Select Month"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
-                  >
-
-                    {monthOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value}>
-                        {option.label}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
-
-
-               
-
-                <Button variant="outlined" onClick={applyFilters} size="small">
-                  Apply
-                </Button>
-                <Button onClick={clearFilters} size="small">
-                  Clear
-                </Button>
-              </Box>
+              <Box sx={{ 
+  display: 'flex', 
+  gap: 1, 
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end'  // Add this
+}}>
+  <FormControl size="small" sx={{ minWidth: 140 }}>
+    <InputLabel>Select Month</InputLabel>
+    <Select
+      label="Select Month"
+      value={selectedMonth}
+      onChange={(e) => setSelectedMonth(e.target.value)}
+    >
+      {monthOptions.map((option) => (
+        <MenuItem key={option.value} value={option.value}>
+          {option.label}
+        </MenuItem>
+      ))}
+    </Select>
+  </FormControl>
+</Box>
             </Grid>
           </Grid>
         </CardContent>
@@ -1260,19 +1253,35 @@ const FinanceHome = () => {
               flexWrap: 'wrap'
             }}>
                <OutlinedInput
-                  placeholder="Search by name or roll number..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  size="small"
-                  sx={{ minWidth: 200 }}
-                  endAdornment={
-                    <InputAdornment position="end">
-                      <IconButton onClick={applyFilters} edge="end">
-                        <SearchIcon />
-                      </IconButton>
-                    </InputAdornment>
-                  }
-                />
+  placeholder="Search by name or roll number..."
+  value={search}
+  onChange={(e) => setSearch(e.target.value)}
+  size="small"
+  sx={{ minWidth: 200 }}
+  endAdornment={
+    <InputAdornment position="end">
+      {search ? (
+        <IconButton
+          onClick={() => setSearch('')}
+          edge="end"
+          size="small"
+          sx={{ padding: '4px' }}
+        >
+          <CloseIcon />
+        </IconButton>
+      ) : (
+        <IconButton
+          onClick={applyFilters}
+          edge="end"
+          size="small"
+          sx={{ padding: '4px' }}
+        >
+          <SearchIcon />
+        </IconButton>
+      )}
+    </InputAdornment>
+  }
+/>
               <FormControl size="small" sx={{ minWidth: 140 }}>
                 <InputLabel>Status Filter</InputLabel>
                 <Select

@@ -4,34 +4,37 @@ import { useNavigate } from 'react-router-dom';
 import {
     Box, Typography, Stack, TextField, FormControl, InputLabel, Select,
     MenuItem, Paper, Divider, Grid, Card, CardContent, CircularProgress,
-    InputAdornment
+    Chip, Tabs, Tab
 } from '@mui/material';
 import { PurpleButton, GreenButton } from '../../../components/buttonStyles';
 import Popup from '../../../components/Popup';
-import { getAllBooks, sellBook } from '../../../redux/libraryRelated/libraryHandle';
+import { getAllItems, sellItem } from '../../../redux/libraryRelated/libraryHandle';
 import { getAllStudents } from '../../../redux/studentRelated/studentHandle';
 import { underControl } from '../../../redux/libraryRelated/librarySlice';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import CheckroomIcon from '@mui/icons-material/Checkroom';
 
-const SellBook = () => {
+const SellItem = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const { booksList, loading, statestatus, error } = useSelector((state) => state.library);
+    const { itemsList, loading, statestatus, error } = useSelector((state) => state.library);
     const { studentsList } = useSelector((state) => state.student);
     const { currentUser } = useSelector((state) => state.user);
 
-    const [selectedBookId, setSelectedBookId] = useState("");
+    const [itemTypeFilter, setItemTypeFilter] = useState("all"); // all, book, uniform
+    const [selectedItemId, setSelectedItemId] = useState("");
     const [selectedStudentId, setSelectedStudentId] = useState("");
     const [quantity, setQuantity] = useState("");
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
     const [loader, setLoader] = useState(false);
 
-    // Fetch books and students on mount
+    // Fetch items and students on mount
     useEffect(() => {
-        dispatch(getAllBooks(currentUser._id));
+        dispatch(getAllItems(currentUser._id));
         dispatch(getAllStudents());
     }, [dispatch, currentUser._id]);
 
@@ -39,7 +42,7 @@ const SellBook = () => {
     useEffect(() => {
         if (statestatus === 'sold') {
             setLoader(false);
-            setMessage("Book sold successfully!");
+            setMessage("Item sold successfully!");
             setShowPopup(true);
             // Navigate back after popup
             setTimeout(() => {
@@ -54,20 +57,24 @@ const SellBook = () => {
         }
     }, [statestatus, error, dispatch, navigate]);
 
-    // Get only active books with stock
-    const availableBooks = Array.isArray(booksList)
-        ? booksList.filter(book => book.status === 'active' && book.quantityAvailable > 0)
+    // Get only active items with stock, filtered by type
+    const availableItems = Array.isArray(itemsList)
+        ? itemsList.filter(item => {
+            const isActive = item.status === 'active' && item.quantityAvailable > 0;
+            const matchesType = itemTypeFilter === 'all' || item.type === itemTypeFilter;
+            return isActive && matchesType;
+          })
         : [];
 
-    // Get selected book details
-    const selectedBook = availableBooks.find(book => book._id === selectedBookId);
+    // Get selected item details
+    const selectedItem = availableItems.find(item => item._id === selectedItemId);
 
     // Calculate totals (display only, backend calculates profit)
-    const sellingPrice = selectedBook?.sellingPrice || 0;
+    const sellingPrice = selectedItem?.sellingPrice || 0;
     const totalAmount = sellingPrice * (parseInt(quantity) || 0);
 
     // Validation
-    const isQuantityValid = quantity && parseInt(quantity) > 0 && parseInt(quantity) <= (selectedBook?.quantityAvailable || 0);
+    const isQuantityValid = quantity && parseInt(quantity) > 0 && parseInt(quantity) <= (selectedItem?.quantityAvailable || 0);
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -81,19 +88,35 @@ const SellBook = () => {
         setLoader(true);
 
         const saleData = {
-            bookId: selectedBookId,
+            itemId: selectedItemId,
             studentId: selectedStudentId,
             quantity: parseInt(quantity),
             school: currentUser._id,
             soldBy: currentUser._id
         };
 
-        dispatch(sellBook(saleData));
+        dispatch(sellItem(saleData));
     };
 
-    const handleBookChange = (e) => {
-        setSelectedBookId(e.target.value);
-        setQuantity(""); // Reset quantity when book changes
+    const handleItemChange = (e) => {
+        setSelectedItemId(e.target.value);
+        setQuantity(""); // Reset quantity when item changes
+    };
+
+    const handleTypeFilterChange = (event, newValue) => {
+        setItemTypeFilter(newValue);
+        setSelectedItemId(""); // Reset selection when filter changes
+        setQuantity("");
+    };
+
+    const getTypeIcon = (type) => {
+        return type === 'book' ? <MenuBookIcon fontSize="small" /> : <CheckroomIcon fontSize="small" />;
+    };
+
+    const getTypeColor = (type) => {
+        return type === 'book'
+            ? { bgcolor: '#e3f2fd', color: '#1976d2' }
+            : { bgcolor: '#f3e5f5', color: '#7b1fa2' };
     };
 
     return (
@@ -120,11 +143,11 @@ const SellBook = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                             <PointOfSaleIcon sx={{ fontSize: 40, mr: 2, color: 'primary.main' }} />
                             <Typography variant="h4" sx={{ fontWeight: 600 }}>
-                                Sell Book
+                                Sell Item
                             </Typography>
                         </Box>
                         <Typography variant="body2" color="text.secondary">
-                            Select a book and student to complete the sale transaction
+                            Select an item and student to complete the sale transaction
                         </Typography>
                     </Paper>
 
@@ -132,24 +155,61 @@ const SellBook = () => {
                     <Paper elevation={3} sx={{ p: 4 }}>
                         <form onSubmit={handleSubmit}>
                             <Stack spacing={3}>
-                                {/* Select Book */}
+                                {/* Type Filter Tabs */}
+                                <Box>
+                                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                                        Filter by Type:
+                                    </Typography>
+                                    <Tabs value={itemTypeFilter} onChange={handleTypeFilterChange}>
+                                        <Tab label="All Items" value="all" />
+                                        <Tab 
+                                            label="Books" 
+                                            value="book" 
+                                            icon={<MenuBookIcon fontSize="small" />} 
+                                            iconPosition="start" 
+                                        />
+                                        <Tab 
+                                            label="Uniforms" 
+                                            value="uniform" 
+                                            icon={<CheckroomIcon fontSize="small" />} 
+                                            iconPosition="start" 
+                                        />
+                                    </Tabs>
+                                </Box>
+
+                                {/* Select Item */}
                                 <FormControl fullWidth required>
-                                    <InputLabel>Select Book</InputLabel>
+                                    <InputLabel>Select Item</InputLabel>
                                     <Select
-                                        value={selectedBookId}
-                                        onChange={handleBookChange}
-                                        label="Select Book"
+                                        value={selectedItemId}
+                                        onChange={handleItemChange}
+                                        label="Select Item"
                                     >
-                                        {availableBooks.length > 0 ? (
-                                            availableBooks.map((book) => (
-                                                <MenuItem key={book._id} value={book._id}>
-                                                    {book.title} - {book.author || 'Unknown Author'} 
-                                                    {' '}(Stock: {book.quantityAvailable})
+                                        {availableItems.length > 0 ? (
+                                            availableItems.map((item) => (
+                                                <MenuItem key={item._id} value={item._id}>
+                                                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                                        <Chip
+                                                            icon={getTypeIcon(item.type)}
+                                                            label={item.type === 'book' ? 'Book' : 'Uniform'}
+                                                            size="small"
+                                                            sx={{ 
+                                                                ...getTypeColor(item.type), 
+                                                                mr: 2,
+                                                                fontWeight: 500 
+                                                            }}
+                                                        />
+                                                        <Typography sx={{ flex: 1 }}>
+                                                            {item.title} - {item.sclass?.sclassName || 'No Class'}
+                                                            {item.size && item.size !== 'N/A' && ` (Size: ${item.size})`}
+                                                            {' '}(Stock: {item.quantityAvailable})
+                                                        </Typography>
+                                                    </Box>
                                                 </MenuItem>
                                             ))
                                         ) : (
                                             <MenuItem value="" disabled>
-                                                No books available for sale
+                                                No items available for sale
                                             </MenuItem>
                                         )}
                                     </Select>
@@ -188,12 +248,12 @@ const SellBook = () => {
                                     fullWidth
                                     inputProps={{
                                         min: 1,
-                                        max: selectedBook?.quantityAvailable || 1
+                                        max: selectedItem?.quantityAvailable || 1
                                     }}
                                     helperText={
-                                        selectedBook
-                                            ? `Available stock: ${selectedBook.quantityAvailable}`
-                                            : 'Select a book first'
+                                        selectedItem
+                                            ? `Available stock: ${selectedItem.quantityAvailable}`
+                                            : 'Select an item first'
                                     }
                                     error={quantity && !isQuantityValid}
                                 />
@@ -201,29 +261,48 @@ const SellBook = () => {
                                 <Divider />
 
                                 {/* Sale Summary */}
-                                {selectedBook && quantity && isQuantityValid && (
+                                {selectedItem && quantity && isQuantityValid && (
                                     <Card variant="outlined" sx={{ bgcolor: 'grey.50' }}>
                                         <CardContent>
-                                            <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                                                Sale Summary
-                                            </Typography>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                                                <Typography variant="h6" sx={{ fontWeight: 600, flex: 1 }}>
+                                                    Sale Summary
+                                                </Typography>
+                                                <Chip
+                                                    icon={getTypeIcon(selectedItem.type)}
+                                                    label={selectedItem.type === 'book' ? 'Book' : 'Uniform'}
+                                                    sx={{ ...getTypeColor(selectedItem.type), fontWeight: 500 }}
+                                                />
+                                            </Box>
                                             <Grid container spacing={2}>
                                                 <Grid item xs={6}>
                                                     <Typography variant="body2" color="text.secondary">
-                                                        Book Title:
+                                                        Item:
                                                     </Typography>
                                                     <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                                                        {selectedBook.title}
+                                                        {selectedItem.title}
                                                     </Typography>
                                                 </Grid>
                                                 <Grid item xs={6}>
                                                     <Typography variant="body2" color="text.secondary">
-                                                        Author:
+                                                        Class:
                                                     </Typography>
                                                     <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                                                        {selectedBook.author || 'N/A'}
+                                                        {selectedItem.sclass?.sclassName || 'N/A'}
                                                     </Typography>
                                                 </Grid>
+                                                
+                                                {selectedItem.size && selectedItem.size !== 'N/A' && (
+                                                    <Grid item xs={6}>
+                                                        <Typography variant="body2" color="text.secondary">
+                                                            Size:
+                                                        </Typography>
+                                                        <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                                                            {selectedItem.size}
+                                                        </Typography>
+                                                    </Grid>
+                                                )}
+                                                
                                                 <Grid item xs={6}>
                                                     <Typography variant="body2" color="text.secondary">
                                                         Unit Price:
@@ -271,7 +350,7 @@ const SellBook = () => {
                                         size="large"
                                         variant="contained"
                                         type="submit"
-                                        disabled={loader || !selectedBookId || !selectedStudentId || !isQuantityValid}
+                                        disabled={loader || !selectedItemId || !selectedStudentId || !isQuantityValid}
                                     >
                                         {loader ? <CircularProgress size={24} color="inherit" /> : "Complete Sale"}
                                     </GreenButton>
@@ -287,4 +366,4 @@ const SellBook = () => {
     );
 };
 
-export default SellBook;
+export default SellItem;

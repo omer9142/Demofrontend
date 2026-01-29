@@ -107,10 +107,10 @@ const Expenses = () => {
   const adminID = getAdminID();
 
   // Get current month
-  const getCurrentMonthYear = () => {
+  const currentMonthYear = useMemo(() => {
     const now = new Date();
     return formatMonthYear(now);
-  };
+  }, []);
 
   // Fetch expenses when adminID or filters change
   useEffect(() => {
@@ -142,7 +142,7 @@ const Expenses = () => {
   const firstExpenseMonth = useMemo(() => {
     if (!expensesList.length) {
       // If no expenses exist, start from current month
-      return getCurrentMonthYear();
+      return currentMonthYear;
     }
 
     const dates = expensesList
@@ -150,13 +150,12 @@ const Expenses = () => {
       .filter(date => !isNaN(date.getTime()));
 
     if (!dates.length) {
-      const now = new Date();
-      return formatMonthYear(now);
+      return currentMonthYear;
     }
 
     const earliest = dates.sort((a, b) => a - b)[0];
     return formatMonthYear(earliest);
-  }, [expensesList]);
+  }, [expensesList, currentMonthYear]);
 
   const monthOptions = useMemo(() => {
     const startDate = parseMonthYear(firstExpenseMonth);
@@ -172,12 +171,17 @@ const Expenses = () => {
     return list;
   }, [firstExpenseMonth]);
 
-  // Set initial month filter
+  // Set initial month filter to current month
   useEffect(() => {
     if (!monthFilter && monthOptions.length) {
-      setMonthFilter(monthOptions[0]);
+      // Default to current month if it exists in options, otherwise first option
+      if (monthOptions.includes(currentMonthYear)) {
+        setMonthFilter(currentMonthYear);
+      } else {
+        setMonthFilter(monthOptions[0]);
+      }
     }
-  }, [monthOptions, monthFilter]);
+  }, [monthOptions, monthFilter, currentMonthYear]);
 
   /* ===================== FILTERED EXPENSES ===================== */
 
@@ -385,7 +389,7 @@ const Expenses = () => {
           <Card sx={{ backgroundColor: 'white', boxShadow: 1 }}>
             <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-                <FormControl size="small" sx={{ minWidth: 180 }}>
+                <FormControl size="small" sx={{ minWidth: 250 }}>
                   <InputLabel>Month</InputLabel>
                   <Select
                     label="Month"
@@ -394,7 +398,9 @@ const Expenses = () => {
                     disabled={loading}
                   >
                     {monthOptions.map(m => (
-                      <MenuItem key={m} value={m}>{m}</MenuItem>
+                      <MenuItem key={m} value={m}>
+                        {m === currentMonthYear ? `${m} (Current Month)` : m}
+                      </MenuItem>
                     ))}
                   </Select>
                 </FormControl>
@@ -493,7 +499,7 @@ const Expenses = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body2" color="text.secondary" gutterBottom>
-                    {monthFilter || "Selected Month"}
+                    {monthFilter === currentMonthYear ? "Current Month" : monthFilter || "Selected Month"}
                   </Typography>
                   <Typography variant="h4" fontWeight="bold" color="#2e7d32">
                     Rs. {getSelectedMonthExpenses.toLocaleString()}
@@ -592,7 +598,7 @@ const Expenses = () => {
             </Typography>
             {monthFilter && (
               <Chip 
-                label={`Viewing: ${monthFilter}`}
+                label={`Viewing: ${monthFilter === currentMonthYear ? "Current Month" : monthFilter}`}
                 size="small"
                 sx={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white' }}
               />
@@ -630,7 +636,7 @@ const Expenses = () => {
                         No expenses found
                       </Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        {search || monthFilter !== monthOptions[0] || categoryFilter
+                        {search || monthFilter !== currentMonthYear || categoryFilter
                           ? 'Try adjusting your filters' 
                           : 'Click "Add New Expense" to get started'}
                       </Typography>
@@ -717,7 +723,7 @@ const Expenses = () => {
                 <Grid item>
                   <Typography variant="body2" color="text.secondary">
                     Showing {filteredExpenses.length} of {expensesList.length} expenses
-                    {monthFilter && ` for ${monthFilter}`}
+                    {monthFilter && ` for ${monthFilter === currentMonthYear ? "Current Month" : monthFilter}`}
                   </Typography>
                 </Grid>
                 <Grid item>
