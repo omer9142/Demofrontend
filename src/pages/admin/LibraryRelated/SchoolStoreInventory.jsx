@@ -265,6 +265,70 @@ const SchoolStoreInventory = () => {
                                 </Typography>
                             </Box>
 
+                            <Grid container spacing={2} sx={{ mb: 3 }}>
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <Card sx={{ bgcolor: '#e3f2fd', borderLeft: '4px solid #2196f3', height: '100%' }}>
+                                        <CardContent>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                                                <ShoppingCartIcon sx={{ color: '#2196f3', mr: 1 }} />
+                                                <Typography variant="body2" color="text.secondary">Total Sales</Typography>
+                                            </Box>
+                                            <Typography variant="h4" sx={{ fontWeight: 700, color: '#2196f3' }}>
+                                                {totalSales}
+                                            </Typography>
+                                            <Typography variant="caption" color="text.secondary">
+                                                Sales ({totalBooksSold} items sold)
+                                            </Typography>
+                                        </CardContent>
+                                    </Card>
+                                </Grid>
+
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <Card sx={{ bgcolor: '#fff3e0', borderLeft: '4px solid #ff9800', height: '100%' }}>
+                                        <CardContent>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                                                <AttachMoneyIcon sx={{ color: '#ff9800', mr: 1 }} />
+                                                <Typography variant="body2" color="text.secondary">Total Cost</Typography>
+                                            </Box>
+                                            <Typography variant="h5" sx={{ fontWeight: 700, color: '#ff9800' }}>
+                                                Rs. {totalCostPrice.toFixed(2)}
+                                            </Typography>
+                                            <Typography variant="caption" color="text.secondary">Investment</Typography>
+                                        </CardContent>
+                                    </Card>
+                                </Grid>
+
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <Card sx={{ bgcolor: '#f3e5f5', borderLeft: '4px solid #9c27b0', height: '100%' }}>
+                                        <CardContent>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                                                <AttachMoneyIcon sx={{ color: '#9c27b0', mr: 1 }} />
+                                                <Typography variant="body2" color="text.secondary">Revenue</Typography>
+                                            </Box>
+                                            <Typography variant="h5" sx={{ fontWeight: 700, color: '#9c27b0' }}>
+                                                Rs. {totalSellingPrice.toFixed(2)}
+                                            </Typography>
+                                            <Typography variant="caption" color="text.secondary">From sales</Typography>
+                                        </CardContent>
+                                    </Card>
+                                </Grid>
+
+                                <Grid item xs={12} sm={6} md={3}>
+                                    <Card sx={{ bgcolor: '#e8f5e9', borderLeft: '4px solid #4caf50', height: '100%' }}>
+                                        <CardContent>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                                                <TrendingUpIcon sx={{ color: '#4caf50', mr: 1 }} />
+                                                <Typography variant="body2" color="text.secondary">Profit</Typography>
+                                            </Box>
+                                            <Typography variant="h5" sx={{ fontWeight: 700, color: '#4caf50' }}>
+                                                Rs. {totalProfit.toFixed(2)}
+                                            </Typography>
+                                            <Typography variant="caption" color="text.secondary">Net earnings</Typography>
+                                        </CardContent>
+                                    </Card>
+                                </Grid>
+                            </Grid>
+
                             <Tabs value={currentTab} onChange={handleTabChange} sx={{ mb: 2 }}>
                                 <Tab label="All Items" value="all" />
                                 <Tab label="Books" value="book" icon={<MenuBookIcon fontSize="small" />} iconPosition="start" />
@@ -358,69 +422,7 @@ const SchoolStoreInventory = () => {
                         </Paper>
                     )}
 
-                     <Grid container spacing={2} sx={{ mb: 3 }}>
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <Card sx={{ bgcolor: '#e3f2fd', borderLeft: '4px solid #2196f3', height: '100%' }}>
-                                        <CardContent>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                                <ShoppingCartIcon sx={{ color: '#2196f3', mr: 1 }} />
-                                                <Typography variant="body2" color="text.secondary">Total Sales</Typography>
-                                            </Box>
-                                            <Typography variant="h4" sx={{ fontWeight: 700, color: '#2196f3' }}>
-                                                {totalSales}
-                                            </Typography>
-                                            <Typography variant="caption" color="text.secondary">
-                                                Sales ({totalBooksSold} items sold)
-                                            </Typography>
-                                        </CardContent>
-                                    </Card>
-                                </Grid>
-
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <Card sx={{ bgcolor: '#fff3e0', borderLeft: '4px solid #ff9800', height: '100%' }}>
-                                        <CardContent>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                                <AttachMoneyIcon sx={{ color: '#ff9800', mr: 1 }} />
-                                                <Typography variant="body2" color="text.secondary">Total Cost</Typography>
-                                            </Box>
-                                            <Typography variant="h5" sx={{ fontWeight: 700, color: '#ff9800' }}>
-                                                Rs. {totalCostPrice.toFixed(2)}
-                                            </Typography>
-                                            <Typography variant="caption" color="text.secondary">Investment</Typography>
-                                        </CardContent>
-                                    </Card>
-                                </Grid>
-
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <Card sx={{ bgcolor: '#f3e5f5', borderLeft: '4px solid #9c27b0', height: '100%' }}>
-                                        <CardContent>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                                <AttachMoneyIcon sx={{ color: '#9c27b0', mr: 1 }} />
-                                                <Typography variant="body2" color="text.secondary">Revenue</Typography>
-                                            </Box>
-                                            <Typography variant="h5" sx={{ fontWeight: 700, color: '#9c27b0' }}>
-                                                Rs. {totalSellingPrice.toFixed(2)}
-                                            </Typography>
-                                            <Typography variant="caption" color="text.secondary">From sales</Typography>
-                                        </CardContent>
-                                    </Card>
-                                </Grid>
-
-                                <Grid item xs={12} sm={6} md={3}>
-                                    <Card sx={{ bgcolor: '#e8f5e9', borderLeft: '4px solid #4caf50', height: '100%' }}>
-                                        <CardContent>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                                <TrendingUpIcon sx={{ color: '#4caf50', mr: 1 }} />
-                                                <Typography variant="body2" color="text.secondary">Profit</Typography>
-                                            </Box>
-                                            <Typography variant="h5" sx={{ fontWeight: 700, color: '#4caf50' }}>
-                                                Rs. {totalProfit.toFixed(2)}
-                                            </Typography>
-                                            <Typography variant="caption" color="text.secondary">Net earnings</Typography>
-                                        </CardContent>
-                                    </Card>
-                                </Grid>
-                            </Grid>
+                     
 
                     {/* Sales History */}
                     {!response && <ItemSalesHistory />}

@@ -104,14 +104,32 @@ const AdminDashboard = () => {
 
             {/* DESKTOP DRAWER */}
             {!isMobile && (
-                <Drawer variant="permanent" open={open}>
+                <Drawer 
+                    variant="permanent" 
+                    open={open}
+                    sx={{
+                        '& .MuiDrawer-paper': {
+                            position: 'fixed',
+                            height: '100vh',
+                            overflowY: 'auto',
+                            overflowX: 'hidden',
+                        }
+                    }}
+                >
                     <Toolbar sx={styles.toolBarStyled}>
                         <IconButton onClick={toggleDrawer}>
                             <ChevronLeftIcon />
                         </IconButton>
                     </Toolbar>
                     <Divider />
-                    <List component="nav">
+                    <List 
+                        component="nav"
+                        sx={{ 
+                            flex: 1,
+                            overflowY: 'auto',
+                            overflowX: 'hidden',
+                        }}
+                    >
                         <SideBar />
                     </List>
                 </Drawer>
@@ -124,15 +142,28 @@ const AdminDashboard = () => {
                     open={open}
                     onClose={toggleDrawer}
                     ModalProps={{ keepMounted: true }}
+                    sx={{
+                        '& .MuiDrawer-paper': {
+                            height: '100vh',
+                            overflowY: 'auto',
+                        }
+                    }}
                 >
-                    <Box sx={{ width: 250 }}>
+                    <Box sx={{ width: 250, height: '100%', display: 'flex', flexDirection: 'column' }}>
                         <Toolbar sx={styles.toolBarStyled}>
                             <IconButton onClick={toggleDrawer}>
                                 <ChevronLeftIcon />
                             </IconButton>
                         </Toolbar>
                         <Divider />
-                        <List component="nav">
+                        <List 
+                            component="nav"
+                            sx={{ 
+                                flex: 1,
+                                overflowY: 'auto',
+                                overflowX: 'hidden',
+                            }}
+                        >
                             <SideBar />
                         </List>
                     </Box>
@@ -140,7 +171,7 @@ const AdminDashboard = () => {
             )}
 
             {/* MAIN CONTENT */}
-            <Box component="main" sx={styles.boxStyled}>
+           <Box component="main" sx={styles.boxStyled(open, isMobile)}>
                 <Toolbar />
                  <ScrollWrapper sx={{ flex: 1, backgroundColor: '#f5f5f5' }}>
                 <Routes>
@@ -215,7 +246,7 @@ const AdminDashboard = () => {
 export default AdminDashboard;
 
 const styles = {
-    boxStyled: {
+    boxStyled: (open, isMobile) => ({
         backgroundColor: (theme) =>
             theme.palette.mode === 'light'
                 ? theme.palette.grey[100]
@@ -223,7 +254,9 @@ const styles = {
         flexGrow: 1,
         height: '100vh',
         overflow: 'auto',
-    },
+        marginLeft: isMobile ? 0 : (open ? '240px' : '64px'), // Dynamic margin based on open state
+        transition: 'margin-left 225ms cubic-bezier(0.4, 0, 0.6, 1) 0ms', // Smooth transition
+    }),
     toolBarStyled: {
         display: 'flex',
         alignItems: 'center',

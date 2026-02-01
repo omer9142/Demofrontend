@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     Paper, Box, Typography, Grid, Card, CardContent, FormControl,
@@ -14,16 +14,34 @@ import MoneyOffIcon from '@mui/icons-material/MoneyOff';
 import PaidIcon from '@mui/icons-material/Paid';
 import BadgeIcon from '@mui/icons-material/Badge';
 import { getProfitSummary } from '../../redux/ProfitRelated/profitHandle';
+import { fetchFees } from '../../redux/feeRelated/feeHandle';
+
+// Month names constant (moved outside component to avoid dependency issues)
+const MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+// Helper function to format month label (moved outside component to avoid dependency issues)
+const formatMonthLabel = (monthYear, monthNames, isCurrent = false) => {
+    const [month, year] = monthYear.split('/').map(Number);
+    const label = `${monthNames[month - 1]} ${year}`;
+    return isCurrent ? `${label} (Current)` : label;
+};
 
 const SchoolProfitDashboard = () => {
     const dispatch = useDispatch();
     const { profitData, loading, error } = useSelector((state) => state.profit);
     const { currentUser } = useSelector((state) => state.user);
-
-    const MONTH_NAMES = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
-    ];
+    
+    // Get fee data to determine earliest month (fees are the main revenue source)
+    const feeDataWrapper = useSelector((state) => state.fee) || {};
+    
+    // ✅ FIX: Wrap fees extraction in useMemo to avoid it changing on every render
+    const fees = useMemo(() => {
+        const wrapper = feeDataWrapper.fees || {};
+        return wrapper.fees || [];
+    }, [feeDataWrapper]);
     
     // Initialize with current month in "M/YYYY" format
     const [dateRange, setDateRange] = useState(() => {
@@ -33,14 +51,27 @@ const SchoolProfitDashboard = () => {
         return `${currentMonth}/${currentYear}`;
     });
 
-    // Track if this is the initial load
-    const [isInitialLoad, setIsInitialLoad] = useState(true);
+    // Get adminID helper (same as FinanceHome)
+    const getAdminID = () => {
+        if (currentUser?.adminID) return currentUser.adminID;
+        if (currentUser?._id) return currentUser._id;
+        const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+        if (userInfo?.adminID) return userInfo.adminID;
+        if (userInfo?._id) return userInfo._id;
+        if (userInfo?.user?.adminID) return userInfo.user.adminID;
+        if (userInfo?.user?._id) return userInfo.user._id;
+        return null;
+    };
 
+    const adminID = getAdminID();
+
+    // Fetch fees data on mount to determine earliest month
     useEffect(() => {
-        loadProfitData();
-    }, [dateRange, dispatch, currentUser]);
+        if (!adminID) return;
+        dispatch(fetchFees(adminID));
+    }, [dispatch, adminID]);
 
-    const loadProfitData = () => {
+    const loadProfitData = useCallback(() => {
         const filters = {};
         
         if (dateRange !== 'all') {
@@ -77,87 +108,123 @@ const SchoolProfitDashboard = () => {
             console.log('Using admin ID:', currentUser._id);
             dispatch(getProfitSummary(currentUser._id, filters, false)); // false = is ID
         }
-    };
+    }, [dateRange, dispatch, currentUser]);
 
-    // Format month label helper
-    const formatMonthLabel = (monthYear, isCurrent = false) => {
-        const [month, year] = monthYear.split('/').map(Number);
-        const label = `${MONTH_NAMES[month - 1]} ${year}`;
-        return isCurrent ? `${label} (Current)` : label;
-    };
+    useEffect(() => {
+        loadProfitData();
+    }, [loadProfitData]);
 
-    // Generate month options starting from earliest data to current + 6 months
+    // Generate month options starting from earliest fee data to current + 6 months
+    // This matches the exact logic from FinanceHome
     const monthOptions = useMemo(() => {
-        // Extract all dates from profitData to find earliest record
-        const allDates = [];
-        
-        if (profitData) {
-            // Get dates from revenue records if they have timestamps
-            if (profitData.revenue?.studentFees?.records) {
-                profitData.revenue.studentFees.records.forEach(r => {
-                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
-                });
-            }
-            if (profitData.revenue?.bookSalesProfit?.records) {
-                profitData.revenue.bookSalesProfit.records.forEach(r => {
-                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
-                });
-            }
-            if (profitData.revenue?.uniformSalesProfit?.records) {
-                profitData.revenue.uniformSalesProfit.records.forEach(r => {
-                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
-                });
-            }
-            
-            // Get dates from expense records if they have timestamps
-            if (profitData.expenses?.schoolExpenses?.records) {
-                profitData.expenses.schoolExpenses.records.forEach(r => {
-                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
-                });
-            }
-            if (profitData.expenses?.teacherSalaries?.records) {
-                profitData.expenses.teacherSalaries.records.forEach(r => {
-                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
-                });
-            }
-            if (profitData.expenses?.workerSalaries?.records) {
-                profitData.expenses.workerSalaries.records.forEach(r => {
-                    if (r.createdAt || r.date) allDates.push(new Date(r.createdAt || r.date));
-                });
-            }
+        if (fees.length === 0) {
+            // Fallback to current month if no fees
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth() + 1;
+            const currentYear = currentDate.getFullYear();
+            return [{
+                value: `${currentMonth}/${currentYear}`,
+                label: formatMonthLabel(`${currentMonth}/${currentYear}`, MONTH_NAMES, true)
+            }];
         }
+
+        // Extract all months from fees (same logic as FinanceHome)
+        const monthYears = fees
+            .map(fee => {
+                if (!fee.month && !fee.dueDate) return null;
+
+                const monthNames = [
+                    "january", "february", "march", "april", "may", "june",
+                    "july", "august", "september", "october", "november", "december"
+                ];
+
+                let monthNum = null;
+                let year = null;
+
+                // Try to find month name in the fee.month string
+                if (fee.month) {
+                    const feeLower = fee.month.toLowerCase();
+                    for (let i = 0; i < monthNames.length; i++) {
+                        if (feeLower.includes(monthNames[i]) || feeLower.includes(monthNames[i].substring(0, 3))) {
+                            monthNum = i + 1;
+                            break;
+                        }
+                    }
+
+                    // Try to extract year from the fee.month string
+                    const yearMatch = fee.month.match(/\b(20\d{2})\b/);
+                    if (yearMatch) {
+                        year = parseInt(yearMatch[1]);
+                    }
+                }
+
+                // If no year found in month string, get it from dueDate
+                if (monthNum && !year && fee.dueDate) {
+                    const dueDate = new Date(fee.dueDate);
+                    year = dueDate.getFullYear();
+                }
+
+                // If still no month/year, try to get both from dueDate
+                if (!monthNum && fee.dueDate) {
+                    const dueDate = new Date(fee.dueDate);
+                    monthNum = dueDate.getMonth() + 1;
+                    year = dueDate.getFullYear();
+                }
+
+                if (monthNum && year) {
+                    return { month: monthNum, year: year };
+                }
+                return null;
+            })
+            .filter(Boolean);
+
+        if (monthYears.length === 0) {
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth() + 1;
+            const currentYear = currentDate.getFullYear();
+            return [{
+                value: `${currentMonth}/${currentYear}`,
+                label: formatMonthLabel(`${currentMonth}/${currentYear}`, MONTH_NAMES, true)
+            }];
+        }
+
+        // Sort to find earliest
+        monthYears.sort((a, b) => {
+            if (a.year !== b.year) return a.year - b.year;
+            return a.month - b.month;
+        });
+
+        const earliestMonth = monthYears[0].month;
+        const earliestYear = monthYears[0].year;
 
         const currentDate = new Date();
         const currentMonth = currentDate.getMonth() + 1;
         const currentYear = currentDate.getFullYear();
 
-        let earliestMonth, earliestYear;
-
-        if (allDates.length > 0) {
-            // Sort dates to find earliest
-            allDates.sort((a, b) => a - b);
-            const earliestDate = allDates[0];
-            earliestMonth = earliestDate.getMonth() + 1;
-            earliestYear = earliestDate.getFullYear();
-        } else {
-            // No data found, default to current month
-            earliestMonth = currentMonth;
-            earliestYear = currentYear;
-        }
+        // Get unique month/year combinations that exist in the data
+        const uniqueMonthYears = new Set();
+        monthYears.forEach(my => {
+            uniqueMonthYears.add(`${my.month}/${my.year}`);
+        });
 
         const options = [];
+
+        // Generate months from earliest to current + 6 months forward
         let tempMonth = earliestMonth;
         let tempYear = earliestYear;
 
-        // Generate months from earliest to current + 6 months forward
         while (tempYear < currentYear || (tempYear === currentYear && tempMonth <= currentMonth + 6)) {
             const monthYearValue = `${tempMonth}/${tempYear}`;
             const isCurrent = tempMonth === currentMonth && tempYear === currentYear;
 
-            options.push({
-                value: monthYearValue,
-                label: formatMonthLabel(monthYearValue, isCurrent)
-            });
+            // Only add months that have data OR are current/future months
+            if (uniqueMonthYears.has(monthYearValue) || tempYear > currentYear ||
+                (tempYear === currentYear && tempMonth >= currentMonth)) {
+                options.push({
+                    value: monthYearValue,
+                    label: formatMonthLabel(monthYearValue, MONTH_NAMES, isCurrent)
+                });
+            }
 
             tempMonth++;
             if (tempMonth > 12) {
@@ -167,7 +234,7 @@ const SchoolProfitDashboard = () => {
         }
 
         return options;
-    }, [profitData]);
+    }, [fees]);
 
     // Get current month name for display
     const getCurrentMonthName = () => {
@@ -200,15 +267,15 @@ const SchoolProfitDashboard = () => {
     }
 
     const revenue = profitData?.revenue || { 
-        studentFees: { amount: 0 }, 
-        bookSalesProfit: { amount: 0 }, 
-        uniformSalesProfit: { amount: 0 },
+        studentFees: { amount: 0, count: 0 }, 
+        bookSalesProfit: { amount: 0, count: 0 }, 
+        uniformSalesProfit: { amount: 0, count: 0 },
         total: 0 
     };
     const expenses = profitData?.expenses || { 
-        schoolExpenses: { amount: 0 }, 
-        teacherSalaries: { amount: 0 }, 
-        workerSalaries: { amount: 0 },
+        schoolExpenses: { amount: 0, count: 0 }, 
+        teacherSalaries: { amount: 0, count: 0 }, 
+        workerSalaries: { amount: 0, count: 0 },
         total: 0 
     };
     const netProfit = profitData?.netProfit || 0;
@@ -271,6 +338,9 @@ const SchoolProfitDashboard = () => {
                             <Typography variant="h4" sx={{ fontWeight: 700, color: '#4caf50', mb: 1 }}>
                                 Rs. {revenue.total.toLocaleString()}
                             </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                                {currentMonthName}
+                            </Typography>
                         </CardContent>
                     </Card>
                 </Grid>
@@ -291,6 +361,9 @@ const SchoolProfitDashboard = () => {
                             </Box>
                             <Typography variant="h4" sx={{ fontWeight: 700, color: '#f44336', mb: 1 }}>
                                 Rs. {expenses.total.toLocaleString()}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                                {currentMonthName}
                             </Typography>
                         </CardContent>
                     </Card>
@@ -313,6 +386,9 @@ const SchoolProfitDashboard = () => {
                             <Typography variant="h4" sx={{ fontWeight: 700, color: isProfit ? '#2196f3' : '#ff9800', mb: 1 }}>
                                 Rs. {Math.abs(netProfit).toLocaleString()}
                             </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                                {currentMonthName}
+                            </Typography>
                         </CardContent>
                     </Card>
                 </Grid>
@@ -333,6 +409,9 @@ const SchoolProfitDashboard = () => {
                             </Box>
                             <Typography variant="h4" sx={{ fontWeight: 700, color: '#9c27b0', mb: 1 }}>
                                 {profitMargin.toFixed(2)}%
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                                {currentMonthName}
                             </Typography>
                         </CardContent>
                     </Card>

@@ -36,7 +36,15 @@ const SideBar = () => {
   };
 
   return (
-    <Box sx={{ width: 250, backgroundColor: "#fff", height: "50%" }}>
+    <Box 
+      sx={{ 
+        width: 250, 
+        backgroundColor: "#fff", 
+        height: "100%",
+        overflowY: "auto", // Enable scrolling for sidebar content
+        overflowX: "hidden",
+      }}
+    >
       <List>
         <ListItemButton onClick={handleNavigation("/")}>
           <ListItemIcon>
@@ -182,6 +190,7 @@ const SideBar = () => {
           </ListItemIcon>
           <ListItemText primary="Subject Manager" />
         </ListItemButton>
+
         <ListItemButton onClick={handleNavigation("/Admin/library/books")}>
           <ListItemIcon>
             <LibraryBooks
@@ -208,7 +217,7 @@ const SideBar = () => {
           <ListItemText primary="Complains" />
         </ListItemButton>
 
-          <ListItemButton onClick={handleNavigation("/Admin/notices")}>
+        <ListItemButton onClick={handleNavigation("/Admin/notices")}>
           <ListItemIcon>
             <AnnouncementOutlinedIcon
               color={

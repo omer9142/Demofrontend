@@ -707,6 +707,42 @@ const FinanceHome = () => {
     }
   };
 
+  // ✅ NEW: Bulk Delete Handler
+  const handleBulkDelete = async () => {
+    if (selected.size === 0) {
+      setSnack({ open: true, message: "No rows selected" });
+      return;
+    }
+
+    if (!window.confirm(`Delete ${selected.size} selected fee record(s)? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      setLoadingAction(true);
+
+      // ✅ OPTIMIZATION: Remove from local state immediately
+      setLocalFees(prev => prev.filter(f => !selected.has(f._id)));
+
+      // Delete all selected fees
+      await Promise.all(
+        Array.from(selected).map((id) => dispatch(deleteFee(id)))
+      );
+
+      setSnack({ open: true, message: `${selected.size} record(s) deleted successfully` });
+      clearSelection();
+
+      // ✅ OPTIMIZATION: Only refresh summary
+      debouncedRefreshSummary();
+    } catch (err) {
+      // Rollback on error
+      setLocalFees(fees);
+      setSnack({ open: true, message: err.message || "Bulk delete failed" });
+    } finally {
+      setLoadingAction(false);
+    }
+  };
+
   const openCreateDialog = () => setCreateOpen(true);
   const closeCreateDialog = () => {
     setCreateOpen(false);
@@ -1383,6 +1419,27 @@ const FinanceHome = () => {
                     }}
                   >
                     Mark Paid ({selected.size})
+                  </Button>
+
+                  <Button
+                    variant="contained"
+                    startIcon={<DeleteIcon />}
+                    onClick={handleBulkDelete}
+                    disabled={selected.size === 0}
+                    size="small"
+                    sx={{
+                      backgroundColor: selected.size > 0 ? '#f44336' : '#ffebee',
+                      color: selected.size > 0 ? 'white' : '#757575',
+                      '&:hover': selected.size > 0 ? {
+                        backgroundColor: '#d32f2f',
+                      } : {},
+                      '&.Mui-disabled': {
+                        backgroundColor: '#f5f5f5',
+                        color: '#bdbdbd',
+                      }
+                    }}
+                  >
+                    Delete Selected ({selected.size})
                   </Button>
 
                   <Button
