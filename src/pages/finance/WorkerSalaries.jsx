@@ -291,49 +291,28 @@ const WorkerSalaries = () => {
 
   /* ===================== EXACT SAME MONTH DROPDOWN LOGIC ===================== */
 
-  const monthOptions = useMemo(() => {
+ const monthOptions = useMemo(() => {
     if (localSalaries.length === 0) {
-      // Fallback to current month if no salaries
       const currentDate = new Date();
       const currentMonth = currentDate.getMonth() + 1;
       const currentYear = currentDate.getFullYear();
       return [{ value: `${currentMonth}/${currentYear}`, label: formatMonthLabel(`${currentMonth}/${currentYear}`, true) }];
     }
 
-    // Extract all months from salaries
+    // Extract months from salary date fields (createdAt)
     const monthYears = localSalaries
       .map(salary => {
-        if (!salary.month) return null;
-
-        // Parse "January 2025" format to extract month number and year
-        const monthNames = [
-          "january", "february", "march", "april", "may", "june",
-          "july", "august", "september", "october", "november", "december"
-        ];
-
-        let monthNum = null;
-        let year = null;
-
-        const salaryMonthLower = salary.month.toLowerCase();
+        const dateField = salary.createdAt || salary.paymentDate;
         
-        // Find month name
-        for (let i = 0; i < monthNames.length; i++) {
-          if (salaryMonthLower.includes(monthNames[i]) || salaryMonthLower.includes(monthNames[i].substring(0, 3))) {
-            monthNum = i + 1;
-            break;
-          }
-        }
+        if (!dateField) return null;
 
-        // Extract year
-        const yearMatch = salary.month.match(/\b(20\d{2})\b/);
-        if (yearMatch) {
-          year = parseInt(yearMatch[1]);
-        }
+        const date = new Date(dateField);
+        if (isNaN(date.getTime())) return null;
 
-        if (monthNum && year) {
-          return { month: monthNum, year: year };
-        }
-        return null;
+        return {
+          month: date.getMonth() + 1,
+          year: date.getFullYear()
+        };
       })
       .filter(Boolean);
 
@@ -357,15 +336,13 @@ const WorkerSalaries = () => {
     const currentMonth = currentDate.getMonth() + 1;
     const currentYear = currentDate.getFullYear();
 
-    // Get unique month/year combinations that exist in the data
+    // Get unique month/year combinations
     const uniqueMonthYears = new Set();
     monthYears.forEach(my => {
       uniqueMonthYears.add(`${my.month}/${my.year}`);
     });
 
     const options = [];
-
-    // Generate months from earliest to current + 6 months forward
     let tempMonth = earliestMonth;
     let tempYear = earliestYear;
 
@@ -373,12 +350,11 @@ const WorkerSalaries = () => {
       const monthYearValue = `${tempMonth}/${tempYear}`;
       const isCurrent = tempMonth === currentMonth && tempYear === currentYear;
 
-      // Only add months that have data OR are current/future months
       if (uniqueMonthYears.has(monthYearValue) || tempYear > currentYear ||
         (tempYear === currentYear && tempMonth >= currentMonth)) {
         options.push({
           value: monthYearValue,
-          label: formatMonthLabel(`${tempMonth}/${tempYear}`, isCurrent)
+          label: formatMonthLabel(monthYearValue, isCurrent)
         });
       }
 

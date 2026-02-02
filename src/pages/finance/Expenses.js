@@ -157,6 +157,7 @@ const Expenses = () => {
     // Extract all months from expenses
     const monthYears = localExpenses
       .map(expense => {
+        
         if (!expense.date) return null;
 
         const expenseDate = new Date(expense.date);
