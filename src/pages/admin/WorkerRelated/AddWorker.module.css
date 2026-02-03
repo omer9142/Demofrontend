@@ -1,0 +1,186 @@
+/* src/pages/admin/workerRelated/AddWorker.module.css */
+
+.register {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: white;
+}
+
+.registerForm {
+    background-color: white;
+    padding: 2.5rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    border: 1px solid #e0e0e0; /* Changed to light gray */
+}
+
+.registerTitle {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #667eea;
+    margin-bottom: 1.5rem;
+    display: block;
+    text-align: center;
+}
+
+.formSection {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #e0e0e0; /* Changed to light gray */
+}
+
+.formSection:last-of-type {
+    border-bottom: none;
+}
+
+.sectionHeading {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #667eea;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #667eea;
+}
+
+.registerForm label {
+    display: block;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: black;
+    font-size: 0.95rem;
+}
+
+.registerInput {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #e0e0e0; /* Changed to light gray */
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+    color: black;
+}
+
+.registerInput:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.registerInput::placeholder {
+    color: #666;
+}
+
+.capitalizeInput {
+    text-transform: capitalize;
+}
+
+.registerInput select {
+    cursor: pointer;
+}
+
+.registerButton {
+    width: 100%;
+    padding: 0.875rem;
+    margin-top: 1.5rem;
+    background: #667eea;
+    color: white;
+    border: 1px solid #667eea; /* Changed from black to match button color */
+    border-radius: 6px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+}
+
+.registerButton:hover:not(:disabled) {
+    background: #5569d5;
+    border-color: #5569d5; /* Updated to match hover background */
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.registerButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    border-color: #e0e0e0; /* Light gray for disabled state */
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .register {
+        padding: 1rem;
+    }
+
+    .registerForm {
+        padding: 1.5rem;
+        max-height: 95vh;
+    }
+
+    .registerTitle {
+        font-size: 1.5rem;
+    }
+
+    .sectionHeading {
+        font-size: 1rem;
+    }
+
+    .registerInput {
+        padding: 0.625rem;
+        font-size: 0.95rem;
+    }
+
+    .registerButton {
+        font-size: 1rem;
+        padding: 0.75rem;
+    }
+}
+
+/* Custom scrollbar for form */
+.registerForm::-webkit-scrollbar {
+    width: 8px;
+}
+
+.registerForm::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.registerForm::-webkit-scrollbar-thumb {
+    background: #667eea;
+    border-radius: 10px;
+}
+
+.registerForm::-webkit-scrollbar-thumb:hover {
+    background: #5569d5;
+}
+
+/* Textarea specific styling */
+textarea.registerInput {
+    resize: vertical;
+    min-height: 80px;
+    font-family: inherit;
+}
+
+/* Select dropdown styling */
+select.registerInput {
+    cursor: pointer;
+    background-color: white;
+}
+
+select.registerInput option {
+    padding: 0.5rem;
+    color: black;
+}
