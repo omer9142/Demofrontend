@@ -1857,7 +1857,7 @@ const [selected, setSelected] = useState(new Set());
         </DialogActions>
       </Dialog>
 
-      {/* Bulk create dialog */}
+{/* Bulk create dialog */}
 <Dialog open={bulkOpen} onClose={closeBulkDialog} fullWidth maxWidth="sm">
   <DialogTitle sx={{
     backgroundColor: '#1976d2',
@@ -1913,10 +1913,96 @@ const [selected, setSelected] = useState(new Set());
         renderValue={(selected) => {
           if (selected.length === 0) return "-- Choose classes --";
           if (selected.length === sclassesList.length) return "All Classes Selected";
-          return `${selected.length} class${selected.length > 1 ? 'es' : ''} selected`;
+          
+          // Improved text to avoid confusion
+          const countText = selected.length === 1 
+            ? "1 class" 
+            : `${selected.length} classes`;
+          
+          return `Selected: ${countText}`;
+        }}
+        MenuProps={{
+          PaperProps: {
+            sx: {
+              maxHeight: 300,
+              mt: 1,
+              '& .MuiMenu-paper': {
+                borderRadius: 2,
+                boxShadow: 3,
+              }
+            }
+          },
+          MenuListProps: {
+            sx: {
+              pt: 0,
+            }
+          },
+          // Add custom header with close button
+          slots: {
+            paper: ({ children, ...props }) => (
+              <Box 
+                component="div" 
+                {...props}
+                sx={{
+                  position: 'relative',
+                  ...props.sx
+                }}
+              >
+                {/* Custom header with close button */}
+                <Box sx={{
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 10,
+                  backgroundColor: '#f5f5f5',
+                  borderBottom: '1px solid #e0e0e0',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  px: 2,
+                  py: 1,
+                  borderRadius: '8px 8px 0 0'
+                }}>
+                  <Typography variant="subtitle2" fontWeight="bold" color="text.primary">
+                    Select Classes
+                  </Typography>
+                  <IconButton
+                    size="small"
+                    onClick={(e) => {
+                      // Close the dropdown by blurring the select
+                      e.stopPropagation();
+                      const selects = document.querySelectorAll('.MuiSelect-select');
+                      selects.forEach(select => {
+                        if (select.getAttribute('aria-expanded') === 'true') {
+                          select.blur();
+                        }
+                      });
+                    }}
+                    sx={{
+                      '&:hover': {
+                        backgroundColor: 'rgba(0, 0, 0, 0.04)'
+                      }
+                    }}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+                {children}
+              </Box>
+            )
+          }
         }}
       >
-        <MenuItem value="select-all">
+        {/* "Select All" option */}
+        <MenuItem 
+          value="select-all"
+          sx={{
+            borderBottom: '1px solid #e0e0e0',
+            backgroundColor: '#f9f9f9',
+            '&:hover': {
+              backgroundColor: '#f0f0f0'
+            }
+          }}
+        >
           <Checkbox 
             checked={bulkParams.classIds?.length === sclassesList.length && sclassesList.length > 0}
             indeterminate={bulkParams.classIds?.length > 0 && bulkParams.classIds?.length < sclassesList.length}
@@ -1926,24 +2012,58 @@ const [selected, setSelected] = useState(new Set());
           </Typography>
         </MenuItem>
         
-        <Divider />
-        
+        {/* Individual class options */}
         {sclassesList && sclassesList.length > 0 ? (
           sclassesList.map((sclass) => (
-            <MenuItem key={sclass._id} value={sclass._id}>
+            <MenuItem 
+              key={sclass._id} 
+              value={sclass._id}
+              sx={{
+                '&:hover': {
+                  backgroundColor: '#f0f7ff'
+                }
+              }}
+            >
               <Checkbox checked={bulkParams.classIds?.indexOf(sclass._id) > -1} />
               {getReadableClassName(sclass.sclassName)}
             </MenuItem>
           ))
         ) : (
-          <MenuItem disabled>No classes available</MenuItem>
+          <MenuItem disabled sx={{ py: 2, textAlign: 'center' }}>
+            <Typography variant="body2" color="text.secondary">
+              No classes available
+            </Typography>
+          </MenuItem>
         )}
       </Select>
       
       {bulkParams.classIds && bulkParams.classIds.length > 0 && (
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-          {bulkParams.classIds.length} class{bulkParams.classIds.length > 1 ? 'es' : ''} selected
-        </Typography>
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+            {/* Improved selection summary */}
+            {bulkParams.classIds.length === 1 
+              ? "1 class selected:" 
+              : `${bulkParams.classIds.length} classes selected:`}
+          </Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+            {bulkParams.classIds.map(classId => {
+              const sclass = sclassesList.find(cls => cls._id === classId);
+              return sclass ? (
+                <Chip
+                  key={classId}
+                  label={getReadableClassName(sclass.sclassName)}
+                  size="small"
+                  variant="outlined"
+                  sx={{ 
+                    fontSize: '0.7rem',
+                    height: 22,
+                    '& .MuiChip-label': { px: 1 }
+                  }}
+                />
+              ) : null;
+            })}
+          </Box>
+        </Box>
       )}
     </FormControl>
 

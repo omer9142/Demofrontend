@@ -202,14 +202,7 @@ const ChallanGenerator = ({ open, onClose, fee, onSuccess, onError }) => {
             <Typography variant="h5" fontWeight="bold" color="#1976d2">
               Rs. {originalAmount.toLocaleString()}
             </Typography>
-            {wasDiscounted && (
-              <Chip 
-                label={`Discounted from Rs. ${calculatedTotal.toLocaleString()}`} 
-                color="success" 
-                size="small" 
-                sx={{ mt: 1 }}
-              />
-            )}
+           
           </Box>
         </Box>
 
@@ -315,11 +308,7 @@ const ChallanGenerator = ({ open, onClose, fee, onSuccess, onError }) => {
               Rs. {calculatedTotal.toLocaleString()}
             </Typography>
           </Box>
-          {wasDiscounted && (
-            <Typography variant="caption" color="success.main" sx={{ mt: 1, display: 'block' }}>
-              Note: This fee was discounted. The PDF will show the breakdown total, but student pays Rs. {originalAmount.toLocaleString()}
-            </Typography>
-          )}
+          
         </Box>
       </DialogContent>
 

@@ -281,7 +281,8 @@ const LoginPage = ({ role = 'User' }) => {
                           edge="end"
                           size={isSmallMobile ? 'small' : 'medium'}
                         >
-                          {toggle ? <Visibility /> : <VisibilityOff />}
+                          {/* SWAPPED THE ICONS HERE */}
+                          {toggle ? <VisibilityOff /> : <Visibility />}
                         </IconButton>
                       </InputAdornment>
                     ),
