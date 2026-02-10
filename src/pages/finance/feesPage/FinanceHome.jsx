@@ -1026,119 +1026,124 @@ const [selected, setSelected] = useState(new Set());
   };
 
   const handleExportSelected = () => {
-    const selectedFees = filteredFees.filter((f) => selected.has(f._id));
+  const selectedFees = filteredFees.filter((f) => selected.has(f._id));
 
-    if (selectedFees.length === 0) {
-      setSnack({ open: true, message: "No fees selected for export" });
-      return;
-    }
+  if (selectedFees.length === 0) {
+    setSnack({ open: true, message: "No fees selected for export" });
+    return;
+  }
 
-    const rows = selectedFees.map((fee) => {
-      const studentName = fee.student?.name || "N/A";
-      const rollNum = fee.student?.rollNum?.toString() || "N/A";
-      const className = getReadableClassName(fee.student?.sclassName, sclassesList);
+  const rows = selectedFees.map((fee) => {
+    const studentName = fee.student?.name || "N/A";
+    const rollNum = fee.student?.rollNum?.toString() || "N/A";
+    const className = getReadableClassName(fee.student?.sclassName, sclassesList);
+    const phoneNumber = fee.student?.phoneNumber || "N/A";           // ← NEW
+    const emergencyContact = fee.student?.emergencyContact || "N/A";  // ← NEW
 
-      const formatDate = (dateStr) => {
-        if (!dateStr) return "";
-        try {
-          const date = new Date(dateStr);
-          const month = String(date.getMonth() + 1).padStart(2, '0');
-          const day = String(date.getDate()).padStart(2, '0');
-          const year = date.getFullYear();
-          return `${month}/${day}/${year}`;
-        } catch (e) {
-          return "";
-        }
-      };
+    const formatDate = (dateStr) => {
+      if (!dateStr) return "";
+      try {
+        const date = new Date(dateStr);
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${month}/${day}/${year}`;
+      } catch (e) {
+        return "";
+      }
+    };
 
-      const dueDate = formatDate(fee.dueDate);
-      const paymentDate = formatDate(fee.paymentDate);
-      const status = getComputedStatus(fee);
+    const dueDate = formatDate(fee.dueDate);
+    const paymentDate = formatDate(fee.paymentDate);
+    const status = getComputedStatus(fee);
 
-      return {
-        "Student Name": studentName,
-        "Class": className,
-        "Roll Number": rollNum,
-        "Month": selectedMonth
-          ? formatMonthForCSV(selectedMonth)
-          : fee.month || "N/A",
+    return {
+      "Student Name": studentName,
+      "Class": className,
+      "Roll Number": rollNum,
+      "Phone Number": phoneNumber,           // ← NEW COLUMN
+      "Emergency Contact": emergencyContact,  // ← NEW COLUMN
+      "Month": selectedMonth
+        ? formatMonthForCSV(selectedMonth)
+        : fee.month || "N/A",
+      "Amount": fee.amount || "",
+      "Due Date": dueDate,
+      "Status": status,
+      "Payment Date": paymentDate,
+    };
+  });
 
-        "Amount": fee.amount || "",
-        "Due Date": dueDate,
-        "Status": status,
-        "Payment Date": paymentDate,
-      };
-    });
+  let filenameMonth = '';
+  if (selectedMonth) {
+    const [month, year] = selectedMonth.split('/');
+    filenameMonth = `${month.padStart(2, '0')}-${year}`;
+  } else {
+    const date = new Date();
+    filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
+  }
 
-    let filenameMonth = '';
-    if (selectedMonth) {
-      const [month, year] = selectedMonth.split('/');
-      filenameMonth = `${month.padStart(2, '0')}-${year}`;
-    } else {
-      const date = new Date();
-      filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
-    }
-
-    exportToCsv(`selected_fees_${filenameMonth}.csv`, rows);
-    setSnack({ open: true, message: `${selectedFees.length} record(s) exported successfully` });
-  };
+  exportToCsv(`selected_fees_${filenameMonth}.csv`, rows);
+  setSnack({ open: true, message: `${selectedFees.length} record(s) exported successfully` });
+};
 
   const handleExportAll = () => {
-    if (filteredFees.length === 0) {
-      setSnack({ open: true, message: "No fee records to export" });
-      return;
-    }
+  if (filteredFees.length === 0) {
+    setSnack({ open: true, message: "No fee records to export" });
+    return;
+  }
 
-    const rows = filteredFees.map((fee) => {
-      const studentName = fee.student?.name || "N/A";
-      const rollNum = fee.student?.rollNum?.toString() || "N/A";
-      const className = getReadableClassName(fee.student?.sclassName, sclassesList);
+  const rows = filteredFees.map((fee) => {
+    const studentName = fee.student?.name || "N/A";
+    const rollNum = fee.student?.rollNum?.toString() || "N/A";
+    const className = getReadableClassName(fee.student?.sclassName, sclassesList);
+    const phoneNumber = fee.student?.phoneNumber || "N/A";           // ← NEW
+    const emergencyContact = fee.student?.emergencyContact || "N/A";  // ← NEW
 
-      const formatDate = (dateStr) => {
-        if (!dateStr) return "";
-        try {
-          const date = new Date(dateStr);
-          const month = String(date.getMonth() + 1).padStart(2, '0');
-          const day = String(date.getDate()).padStart(2, '0');
-          const year = date.getFullYear();
-          return `${month}/${day}/${year}`;
-        } catch (e) {
-          return "";
-        }
-      };
+    const formatDate = (dateStr) => {
+      if (!dateStr) return "";
+      try {
+        const date = new Date(dateStr);
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${month}/${day}/${year}`;
+      } catch (e) {
+        return "";
+      }
+    };
 
-      const dueDate = formatDate(fee.dueDate);
-      const paymentDate = formatDate(fee.paymentDate);
-      const status = getComputedStatus(fee);
+    const dueDate = formatDate(fee.dueDate);
+    const paymentDate = formatDate(fee.paymentDate);
+    const status = getComputedStatus(fee);
 
-      return {
-        "Student Name": studentName,
-        "Class": className,
-        "Roll Number": rollNum,
-        "Month": selectedMonth
-          ? formatMonthForCSV(selectedMonth)
-          : fee.month || "N/A",
+    return {
+      "Student Name": studentName,
+      "Class": className,
+      "Roll Number": rollNum,
+      "Phone Number": phoneNumber,           // ← NEW COLUMN
+      "Emergency Contact": emergencyContact,  // ← NEW COLUMN
+      "Month": selectedMonth
+        ? formatMonthForCSV(selectedMonth)
+        : fee.month || "N/A",
+      "Amount": fee.amount || "",
+      "Due Date": dueDate,
+      "Status": status,
+      "Payment Date": paymentDate,
+    };
+  });
 
-        "Amount": fee.amount || "",
-        "Due Date": dueDate,
-        "Status": status,
-        "Payment Date": paymentDate,
-      };
-    });
+  let filenameMonth = '';
+  if (selectedMonth) {
+    const [month, year] = selectedMonth.split('/');
+    filenameMonth = formatMonthForCSV(selectedMonth);
+  } else {
+    const date = new Date();
+    filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
+  }
 
-    let filenameMonth = '';
-    if (selectedMonth) {
-      const [month, year] = selectedMonth.split('/');
-      filenameMonth = formatMonthForCSV(selectedMonth);
-
-    } else {
-      const date = new Date();
-      filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
-    }
-
-    exportToCsv(`all_fees_${filenameMonth}.csv`, rows);
-    setSnack({ open: true, message: `${rows.length} record(s) exported successfully` });
-  };
+  exportToCsv(`all_fees_${filenameMonth}.csv`, rows);
+  setSnack({ open: true, message: `${rows.length} record(s) exported successfully` });
+};
 
   const studentCount = filteredFees.length;
   const totalFees = computedSummary.totalFees;
