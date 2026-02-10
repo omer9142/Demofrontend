@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Box,
   Button,
@@ -44,6 +44,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EmailIcon from '@mui/icons-material/Email';
 import SchoolIcon from '@mui/icons-material/School';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 
 const AddFinance = () => {
   const dispatch = useDispatch();
@@ -70,6 +72,28 @@ const AddFinance = () => {
   const [editingFinance, setEditingFinance] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [financeToDelete, setFinanceToDelete] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordRef = useRef(null);
+
+ const handleClickShowPassword = () => {
+  // Store the current cursor position before toggling
+  const selectionStart = passwordRef.current?.selectionStart;
+  const selectionEnd = passwordRef.current?.selectionEnd;
+  
+  setShowPassword(!showPassword);
+  
+  // Restore cursor position after state update
+  setTimeout(() => {
+    if (passwordRef.current) {
+      passwordRef.current.focus();
+      passwordRef.current.setSelectionRange(selectionStart, selectionEnd);
+    }
+  }, 0);
+};
+
+const handleMouseDownPassword = (event) => {
+  event.preventDefault();
+};
 
   // Load finance accounts on mount
   useEffect(() => {
@@ -475,99 +499,118 @@ const submitHandler = async (e) => {
             </FormHeader>
 
             <form onSubmit={submitHandler} style={{ width: '100%', maxWidth: 600 }}>
-              <Stack spacing={3}>
-                <TextField
-                  label="Full Name"
-                  variant="outlined"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  fullWidth
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      '&:hover fieldset': {
-                        borderColor: '#1976d2',
-                      }
-                    }
-                  }}
-                />
-                <TextField
-                  label="Email Address"
-                  variant="outlined"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  fullWidth
-                  disabled={editMode}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      '&:hover fieldset': {
-                        borderColor: '#1976d2',
-                      }
-                    }
-                  }}
-                />
-                <TextField
-                  label={editMode ? "New Password (leave blank to keep current)" : "Password"}
-                  variant="outlined"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required={!editMode}
-                  fullWidth
-                  helperText={editMode ? "Only fill this if you want to change the password" : "Temporary password (finance officer should change it after first login)"}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      '&:hover fieldset': {
-                        borderColor: '#1976d2',
-                      }
-                    }
-                  }}
-                />
+  <Stack spacing={3}>
+    <TextField
+      label="Full Name"
+      variant="outlined"
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      required
+      fullWidth
+      sx={{
+        '& .MuiOutlinedInput-root': {
+          borderRadius: 2,
+          '&:hover fieldset': {
+            borderColor: '#1976d2',
+          }
+        }
+      }}
+    />
+    <TextField
+      label="Email Address"
+      variant="outlined"
+      type="email"
+      value={email}
+      onChange={(e) => setEmail(e.target.value)}
+      required
+      fullWidth
+      disabled={editMode}
+      sx={{
+        '& .MuiOutlinedInput-root': {
+          borderRadius: 2,
+          '&:hover fieldset': {
+            borderColor: '#1976d2',
+          }
+        }
+      }}
+    />
+   <TextField
+  label={editMode ? "New Password (leave blank to keep current)" : "Password"}
+  variant="outlined"
+  type={showPassword ? "text" : "password"}
+  value={password}
+  onChange={(e) => setPassword(e.target.value)}
+  required={!editMode}
+  fullWidth
+  inputRef={passwordRef}  // Add this ref
+  sx={{
+    '& .MuiOutlinedInput-root': {
+      borderRadius: 2,
+      '&:hover fieldset': {
+        borderColor: '#1976d2',
+      }
+    }
+  }}
+  InputProps={{
+    endAdornment: (
+      <IconButton
+        aria-label="toggle password visibility"
+        onClick={handleClickShowPassword}
+        onMouseDown={handleMouseDownPassword}
+        edge="end"
+        size="small"
+        sx={{ 
+          mr: 1,
+          '&:hover': {
+            backgroundColor: 'rgba(0, 0, 0, 0.04)'
+          }
+        }}
+      >
+        {showPassword ? <VisibilityOff /> : <Visibility />}
+      </IconButton>
+    ),
+  }}
+/>
 
-                <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-                  <Button
-                    fullWidth
-                    size="large"
-                    variant="outlined"
-                    onClick={handleCancelForm}
-                    disabled={loader}
-                    sx={{ 
-                      py: 1.5,
-                      borderRadius: 2,
-                      fontSize: '1rem',
-                      fontWeight: 600
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <BlueButton
-                    fullWidth
-                    size="large"
-                    sx={{ 
-                      py: 1.5,
-                      borderRadius: 2,
-                      fontSize: '1rem',
-                      fontWeight: 600,
-                      boxShadow: 3,
-                      '&:hover': {
-                        boxShadow: 6
-                      }
-                    }}
-                    variant="contained"
-                    type="submit"
-                    disabled={loader}
-                    startIcon={loader ? <CircularProgress size={20} color="inherit" /> : null}
-                  >
-                    {loader ? (editMode ? "Updating..." : "Creating...") : (editMode ? "Update Officer" : "Create Finance Account")}
-                  </BlueButton>
-                </Box>
-              </Stack>
-            </form>
+    <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+      <Button
+        fullWidth
+        size="large"
+        variant="outlined"
+        onClick={handleCancelForm}
+        disabled={loader}
+        sx={{ 
+          py: 1.5,
+          borderRadius: 2,
+          fontSize: '1rem',
+          fontWeight: 600
+        }}
+      >
+        Cancel
+      </Button>
+      <BlueButton
+        fullWidth
+        size="large"
+        sx={{ 
+          py: 1.5,
+          borderRadius: 2,
+          fontSize: '1rem',
+          fontWeight: 600,
+          boxShadow: 3,
+          '&:hover': {
+            boxShadow: 6
+          }
+        }}
+        variant="contained"
+        type="submit"
+        disabled={loader}
+        startIcon={loader ? <CircularProgress size={20} color="inherit" /> : null}
+      >
+        {loader ? (editMode ? "Updating..." : "Creating...") : (editMode ? "Update Officer" : "Create Finance Account")}
+      </BlueButton>
+    </Box>
+  </Stack>
+</form>
           </FormBox>
         </Fade>
       )}

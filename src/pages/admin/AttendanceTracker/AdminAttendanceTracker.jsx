@@ -604,85 +604,89 @@ const AdminAttendanceTracker = () => {
                 </List>
               </Grid>
 
-              {/* Right Side - Attendance Records */}
-              <Grid item xs={12} md={7} sx={{ p: 3 }}>
-                <Typography variant="h6" fontWeight="bold" mb={2}>
-                  Student Attendance
-                </Typography>
-                <Box>
-                  {selectedClassDetails.attendanceRecords && selectedClassDetails.attendanceRecords.length > 0 ? (
-                    <List dense>
-                      {selectedClassDetails.attendanceRecords.map((record, index) => (
-                        <React.Fragment key={record.studentId || index}>
-                          <ListItem
-                            sx={{
-                              border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
-                              borderRadius: 1,
-                              mb: 1,
-                              bgcolor:
-                                record.status === "Present"
-                                  ? alpha(theme.palette.success.main, 0.05)
-                                  : alpha("#f44336", 0.05),
-                            }}
-                          >
-                            <PersonOutline
-                              sx={{
-                                mr: 2,
-                                color:
-                                  record.status === "Present"
-                                    ? theme.palette.success.main
-                                    : "#f44336",
-                              }}
-                            />
-                            <ListItemText
-                              primary={
-                                <Box display="flex" justifyContent="space-between" alignItems="center">
-                                  <Typography variant="body1" fontWeight="medium">
-                                    {record.studentName}
-                                  </Typography>
-                                  <Chip
-                                    label={record.status}
-                                    size="small"
-                                    sx={{
-                                      fontWeight: "bold",
-                                      bgcolor:
-                                        record.status === "Present"
-                                          ? theme.palette.success.main
-                                          : "#f44336",
-                                      color: "#fff",
-                                    }}
-                                  />
-                                </Box>
-                              }
-                              secondary={
-                                <Typography variant="caption" color="text.secondary">
-                                  Marked by: {record.markedBy}
-                                </Typography>
-                              }
-                            />
-                          </ListItem>
-                        </React.Fragment>
-                      ))}
-                    </List>
-                  ) : (
-                    <Box
-                      display="flex"
-                      flexDirection="column"
-                      alignItems="center"
-                      justifyContent="center"
-                      minHeight="300px"
-                    >
-                      <PersonOutline sx={{ fontSize: 64, color: "text.disabled", mb: 2 }} />
-                      <Typography variant="h6" color="text.secondary">
-                        No attendance records found
-                      </Typography>
-                      <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
-                        Students have not been marked for this date
-                      </Typography>
-                    </Box>
-                  )}
-                </Box>
-              </Grid>
+             {/* Right Side - Attendance Records */}
+<Grid item xs={12} md={7} sx={{ p: 3 }}>
+  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+    <Typography variant="h6" fontWeight="bold">
+      Student Attendance
+    </Typography>
+    {selectedClassDetails.attendanceRecords && selectedClassDetails.attendanceRecords.length > 0 && (
+      <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <PersonOutline fontSize="small" />
+        Marked by: {selectedClassDetails.attendanceRecords[0]?.markedBy || "Teacher"}
+      </Typography>
+    )}
+  </Box>
+  <Box>
+    {selectedClassDetails.attendanceRecords && selectedClassDetails.attendanceRecords.length > 0 ? (
+      <List dense>
+        {selectedClassDetails.attendanceRecords.map((record, index) => (
+          <React.Fragment key={record.studentId || index}>
+            <ListItem
+              sx={{
+                border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+                borderRadius: 1,
+                mb: 1,
+                bgcolor:
+                  record.status === "Present"
+                    ? alpha(theme.palette.success.main, 0.05)
+                    : alpha("#f44336", 0.05),
+              }}
+            >
+              <PersonOutline
+                sx={{
+                  mr: 2,
+                  color:
+                    record.status === "Present"
+                      ? theme.palette.success.main
+                      : "#f44336",
+                }}
+              />
+              <ListItemText
+                primary={
+                  <Box display="flex" justifyContent="space-between" alignItems="center">
+                    <Typography variant="body1" fontWeight="medium">
+                      {record.studentName}
+                    </Typography>
+                    <Chip
+                      label={record.status}
+                      size="small"
+                      sx={{
+                        fontWeight: "bold",
+                        bgcolor:
+                          record.status === "Present"
+                            ? theme.palette.success.main
+                            : "#f44336",
+                        color: "#fff",
+                      }}
+                    />
+                  </Box>
+                }
+                // REMOVED: secondary text showing "Marked by"
+              />
+            </ListItem>
+          </React.Fragment>
+        ))}
+      </List>
+    ) : (
+      <Box
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="center"
+        minHeight="300px"
+      >
+        <PersonOutline sx={{ fontSize: 64, color: "text.disabled", mb: 2 }} />
+        <Typography variant="h6" color="text.secondary">
+          No attendance records found
+        </Typography>
+        <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
+          Students have not been marked for this date
+        </Typography>
+      </Box>
+    )}
+  </Box>
+</Grid>
             </Grid>
           ) : null}
         </DialogContent>

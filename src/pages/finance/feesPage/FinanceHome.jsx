@@ -7,9 +7,8 @@ import {
   deleteFee,
   createFee,
   createBulkFees,
-  // Remove: markOverdueFees, // ← Not used
-} from "../../redux/feeRelated/feeHandle";
-import { getAllSclasses } from "../../redux/sclassRelated/sclassHandle";
+} from "../../../redux/feeRelated/feeHandle";
+import { getAllSclasses } from "../../../redux/sclassRelated/sclassHandle";
 
 import {
   Box,
@@ -23,7 +22,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  // Remove: Paper, // ← Not used
   Select,
   MenuItem,
   IconButton,
@@ -43,16 +41,14 @@ import {
   InputAdornment,
   Stack,
   Chip,
-  // Remove: LinearProgress, // ← Not used
   Divider,
   Avatar,
   useTheme,
 } from "@mui/material";
+import ChallanGenerator from '../ChallanGenerator';
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
-// Remove: AddIcon, // ← Not used
 import DownloadIcon from "@mui/icons-material/Download";
-// Remove: FilterListIcon, // ← Not used
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import SearchIcon from "@mui/icons-material/Search";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
@@ -186,6 +182,44 @@ const FinanceHome = () => {
   // ✅ Track pending updates to show loading state
   const [pendingUpdates, setPendingUpdates] = useState(new Set());
 
+  // UI state
+  const [snack, setSnack] = useState({ open: false, message: "" });
+  const [createOpen, setCreateOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [discountDialogOpen, setDiscountDialogOpen] = useState(false);
+  const [selectedFeeForDiscount, setSelectedFeeForDiscount] = useState(null);
+  const [challanDialogOpen, setChallanDialogOpen] = useState(false);
+  const [selectedFeeForChallan, setSelectedFeeForChallan] = useState(null);
+  const [discountedAmount, setDiscountedAmount] = useState("");
+  const [newFee, setNewFee] = useState({ student: "", amount: "", dueDate: "", remarks: "" });
+  const [bulkParams, setBulkParams] = useState({ 
+  classIds: [],  
+  amount: "", 
+  dueDate: "",
+  month: new Date().toLocaleString('default', { month: 'long' }), 
+  remarks: "",
+  // ✅ NEW: Fee breakdown fields
+  annualFee: "",
+  admissionFee: "",
+  examFee: "",
+  otherFee: ""
+});
+const [selected, setSelected] = useState(new Set());
+  const [filterStatus, setFilterStatus] = useState("");
+  const [search, setSearch] = useState("");
+  const [loadingAction, setLoadingAction] = useState(false);
+
+  // FIXED: Initialize with current month and track initial load
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth() + 1;
+    const currentYear = currentDate.getFullYear();
+    return `${currentMonth}/${currentYear}`;
+  });
+
+  // Track if this is the initial load
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
   const getAdminID = () => {
     if (currentUser?.adminID) {
       return currentUser.adminID;
@@ -213,31 +247,6 @@ const FinanceHome = () => {
   };
 
   const adminID = getAdminID();
-
-  // UI state
-  const [snack, setSnack] = useState({ open: false, message: "" });
-  const [createOpen, setCreateOpen] = useState(false);
-  const [bulkOpen, setBulkOpen] = useState(false);
-  const [discountDialogOpen, setDiscountDialogOpen] = useState(false);
-  const [selectedFeeForDiscount, setSelectedFeeForDiscount] = useState(null);
-  const [discountedAmount, setDiscountedAmount] = useState("");
-  const [newFee, setNewFee] = useState({ student: "", amount: "", dueDate: "", remarks: "" });
-  const [bulkParams, setBulkParams] = useState({ classIds: [],  amount: "", dueDate: "",month: new Date().toLocaleString('default', { month: 'long' }), remarks: "" });
-  const [selected, setSelected] = useState(new Set());
-  const [filterStatus, setFilterStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [loadingAction, setLoadingAction] = useState(false);
-
-  // FIXED: Initialize with current month and track initial load
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const currentDate = new Date();
-    const currentMonth = currentDate.getMonth() + 1;
-    const currentYear = currentDate.getFullYear();
-    return `${currentMonth}/${currentYear}`;
-  });
-
-  // Track if this is the initial load
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   useEffect(() => {
     if (!adminID) {
@@ -304,6 +313,7 @@ const FinanceHome = () => {
   useEffect(() => {
     if (error) setSnack({ open: true, message: error });
   }, [error]);
+  
   const MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
@@ -322,7 +332,6 @@ const FinanceHome = () => {
 
     return `${MONTH_SHORT[month - 1]}-${year}`;
   };
-
 
   const formatMonthLabel = (monthYear, isCurrent = false) => {
     const [month, year] = monthYear.split('/').map(Number);
@@ -501,25 +510,100 @@ const FinanceHome = () => {
       });
     }
 
-    return filtered;
-  }, [localFees, search, filterStatus, selectedMonth]);
+    // ✅ NEW: Sort the filtered fees EXACTLY like the students page
+    // First, prepare the classes array sorted by creation date
+    const sortedClasses = sclassesList.length > 0 
+      ? [...sclassesList].sort((a, b) => {
+          // Sort by createdAt date if available
+          if (a.createdAt && b.createdAt) {
+            return new Date(a.createdAt) - new Date(b.createdAt);
+          }
+          // Fallback to _id if no createdAt
+          if (a._id && b._id) {
+            return a._id.localeCompare(b._id);
+          }
+          return 0;
+        }).map(sclass => sclass?.sclassName).filter(Boolean)
+      : [];
 
+    // Now sort the fees
+    return [...filtered].sort((a, b) => {
+      // Get class names for each fee
+      const getClassName = (fee) => {
+        const sclass = fee.student?.sclassName;
+        if (!sclass) return "Not Assigned";
+        
+        if (typeof sclass === 'string' && sclass.length === 24) {
+          // It's an ID, find the class name
+          const foundClass = sclassesList.find(cls => cls._id === sclass);
+          return foundClass ? foundClass.sclassName : "Not Assigned";
+        }
+        
+        if (typeof sclass === 'object' && sclass.sclassName) {
+          return sclass.sclassName;
+        }
+        
+        if (typeof sclass === 'string') {
+          return sclass;
+        }
+        
+        return "Not Assigned";
+      };
+
+      const classNameA = getClassName(a);
+      const classNameB = getClassName(b);
+      
+      // Find indices in the sorted classes array
+      const classIndexA = sortedClasses.findIndex(cls => cls === classNameA);
+      const classIndexB = sortedClasses.findIndex(cls => cls === classNameB);
+      
+      // Sort by class order (mirroring the students page logic)
+      if (classIndexA !== -1 && classIndexB !== -1) {
+        if (classIndexA !== classIndexB) {
+          return classIndexA - classIndexB; // Classes in sorted order
+        }
+      } else if (classIndexA !== -1 && classIndexB === -1) {
+        return -1; // A has a class, B doesn't - A comes first
+      } else if (classIndexA === -1 && classIndexB !== -1) {
+        return 1; // B has a class, A doesn't - B comes first
+      } else if (classNameA === "Not Assigned" && classNameB !== "Not Assigned") {
+        return 1; // A not assigned, B assigned - B comes first
+      } else if (classNameA !== "Not Assigned" && classNameB === "Not Assigned") {
+        return -1; // A assigned, B not assigned - A comes first
+      } else {
+        // Both not in sortedClasses, fallback to alphabetical
+        return classNameA.localeCompare(classNameB);
+      }
+      
+      // Within the same class, sort by roll number
+      const rollA = parseInt(a.student?.rollNum) || 0;
+      const rollB = parseInt(b.student?.rollNum) || 0;
+      
+      if (rollA !== rollB) {
+        return rollA - rollB;
+      }
+      
+      // If roll numbers are the same, sort by student name
+      const nameA = a.student?.name || "";
+      const nameB = b.student?.name || "";
+      return nameA.localeCompare(nameB);
+    });
+  }, [localFees, search, filterStatus, selectedMonth, sclassesList]);
 
   const computedSummary = useMemo(() => {
     const filteredByMonth = selectedMonth
-  ? localFees.filter(fee => {
-      if (!fee.month) return false;
-      const [month, year] = selectedMonth.split('/').map(Number);
-      const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-      ];
-      const feeMonth = fee.month.toLowerCase();
-      const checkMonth = monthNames[month - 1].toLowerCase();
-      return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
-    })
-  : localFees;
-
+      ? localFees.filter(fee => {
+          if (!fee.month) return false;
+          const [month, year] = selectedMonth.split('/').map(Number);
+          const monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+          ];
+          const feeMonth = fee.month.toLowerCase();
+          const checkMonth = monthNames[month - 1].toLowerCase();
+          return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
+        })
+      : localFees;
 
     const totalFees = filteredByMonth.length;
     let paidCount = 0;
@@ -536,23 +620,22 @@ const FinanceHome = () => {
     });
 
     return { totalFees, paidCount, unpaidCount, overdueCount };
-  }, [localFees, filteredFees, selectedMonth]);
+  }, [localFees, selectedMonth]);
 
   const getTotalAccumulatedAmount = useMemo(() => {
     const filteredByMonth = selectedMonth
-  ? localFees.filter(fee => {
-      if (!fee.month) return false;
-      const [month, year] = selectedMonth.split('/').map(Number);
-      const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-      ];
-      const feeMonth = fee.month.toLowerCase();
-      const checkMonth = monthNames[month - 1].toLowerCase();
-      return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
-    })
-  : localFees;
-
+      ? localFees.filter(fee => {
+          if (!fee.month) return false;
+          const [month, year] = selectedMonth.split('/').map(Number);
+          const monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+          ];
+          const feeMonth = fee.month.toLowerCase();
+          const checkMonth = monthNames[month - 1].toLowerCase();
+          return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
+        })
+      : localFees;
 
     const totalAmount = filteredByMonth.reduce((sum, fee) => {
       return sum + (parseFloat(fee.amount) || 0);
@@ -572,7 +655,7 @@ const FinanceHome = () => {
       accumulatedAmount: accumulatedAmount,
       count: filteredByMonth.length
     };
-  }, [localFees, filteredFees, selectedMonth]);
+  }, [localFees, selectedMonth]);
 
   const applyFilters = () => {
     // Client-side filtering is automatic
@@ -596,6 +679,16 @@ const FinanceHome = () => {
     })(),
     [dispatch, adminID]
   );
+
+  const handleOpenChallanDialog = (fee) => {
+    setSelectedFeeForChallan(fee);
+    setChallanDialogOpen(true);
+  };
+
+  const handleCloseChallanDialog = () => {
+    setSelectedFeeForChallan(null);
+    setChallanDialogOpen(false);
+  };
 
   // ✅ OPTIMIZATION: Instant UI update with background sync
   const handleStatusChange = async (feeId, newStatus, fee) => {
@@ -772,54 +865,113 @@ const FinanceHome = () => {
 
   const openBulkDialog = () => setBulkOpen(true);
   const closeBulkDialog = () => {
-    setBulkOpen(false);
-    setBulkParams({ classIds: [], amount: "", dueDate: "", month: "", remarks: "" });
-  };
+  setBulkOpen(false);
+  setBulkParams({ 
+    classIds: [], 
+    amount: "", 
+    dueDate: "", 
+    month: "", 
+    remarks: "",
+    // ✅ NEW: Reset fee breakdown fields
+    annualFee: "",
+    admissionFee: "",
+    examFee: "",
+    otherFee: ""
+  });
+};
 
-  const handleBulkCreate = async () => {
-    // Validate required fields
-    if (!bulkParams.classIds || bulkParams.classIds.length === 0) {
-      setSnack({ open: true, message: "Please select at least one class" });
-      return;
+ const handleBulkCreate = async () => {
+  // Validate required fields
+  if (!bulkParams.classIds || bulkParams.classIds.length === 0) {
+    setSnack({ open: true, message: "Please select at least one class" });
+    return;
+  }
+  
+  if (!bulkParams.amount || !bulkParams.dueDate || !bulkParams.month) {
+    setSnack({ open: true, message: "Please provide amount, due date, and month" });
+    return;
+  }
+  
+  try {
+    setLoadingAction(true);
+
+    // ✅ Prepare fee breakdown
+    const breakdown = {
+      tuitionFee: parseFloat(bulkParams.amount) || 0,
+      annualFee: parseFloat(bulkParams.annualFee) || 0,
+      admissionFee: parseFloat(bulkParams.admissionFee) || 0,
+      examFee: parseFloat(bulkParams.examFee) || 0,
+      otherFee: parseFloat(bulkParams.otherFee) || 0,
+    };
+
+    // ✅ Step 1: Create fee records WITH breakdown
+    const feePayload = {
+      adminID,
+      classIds: bulkParams.classIds,
+      amount: bulkParams.amount,
+      dueDate: bulkParams.dueDate,
+      month: bulkParams.month,
+      remarks: bulkParams.remarks,
+      feeBreakdown: breakdown, // ✅ Send breakdown to backend
+    };
+    
+    const result = await dispatch(createBulkFees(feePayload));
+    
+    const classCount = bulkParams.classIds.length;
+    const studentCount = result?.createdCount || 0;
+
+    // ✅ Step 2: Generate PDFs for each selected class
+    for (const classId of bulkParams.classIds) {
+      const className = sclassesList.find(c => c._id === classId)?.sclassName || 'Unknown';
+      
+      try {
+        const pdfPayload = {
+          classId: classId,
+          month: bulkParams.month,
+          dueDate: bulkParams.dueDate,
+          totalAmount: parseFloat(bulkParams.amount),
+          breakdown: breakdown
+        };
+
+        const response = await fetch(`${process.env.REACT_APP_BASE_URL}/Challan/GenerateBulk`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(pdfPayload),
+        });
+
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `challans-${className.replace(/\s+/g, '-')}-${bulkParams.month}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        }
+      } catch (pdfErr) {
+        console.error(`Failed to generate PDF for ${className}:`, pdfErr);
+      }
     }
     
-    if (!bulkParams.amount || !bulkParams.dueDate || !bulkParams.month) {
-      setSnack({ open: true, message: "Please provide amount, due date, and month" });
-      return;
-    }
+    setSnack({ 
+      open: true, 
+      message: `Successfully created ${studentCount} fee record(s) for ${classCount} class${classCount > 1 ? 'es' : ''} and generated ${classCount} PDF${classCount > 1 ? 's' : ''}` 
+    });
     
-    try {
-      setLoadingAction(true);
-      const payload = {
-        adminID,
-        classIds: bulkParams.classIds,
-        amount: bulkParams.amount,
-        dueDate: bulkParams.dueDate,
-        month: bulkParams.month,
-        remarks: bulkParams.remarks,
-      };
-      
-      const result = await dispatch(createBulkFees(payload));
-      
-      const classCount = bulkParams.classIds.length;
-      const studentCount = result?.createdCount || 0;
-      
-      setSnack({ 
-        open: true, 
-        message: `Successfully created ${studentCount} fee record(s) for ${classCount} class${classCount > 1 ? 'es' : ''}` 
-      });
-      
-      closeBulkDialog();
-      
-      // ✅ OPTIMIZATION: Only refresh what's needed
-      await dispatch(fetchFees(adminID));
-      debouncedRefreshSummary();
-    } catch (err) {
-      setSnack({ open: true, message: err.message || "Failed to create bulk fees" });
-    } finally {
-      setLoadingAction(false);
-    }
-  };
+    closeBulkDialog();
+    
+    await dispatch(fetchFees(adminID));
+    debouncedRefreshSummary();
+  } catch (err) {
+    setSnack({ open: true, message: err.message || "Failed to create bulk fees" });
+  } finally {
+    setLoadingAction(false);
+  }
+};
 
   const toggleSelect = (id) => {
     const s = new Set(selected);
@@ -833,6 +985,7 @@ const FinanceHome = () => {
     filteredFees.forEach((f) => s.add(f._id));
     setSelected(s);
   };
+  
   const clearSelection = () => setSelected(new Set());
 
   const handleBulkMarkPaid = async () => {
@@ -1051,32 +1204,30 @@ const FinanceHome = () => {
                 >
                   Generate Challans
                 </Button>
-
-
               </Stack>
             </Grid>
             <Grid item xs={12} md={6}>
               <Box sx={{ 
-  display: 'flex', 
-  gap: 1, 
-  flexWrap: 'wrap',
-  justifyContent: 'flex-end'
-}}>
-  <FormControl size="small" sx={{ minWidth: 140 }}>
-    <InputLabel>Select Month</InputLabel>
-    <Select
-      label="Select Month"
-      value={selectedMonth}
-      onChange={(e) => setSelectedMonth(e.target.value)}
-    >
-      {monthOptions.map((option) => (
-        <MenuItem key={option.value} value={option.value}>
-          {option.label}
-        </MenuItem>
-      ))}
-    </Select>
-  </FormControl>
-</Box>
+                display: 'flex', 
+                gap: 1, 
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end'
+              }}>
+                <FormControl size="small" sx={{ minWidth: 140 }}>
+                  <InputLabel>Select Month</InputLabel>
+                  <Select
+                    label="Select Month"
+                    value={selectedMonth}
+                    onChange={(e) => setSelectedMonth(e.target.value)}
+                  >
+                    {monthOptions.map((option) => (
+                      <MenuItem key={option.value} value={option.value}>
+                        {option.label}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Box>
             </Grid>
           </Grid>
         </CardContent>
@@ -1325,36 +1476,36 @@ const FinanceHome = () => {
               alignItems: 'center',
               flexWrap: 'wrap'
             }}>
-               <OutlinedInput
-  placeholder="Search by name or roll number..."
-  value={search}
-  onChange={(e) => setSearch(e.target.value)}
-  size="small"
-  sx={{ minWidth: 200 }}
-  endAdornment={
-    <InputAdornment position="end">
-      {search ? (
-        <IconButton
-          onClick={() => setSearch('')}
-          edge="end"
-          size="small"
-          sx={{ padding: '4px' }}
-        >
-          <CloseIcon />
-        </IconButton>
-      ) : (
-        <IconButton
-          onClick={applyFilters}
-          edge="end"
-          size="small"
-          sx={{ padding: '4px' }}
-        >
-          <SearchIcon />
-        </IconButton>
-      )}
-    </InputAdornment>
-  }
-/>
+              <OutlinedInput
+                placeholder="Search by name or roll number..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                size="small"
+                sx={{ minWidth: 200 }}
+                endAdornment={
+                  <InputAdornment position="end">
+                    {search ? (
+                      <IconButton
+                        onClick={() => setSearch('')}
+                        edge="end"
+                        size="small"
+                        sx={{ padding: '4px' }}
+                      >
+                        <CloseIcon />
+                      </IconButton>
+                    ) : (
+                      <IconButton
+                        onClick={applyFilters}
+                        edge="end"
+                        size="small"
+                        sx={{ padding: '4px' }}
+                      >
+                        <SearchIcon />
+                      </IconButton>
+                    )}
+                  </InputAdornment>
+                }
+              />
               <FormControl size="small" sx={{ minWidth: 140 }}>
                 <InputLabel>Status Filter</InputLabel>
                 <Select
@@ -1604,6 +1755,15 @@ const FinanceHome = () => {
                         </TableCell>
                         <TableCell align="center">
                           <Stack direction="row" spacing={1} justifyContent="center">
+                            <Tooltip title="Download Challan">
+                              <IconButton
+                                onClick={() => handleOpenChallanDialog(fee)}
+                                size="small"
+                                color="success"
+                              >
+                                <DownloadIcon />
+                              </IconButton>
+                            </Tooltip>
                             <Tooltip title="Apply Discount">
                               <IconButton
                                 onClick={() => handleDiscountClick(fee)}
@@ -1693,7 +1853,7 @@ const FinanceHome = () => {
       </Dialog>
 
       {/* Bulk create dialog */}
-      <Dialog open={bulkOpen} onClose={closeBulkDialog} fullWidth maxWidth="sm">
+<Dialog open={bulkOpen} onClose={closeBulkDialog} fullWidth maxWidth="sm">
   <DialogTitle sx={{
     backgroundColor: '#1976d2',
     color: 'white',
@@ -1721,7 +1881,7 @@ const FinanceHome = () => {
   </DialogTitle>
   <DialogContent dividers sx={{ p: 3 }}>
     <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-      Select one or more classes to create fee records for all active students with the specified amount and due date.
+      Select classes to create fee records and generate PDF challans. Multiple PDFs will be generated (one per class).
     </Typography>
 
     <FormControl fullWidth margin="normal">
@@ -1732,13 +1892,10 @@ const FinanceHome = () => {
         value={bulkParams.classIds || []}
         onChange={(e) => {
           const value = e.target.value;
-          // Handle "Select All" option
           if (value.includes('select-all')) {
             if (bulkParams.classIds?.length === sclassesList.length) {
-              // If all are selected, deselect all
               setBulkParams((p) => ({ ...p, classIds: [] }));
             } else {
-              // Select all classes
               setBulkParams((p) => ({ 
                 ...p, 
                 classIds: sclassesList.map(cls => cls._id) 
@@ -1754,7 +1911,6 @@ const FinanceHome = () => {
           return `${selected.length} class${selected.length > 1 ? 'es' : ''} selected`;
         }}
       >
-        {/* Select All Option */}
         <MenuItem value="select-all">
           <Checkbox 
             checked={bulkParams.classIds?.length === sclassesList.length && sclassesList.length > 0}
@@ -1767,7 +1923,6 @@ const FinanceHome = () => {
         
         <Divider />
         
-        {/* Individual Class Options */}
         {sclassesList && sclassesList.length > 0 ? (
           sclassesList.map((sclass) => (
             <MenuItem key={sclass._id} value={sclass._id}>
@@ -1830,6 +1985,103 @@ const FinanceHome = () => {
       margin="normal"
       variant="outlined"
     />
+
+    {/* ✅ NEW: Fee Breakdown Section */}
+    <Divider sx={{ my: 3 }} />
+    
+    <Typography variant="subtitle2" gutterBottom sx={{ mb: 1 }}>
+      Fee Breakdown (applies to all students):
+    </Typography>
+    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      Tuition fee will be auto-filled with the amount above. Add other fees if needed.
+    </Typography>
+
+    <Grid container spacing={2}>
+      <Grid item xs={12} sm={6}>
+        <TextField
+          label="Tuition Fee"
+          value={bulkParams.amount || ''} // Auto-filled from amount
+          disabled
+          fullWidth
+          size="small"
+          InputProps={{
+            startAdornment: <Typography sx={{ mr: 1 }}>Rs.</Typography>,
+          }}
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField
+          label="Annual Fee (Optional)"
+          value={bulkParams.annualFee || ''}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+              setBulkParams((p) => ({ ...p, annualFee: val }));
+            }
+          }}
+          fullWidth
+          size="small"
+          placeholder="0"
+          InputProps={{
+            startAdornment: <Typography sx={{ mr: 1 }}>Rs.</Typography>,
+          }}
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField
+          label="Admission Fee (Optional)"
+          value={bulkParams.admissionFee || ''}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+              setBulkParams((p) => ({ ...p, admissionFee: val }));
+            }
+          }}
+          fullWidth
+          size="small"
+          placeholder="0"
+          InputProps={{
+            startAdornment: <Typography sx={{ mr: 1 }}>Rs.</Typography>,
+          }}
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField
+          label="Examination Fee (Optional)"
+          value={bulkParams.examFee || ''}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+              setBulkParams((p) => ({ ...p, examFee: val }));
+            }
+          }}
+          fullWidth
+          size="small"
+          placeholder="0"
+          InputProps={{
+            startAdornment: <Typography sx={{ mr: 1 }}>Rs.</Typography>,
+          }}
+        />
+      </Grid>
+      <Grid item xs={12}>
+        <TextField
+          label="Other Fee (Optional)"
+          value={bulkParams.otherFee || ''}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+              setBulkParams((p) => ({ ...p, otherFee: val }));
+            }
+          }}
+          fullWidth
+          size="small"
+          placeholder="0"
+          InputProps={{
+            startAdornment: <Typography sx={{ mr: 1 }}>Rs.</Typography>,
+          }}
+        />
+      </Grid>
+    </Grid>
     
     <TextField
       label="Remarks (optional)"
@@ -1847,9 +2099,10 @@ const FinanceHome = () => {
     <Button 
       onClick={handleBulkCreate} 
       variant="contained"
-      disabled={!bulkParams.classIds || bulkParams.classIds.length === 0}
+      disabled={!bulkParams.classIds || bulkParams.classIds.length === 0 || loadingAction}
+      startIcon={loadingAction ? <CircularProgress size={20} /> : <DownloadIcon />}
     >
-      Generate Challans
+      {loadingAction ? 'Generating...' : 'Generate Challans & Download PDFs'}
     </Button>
   </DialogActions>
 </Dialog>
@@ -1906,6 +2159,22 @@ const FinanceHome = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Challan Generator Dialog */}
+      {selectedFeeForChallan && (
+        <ChallanGenerator
+          open={challanDialogOpen}
+          onClose={handleCloseChallanDialog}
+          fee={selectedFeeForChallan}
+          onSuccess={() => {
+            setSnack({ open: true, message: 'Challan downloaded successfully' });
+            handleCloseChallanDialog();
+          }}
+          onError={(message) => {
+            setSnack({ open: true, message: message || 'Failed to download challan' });
+          }}
+        />
+      )}
 
       <Snackbar
         open={snack.open}

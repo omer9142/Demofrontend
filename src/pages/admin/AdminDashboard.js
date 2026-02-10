@@ -48,7 +48,7 @@ import AccountMenu from '../../components/AccountMenu';
 import TimetableManager from './timetableRelated/TimetableManager';
 import TimetableCreate from './timetableRelated/TimetableCreator';
 import AddFinance from './FinanceRelated/AddFinance';
-import FinanceHome from '../finance/FinanceHome';
+import FinanceHome from '../finance/feesPage/FinanceHome';
 import ScrollToTop from '../../components/ScrollToTop';
 import ScrollWrapper from '../../components/ScrollWrapper';
 

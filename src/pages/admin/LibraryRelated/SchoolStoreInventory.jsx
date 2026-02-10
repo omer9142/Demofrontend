@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
-    Paper, Box, IconButton, TextField, Typography, Table, TableBody, 
+    Paper, Box, IconButton, TextField, Typography, Table, TableBody,
     TableContainer, TableHead, Chip, Dialog, DialogTitle, DialogContent,
     DialogActions, Stack, FormControl, InputLabel, OutlinedInput,
     InputAdornment, Grid, Card, CardContent, Select, MenuItem, Tabs, Tab
@@ -30,7 +30,7 @@ import ItemSalesHistory from './ItemSalesHistory';
 const SchoolStoreInventory = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
-    
+
     const { itemsList, salesList, loading, error, response, statestatus } = useSelector((state) => state.library);
     const { sclassesList } = useSelector((state) => state.sclass);
     const { currentUser } = useSelector((state) => state.user);
@@ -78,10 +78,10 @@ const SchoolStoreInventory = () => {
 
     // Calculate statistics
     const totalSales = Array.isArray(salesList) ? salesList.length : 0;
-    const totalBooksSold = Array.isArray(salesList) 
+    const totalBooksSold = Array.isArray(salesList)
         ? salesList.reduce((sum, sale) => sum + sale.quantity, 0)
         : 0;
-    const totalCostPrice = Array.isArray(salesList) 
+    const totalCostPrice = Array.isArray(salesList)
         ? salesList.reduce((sum, sale) => sum + (sale.costPriceAtSale * sale.quantity), 0)
         : 0;
     const totalSellingPrice = Array.isArray(salesList)
@@ -94,14 +94,14 @@ const SchoolStoreInventory = () => {
     // Filter items
     const filteredItems = Array.isArray(itemsList)
         ? itemsList.filter(item => {
-            const matchesSearch = 
+            const matchesSearch =
                 item.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 item.sclass?.sclassName?.toLowerCase().includes(searchTerm.toLowerCase());
-            
+
             const matchesTab = currentTab === 'all' || item.type === currentTab;
-            
+
             return matchesSearch && matchesTab;
-          })
+        })
         : [];
 
     const handleTabChange = (event, newValue) => {
@@ -184,17 +184,26 @@ const SchoolStoreInventory = () => {
         setSearchTerm("");
     };
 
-    const itemColumns = [
-        { id: 'type', label: 'Type', minWidth: 100 },
-        { id: 'title', label: 'Title', minWidth: 200 },
-        { id: 'class', label: 'Class', minWidth: 120 },
-        { id: 'size', label: 'Size', minWidth: 80 },
-        { id: 'costPrice', label: 'Cost', minWidth: 100 },
-        { id: 'sellingPrice', label: 'Price', minWidth: 100 },
-        { id: 'stock', label: 'Stock', minWidth: 80 },
-        { id: 'status', label: 'Status', minWidth: 100 },
-        { id: 'actions', label: 'Actions', minWidth: 120 },
-    ];
+    const itemColumns = React.useMemo(() => {
+        const baseColumns = [
+            { id: 'type', label: 'Type', minWidth: 100 },
+            { id: 'title', label: 'Title', minWidth: 200 },
+            { id: 'class', label: 'Class', minWidth: 120 },
+            { id: 'costPrice', label: 'Cost', minWidth: 100 },
+            { id: 'sellingPrice', label: 'Price', minWidth: 100 },
+            { id: 'stock', label: 'Stock', minWidth: 80 },
+            { id: 'status', label: 'Status', minWidth: 100 },
+            { id: 'actions', label: 'Actions', minWidth: 120 },
+        ];
+
+        // Add size column only for "all" or "uniform" tabs
+        if (currentTab === 'all' || currentTab === 'uniform') {
+            // Insert size column after the class column (position 3)
+            baseColumns.splice(3, 0, { id: 'size', label: 'Size', minWidth: 80 });
+        }
+
+        return baseColumns;
+    }, [currentTab]);
 
     const itemRows = filteredItems.map((item) => ({
         type: item.type,
@@ -223,7 +232,7 @@ const SchoolStoreInventory = () => {
     ];
 
     const getStatusColor = (status) => {
-        return status === 'active' 
+        return status === 'active'
             ? { bgcolor: '#e8f5e9', color: '#2e7d32' }
             : { bgcolor: '#ffebee', color: '#c62828' };
     };
@@ -255,7 +264,7 @@ const SchoolStoreInventory = () => {
                     ) : (
                         <Paper sx={{ width: '100%', overflow: 'hidden', p: 2 }}>
                             {/* Statistics Cards */}
-                           
+
 
                             {/* Header & Tabs */}
                             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -383,7 +392,12 @@ const SchoolStoreInventory = () => {
                                                     </StyledTableCell>
                                                     <StyledTableCell>{row.title}</StyledTableCell>
                                                     <StyledTableCell>{row.class}</StyledTableCell>
-                                                    <StyledTableCell>{row.size}</StyledTableCell>
+
+                                                    {/* Conditionally render Size column */}
+                                                    {(currentTab === 'all' || currentTab === 'uniform') && (
+                                                        <StyledTableCell>{row.size}</StyledTableCell>
+                                                    )}
+
                                                     <StyledTableCell>{row.costPrice}</StyledTableCell>
                                                     <StyledTableCell>{row.sellingPrice}</StyledTableCell>
                                                     <StyledTableCell>{row.stock}</StyledTableCell>
@@ -422,7 +436,7 @@ const SchoolStoreInventory = () => {
                         </Paper>
                     )}
 
-                     
+
 
                     {/* Sales History */}
                     {!response && <ItemSalesHistory />}
@@ -448,7 +462,7 @@ const SchoolStoreInventory = () => {
                             </FormControl>
 
                             <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required fullWidth />
-                            
+
                             <FormControl fullWidth required>
                                 <InputLabel>Class</InputLabel>
                                 <Select value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)} label="Class">
