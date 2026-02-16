@@ -36,7 +36,6 @@ const ChallanGenerator = ({ open, onClose, fee, onSuccess, onError }) => {
     return sum + num;
   }, 0);
 
-  const isMatchingTotal = Math.abs(calculatedTotal - originalAmount) < 0.01;
   
   // ✅ Check if fee was discounted
   const wasDiscounted = fee?.feeBreakdown && calculatedTotal > originalAmount;
@@ -202,9 +201,6 @@ const ChallanGenerator = ({ open, onClose, fee, onSuccess, onError }) => {
             <Typography variant="h5" fontWeight="bold" color="#1976d2">
               Rs. {originalAmount.toLocaleString()}
             </Typography>
-<<<<<<< HEAD
-           
-=======
             {wasDiscounted && (
               <Chip 
                 label={`Discounted from Rs. ${calculatedTotal.toLocaleString()}`} 
@@ -213,7 +209,6 @@ const ChallanGenerator = ({ open, onClose, fee, onSuccess, onError }) => {
                 sx={{ mt: 1 }}
               />
             )}
->>>>>>> 1267e91042ed438a6a74727bb3b197dc15d1b209
           </Box>
         </Box>
 
@@ -319,15 +314,11 @@ const ChallanGenerator = ({ open, onClose, fee, onSuccess, onError }) => {
               Rs. {calculatedTotal.toLocaleString()}
             </Typography>
           </Box>
-<<<<<<< HEAD
-          
-=======
           {wasDiscounted && (
             <Typography variant="caption" color="success.main" sx={{ mt: 1, display: 'block' }}>
               Note: This fee was discounted. The PDF will show the breakdown total, but student pays Rs. {originalAmount.toLocaleString()}
             </Typography>
           )}
->>>>>>> 1267e91042ed438a6a74727bb3b197dc15d1b209
         </Box>
       </DialogContent>
 

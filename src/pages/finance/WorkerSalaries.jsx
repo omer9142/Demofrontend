@@ -31,7 +31,7 @@ import {
 import PaidIcon from "@mui/icons-material/Paid";
 import PendingIcon from "@mui/icons-material/Pending";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
-import GroupsIcon from "@mui/icons-material/Groups";
+// Removed unused GroupsIcon import
 import SearchIcon from "@mui/icons-material/Search";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
@@ -185,7 +185,8 @@ const SalaryInputField = ({
 const WorkerSalaries = () => {
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
-  const { workerSalariesList, workerSalarySummary, loading, error, response } = useSelector((state) => state.workerSalaries);
+  // Removed unused workerSalarySummary from destructuring
+  const { workerSalariesList, loading, error, response } = useSelector((state) => state.workerSalaries);
   
   // ✅ OPTIMIZATION: Local state for instant updates
   const [localSalaries, setLocalSalaries] = useState([]);
@@ -434,24 +435,31 @@ const WorkerSalaries = () => {
     }
   }, [localSalaries, workers, selectedMonth]);
 
-  /* ===================== OPTIMIZATION: DEBOUNCED SUMMARY ===================== */
+  /* ===================== FIXED DEBOUNCED SUMMARY ===================== */
 
-  const debouncedRefreshSummary = useCallback(
-    (() => {
-      let timeoutId;
-      return () => {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-          if (selectedMonth) {
-            const [month, year] = selectedMonth.split('/').map(Number);
-            const selectedMonthName = `${MONTH_NAMES[month - 1]} ${year}`;
-            dispatch(getWorkerSalarySummary(adminID, selectedMonthName));
-          }
-        }, 2000);
-      };
-    })(),
-    [dispatch, adminID, selectedMonth]
-  );
+  const timeoutRef = useRef(null);
+
+  const debouncedRefreshSummary = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    timeoutRef.current = setTimeout(() => {
+      if (selectedMonth) {
+        const [month, year] = selectedMonth.split('/').map(Number);
+        const selectedMonthName = `${MONTH_NAMES[month - 1]} ${year}`;
+        dispatch(getWorkerSalarySummary(adminID, selectedMonthName));
+      }
+    }, 2000);
+  }, [dispatch, adminID, selectedMonth]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   /* ===================== HANDLERS WITH OPTIMISTIC UPDATES ===================== */
 

@@ -281,12 +281,8 @@ const LoginPage = ({ role = 'User' }) => {
                           edge="end"
                           size={isSmallMobile ? 'small' : 'medium'}
                         >
-<<<<<<< HEAD
                           {/* SWAPPED THE ICONS HERE */}
                           {toggle ? <VisibilityOff /> : <Visibility />}
-=======
-                          {toggle ? <Visibility /> : <VisibilityOff />}
->>>>>>> 1267e91042ed438a6a74727bb3b197dc15d1b209
                         </IconButton>
                       </InputAdornment>
                     ),
@@ -346,8 +342,4 @@ const StyledLink = styled(Link)`
   &:hover {
     text-decoration: underline;
   }
-<<<<<<< HEAD
 `;
-=======
-`;
->>>>>>> 1267e91042ed438a6a74727bb3b197dc15d1b209

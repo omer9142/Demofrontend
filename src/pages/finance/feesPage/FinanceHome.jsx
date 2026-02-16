@@ -1,11 +1,10 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   fetchFees,
   fetchFeeSummary,
   updateFee,
   deleteFee,
-  createFee,
   createBulkFees,
 } from "../../../redux/feeRelated/feeHandle";
 import { getAllSclasses } from "../../../redux/sclassRelated/sclassHandle";
@@ -42,6 +41,22 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 // Import the new components
 import FeeTableSection from './FeeTableSection';
 import FeeDialogs from './FeeDialogs';
+
+// Constants moved outside component
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+const MONTH_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+
+const formatMonthLabel = (monthYear, isCurrent = false) => {
+  const [month, year] = monthYear.split('/').map(Number);
+  const label = `${MONTH_NAMES[month - 1]} ${year}`;
+  return isCurrent ? `${label} (Current)` : label;
+};
 
 const exportToCsv = (filename, rows) => {
   if (!rows || !rows.length) {
@@ -130,10 +145,12 @@ const getReadableClassName = (sclassName, allClasses = []) => {
 
 const FinanceHome = () => {
   const dispatch = useDispatch();
-  const { fees: feeDataWrapper = { fees: [] }, summary = {}, loading, error } = useSelector(
+  const { fees: feeDataWrapper = { fees: [] }, loading, error } = useSelector(
     (state) => state.fee
   ) || {};
-  const fees = feeDataWrapper.fees || [];
+
+  // Stabilize fees reference
+  const fees = useMemo(() => feeDataWrapper.fees || [], [feeDataWrapper.fees]);
 
   const { currentUser } = useSelector((state) => state.user);
   const { sclassesList = [] } = useSelector((state) => state.sclass) || {};
@@ -228,27 +245,29 @@ const FinanceHome = () => {
   useEffect(() => {
     if (error) setSnack({ open: true, message: error });
   }, [error]);
-  
-  const MONTH_NAMES = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
-  ];
-  const MONTH_SHORT = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-  ];
+
+  // Debounced summary refresh with proper cleanup
+  const timeoutRef = useRef(null);
+  const debouncedRefreshSummary = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    timeoutRef.current = setTimeout(() => {
+      dispatch(fetchFeeSummary(adminID));
+    }, 2000);
+  }, [dispatch, adminID]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
 
   const formatMonthForCSV = (monthYear) => {
     if (!monthYear) return "N/A";
     const [month, year] = monthYear.split("/").map(Number);
     if (!month || !year) return monthYear;
     return `${MONTH_SHORT[month - 1]}-${year}`;
-  };
-
-  const formatMonthLabel = (monthYear, isCurrent = false) => {
-    const [month, year] = monthYear.split('/').map(Number);
-    const label = `${MONTH_NAMES[month - 1]} ${year}`;
-    return isCurrent ? `${label} (Current)` : label;
   };
 
   const monthOptions = useMemo(() => {
@@ -354,10 +373,7 @@ const FinanceHome = () => {
     return options;
   }, [fees]);
 
-  const allMonths = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
-  ];
+  const allMonths = MONTH_NAMES; // Use constant
 
   // Filter and sort fees based on current filters
   const filteredFees = useMemo(() => {
@@ -366,10 +382,7 @@ const FinanceHome = () => {
     // Only filter by month if selectedMonth exists AND is not empty string
     if (selectedMonth && selectedMonth !== "") {
       const [month, year] = selectedMonth.split('/').map(Number);
-      const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-      ];
+      const monthNames = MONTH_NAMES;
       const monthName = monthNames[month - 1];
 
       filtered = filtered.filter((fee) => {
@@ -484,10 +497,7 @@ const FinanceHome = () => {
       ? localFees.filter(fee => {
           if (!fee.month) return false;
           const [month, year] = selectedMonth.split('/').map(Number);
-          const monthNames = [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"
-          ];
+          const monthNames = MONTH_NAMES;
           const feeMonth = fee.month.toLowerCase();
           const checkMonth = monthNames[month - 1].toLowerCase();
           return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
@@ -516,10 +526,7 @@ const FinanceHome = () => {
       ? localFees.filter(fee => {
           if (!fee.month) return false;
           const [month, year] = selectedMonth.split('/').map(Number);
-          const monthNames = [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"
-          ];
+          const monthNames = MONTH_NAMES;
           const feeMonth = fee.month.toLowerCase();
           const checkMonth = monthNames[month - 1].toLowerCase();
           return feeMonth.includes(checkMonth) || feeMonth.includes(checkMonth.substring(0,3)) || feeMonth.includes(year.toString());
@@ -549,25 +556,6 @@ const FinanceHome = () => {
   const applyFilters = () => {
     // Client-side filtering is automatic
   };
-
-  const clearFilters = () => {
-    setFilterStatus("");
-    setSearch("");
-  };
-
-  // Debounced summary refresh to avoid excessive API calls
-  const debouncedRefreshSummary = useCallback(
-    (() => {
-      let timeoutId;
-      return () => {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-          dispatch(fetchFeeSummary(adminID));
-        }, 2000);
-      };
-    })(),
-    [dispatch, adminID]
-  );
 
   const handleOpenChallanDialog = (fee) => {
     setSelectedFeeForChallan(fee);
@@ -840,67 +828,6 @@ const FinanceHome = () => {
     }
   };
 
-  const handleExportSelected = () => {
-    const selectedFees = filteredFees.filter((f) => selected.has(f._id));
-
-    if (selectedFees.length === 0) {
-      setSnack({ open: true, message: "No fees selected for export" });
-      return;
-    }
-
-    const rows = selectedFees.map((fee) => {
-      const studentName = fee.student?.name || "N/A";
-      const rollNum = fee.student?.rollNum?.toString() || "N/A";
-      const className = getReadableClassName(fee.student?.sclassName, sclassesList);
-      const phoneNumber = fee.student?.phoneNumber || "N/A";
-      const emergencyContact = fee.student?.emergencyContact || "N/A";
-
-      const formatDate = (dateStr) => {
-        if (!dateStr) return "";
-        try {
-          const date = new Date(dateStr);
-          const month = String(date.getMonth() + 1).padStart(2, '0');
-          const day = String(date.getDate()).padStart(2, '0');
-          const year = date.getFullYear();
-          return `${month}/${day}/${year}`;
-        } catch (e) {
-          return "";
-        }
-      };
-
-      const dueDate = formatDate(fee.dueDate);
-      const paymentDate = formatDate(fee.paymentDate);
-      const status = getComputedStatus(fee);
-
-      return {
-        "Student Name": studentName,
-        "Class": className,
-        "Roll Number": rollNum,
-        "Phone Number": phoneNumber,
-        "Emergency Contact": emergencyContact,
-        "Month": selectedMonth
-          ? formatMonthForCSV(selectedMonth)
-          : fee.month || "N/A",
-        "Amount": fee.amount || "",
-        "Due Date": dueDate,
-        "Status": status,
-        "Payment Date": paymentDate,
-      };
-    });
-
-    let filenameMonth = '';
-    if (selectedMonth) {
-      const [month, year] = selectedMonth.split('/');
-      filenameMonth = `${month.padStart(2, '0')}-${year}`;
-    } else {
-      const date = new Date();
-      filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
-    }
-
-    exportToCsv(`selected_fees_${filenameMonth}.csv`, rows);
-    setSnack({ open: true, message: `${selectedFees.length} record(s) exported successfully` });
-  };
-
   const handleExportAll = () => {
     if (filteredFees.length === 0) {
       setSnack({ open: true, message: "No fee records to export" });
@@ -949,8 +876,7 @@ const FinanceHome = () => {
 
     let filenameMonth = '';
     if (selectedMonth) {
-      const [month, year] = selectedMonth.split('/');
-      filenameMonth = formatMonthForCSV(selectedMonth);
+      filenameMonth = formatMonthForCSV(selectedMonth); // Removed unused destructuring
     } else {
       const date = new Date();
       filenameMonth = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
@@ -968,19 +894,11 @@ const FinanceHome = () => {
   const getCurrentMonthName = () => {
     if (selectedMonth) {
       const [month, year] = selectedMonth.split('/').map(Number);
-      const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-      ];
-      return `${monthNames[month - 1]} ${year}`;
+      return `${MONTH_NAMES[month - 1]} ${year}`;
     }
 
     const currentDate = new Date();
-    const monthNames = [
-      "January", "February", "March", "April", "May", "June",
-      "July", "August", "September", "October", "November", "December"
-    ];
-    return monthNames[currentDate.getMonth()];
+    return MONTH_NAMES[currentDate.getMonth()];
   };
 
   const currentMonthName = getCurrentMonthName();

@@ -30,28 +30,28 @@ const StudentAttendance = ({ situation }) => {
     const [message, setMessage] = useState("");
     const [loader, setLoader] = useState(false);
 
-    // Fetch student details + attendance
-    useEffect(() => {
-        if (situation === "Student") {
-            const stdID = params.id;
-            setStudentID(stdID);
-            dispatch(getUserDetails(stdID, "Student"));
-            dispatch(getStudentAttendance(stdID)); // 👈 fetch attendance
-        } else if (situation === "Subject") {
-            const { studentID, subjectID } = params;
-            setStudentID(studentID);
-            dispatch(getUserDetails(studentID, "Student"));
-            dispatch(getStudentAttendance(studentID)); // 👈 fetch attendance
-            setChosenSubName(subjectID);
-        }
-    }, [situation]);
+   // Fetch student details + attendance
+useEffect(() => {
+    if (situation === "Student") {
+        const stdID = params.id;
+        setStudentID(stdID);
+        dispatch(getUserDetails(stdID, "Student"));
+        dispatch(getStudentAttendance(stdID));
+    } else if (situation === "Subject") {
+        const { studentID, subjectID } = params;
+        setStudentID(studentID);
+        dispatch(getUserDetails(studentID, "Student"));
+        dispatch(getStudentAttendance(studentID));
+        setChosenSubName(subjectID);
+    }
+}, [situation, params, dispatch]); // ✅ params added
 
     // Fetch subject list when userDetails available
     useEffect(() => {
         if (userDetails && userDetails.sclassName && situation === "Student") {
             dispatch(getSubjectList(userDetails.sclassName._id, "ClassSubjects"));
         }
-    }, [dispatch, userDetails]);
+    }, [dispatch, userDetails, situation]);
 
     const changeHandler = (event) => {
         const selectedSubject = subjectsList.find(
@@ -186,25 +186,24 @@ const StudentAttendance = ({ situation }) => {
 
                             {/* Attendance Records */}
                             <Box sx={{ mt: 5 }}>
-  <Typography variant="h6" gutterBottom>
-    Attendance Records:
-  </Typography>
+                                <Typography variant="h6" gutterBottom>
+                                    Attendance Records:
+                                </Typography>
 
-  {attendance && attendance.length > 0 ? (
-    attendance
-      .sort((a, b) => new Date(b.date) - new Date(a.date)) // show latest first
-      .map((att) => (
-        <Typography key={att._id}>
-          <strong>{att.sclassName}</strong> – {att.status} (
-          {new Date(att.date).toLocaleDateString()})
-          {att.markedBy && ` | Marked by: ${att.markedBy}`}
-        </Typography>
-      ))
-  ) : (
-    <Typography>No attendance records found.</Typography>
-  )}
-</Box>
-
+                                {attendance && attendance.length > 0 ? (
+                                    attendance
+                                        .sort((a, b) => new Date(b.date) - new Date(a.date)) // show latest first
+                                        .map((att) => (
+                                            <Typography key={att._id}>
+                                                <strong>{att.sclassName}</strong> – {att.status} (
+                                                {new Date(att.date).toLocaleDateString()})
+                                                {att.markedBy && ` | Marked by: ${att.markedBy}`}
+                                            </Typography>
+                                        ))
+                                ) : (
+                                    <Typography>No attendance records found.</Typography>
+                                )}
+                            </Box>
                         </Box>
                     </Box>
 
