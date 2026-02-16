@@ -758,7 +758,6 @@ const WorkerSalaries = () => {
                 <MenuItem value="">All</MenuItem>
                 <MenuItem value="paid">Paid</MenuItem>
                 <MenuItem value="unpaid">Unpaid</MenuItem>
-                <MenuItem value="pending">Pending</MenuItem>
               </Select>
             </FormControl>
 
@@ -1057,12 +1056,7 @@ const WorkerSalaries = () => {
                                 Paid
                               </Box>
                             </MenuItem>
-                            <MenuItem value="pending">
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <PendingIcon fontSize="small" />
-                                Pending
-                              </Box>
-                            </MenuItem>
+                          
                           </Select>
                         </TableCell>
                         <TableCell>

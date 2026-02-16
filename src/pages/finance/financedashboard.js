@@ -5,7 +5,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useState } from 'react';
 import Logout from '../Logout';
 import { AppBar } from '../../components/styles';
-import FinanceHome from './FinanceHome';
+import FinanceHome from './feesPage/FinanceHome';
 import FinanceProfile from './FinanceProfile';
 import Expenses from './Expenses';
 import TeacherSalaries from './teacherSalaries';

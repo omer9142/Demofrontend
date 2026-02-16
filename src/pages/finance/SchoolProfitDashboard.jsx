@@ -393,29 +393,7 @@ const SchoolProfitDashboard = () => {
                     </Card>
                 </Grid>
 
-                {/* Profit Margin */}
-                <Grid item xs={12} md={6} lg={3}>
-                    <Card sx={{ 
-                        bgcolor: '#f3e5f5', 
-                        borderLeft: '6px solid #9c27b0',
-                        height: '100%'
-                    }}>
-                        <CardContent>
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                                <TrendingUpIcon sx={{ color: '#9c27b0', fontSize: 32, mr: 1 }} />
-                                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                    Profit Margin
-                                </Typography>
-                            </Box>
-                            <Typography variant="h4" sx={{ fontWeight: 700, color: '#9c27b0', mb: 1 }}>
-                                {profitMargin.toFixed(2)}%
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                                {currentMonthName}
-                            </Typography>
-                        </CardContent>
-                    </Card>
-                </Grid>
+              
             </Grid>
 
             <Divider sx={{ my: 4 }} />
