@@ -21,8 +21,6 @@ import AssignmentIcon from "@mui/icons-material/Assignment";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import TrendingUp from "@mui/icons-material/TrendingUp";
-import MasterSubjectManager from "./subjectRelated/MasterSubjectManager";
-import { LibraryBooks } from "@mui/icons-material";
 
 
 const SideBar = () => {
@@ -125,45 +123,12 @@ const SideBar = () => {
           <ListItemText primary="Timetable" />
         </ListItemButton>
 
-        <ListItemButton onClick={handleNavigation("/Admin/addfinance")}>
-          <ListItemIcon>
-            <AccountBalanceWalletIcon
-              color={
-                location.pathname.startsWith("/Admin/addfinance")
-                  ? "primary"
-                  : "inherit"
-              }
-            />
-          </ListItemIcon>
-          <ListItemText primary="Finance" />
-        </ListItemButton>
-
-        <ListItemButton onClick={handleNavigation("/Admin/workers")}>
-          <ListItemIcon>
-            <SupervisorAccountOutlinedIcon
-              color={
-                location.pathname.startsWith("/Admin/workers")
-                  ? "primary"
-                  : "inherit"
-              }
-            />
-          </ListItemIcon>
-          <ListItemText primary="Workers" />
-        </ListItemButton>      
       
 
-        <ListItemButton onClick={handleNavigation("/Admin/attendance-tracker")}>
-          <ListItemIcon>
-            <TrendingUp
-              color={
-                location.pathname.startsWith("/Admin/attendance-tracker")
-                  ? "primary"
-                  : "inherit"
-              }
-            />
-          </ListItemIcon>
-          <ListItemText primary="Attendance Tracker" />
-        </ListItemButton>
+            
+      
+
+        
 
         <ListItemButton onClick={handleNavigation("/Admin/fees")}>
           <ListItemIcon>
@@ -191,18 +156,7 @@ const SideBar = () => {
           <ListItemText primary="Subject Manager" />
         </ListItemButton>
 
-        <ListItemButton onClick={handleNavigation("/Admin/library/books")}>
-          <ListItemIcon>
-            <LibraryBooks
-              color={
-                location.pathname.startsWith("/Admin/library/books")
-                  ? "primary"
-                  : "inherit"
-              }
-            />
-          </ListItemIcon>
-          <ListItemText primary="Inventory" />
-        </ListItemButton>
+        
 
         <ListItemButton onClick={handleNavigation("/Admin/complains")}>
           <ListItemIcon>

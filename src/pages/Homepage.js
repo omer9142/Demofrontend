@@ -12,54 +12,82 @@ const Homepage = () => {
     const isSmallMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     return (
-        <StyledContainer>
-            <Grid container spacing={0}>
-                <Grid item xs={12} md={6}>
-                    <ImageContainer>
-                        <img src={Students} alt="students" />
-                    </ImageContainer>
+        <>
+            <DemoBanner>
+                🚧 <strong>Demo Version</strong> — This is a test environment, not the production website. For testing purposes only.
+            </DemoBanner>
+            <StyledContainer>
+                <Grid container spacing={0}>
+                    <Grid item xs={12} md={6}>
+                        <ImageContainer>
+                            <img src={Students} alt="students" />
+                        </ImageContainer>
+                    </Grid>
+                    <Grid item xs={12} md={6}>
+                        <StyledPaper elevation={3}>
+                            <ContentWrapper>
+                                <StyledTitle>
+                                    {isMobile ? (
+                                        "Welcome to School Management System"
+                                    ) : (
+                                        <>
+                                            Welcome to
+                                            <br />
+                                            School Management
+                                            <br />
+                                            System
+                                        </>
+                                    )}
+                                </StyledTitle>
+                                <StyledText>
+                                    Streamline school management, class organization, and add students and faculty.
+                                    Seamlessly track attendance, assess performance, and provide feedback.
+                                    Access records, view marks, and communicate effortlessly.
+                                </StyledText>
+                                <StyledBox>
+                                    <StyledLink to="/Login">
+                                        <LightPurpleButton
+                                            variant="contained"
+                                            fullWidth
+                                            size={isSmallMobile ? "medium" : "large"}
+                                        >
+                                            Login
+                                        </LightPurpleButton>
+                                    </StyledLink>
+                                </StyledBox>
+                            </ContentWrapper>
+                        </StyledPaper>
+                    </Grid>
                 </Grid>
-                <Grid item xs={12} md={6}>
-                    <StyledPaper elevation={3}>
-                        <ContentWrapper>
-                            <StyledTitle>
-                                {isMobile ? (
-                                    "Welcome to School Management System"
-                                ) : (
-                                    <>
-                                        Welcome to
-                                        <br />
-                                        School Management
-                                        <br />
-                                        System
-                                    </>
-                                )}
-                            </StyledTitle>
-                            <StyledText>
-                                Streamline school management, class organization, and add students and faculty.
-                                Seamlessly track attendance, assess performance, and provide feedback.
-                                Access records, view marks, and communicate effortlessly.
-                            </StyledText>
-                            <StyledBox>
-                                <StyledLink to="/Login">
-                                    <LightPurpleButton 
-                                        variant="contained" 
-                                        fullWidth
-                                        size={isSmallMobile ? "medium" : "large"}
-                                    >
-                                        Login
-                                    </LightPurpleButton>
-                                </StyledLink>
-                            </StyledBox>
-                        </ContentWrapper>
-                    </StyledPaper>
-                </Grid>
-            </Grid>
-        </StyledContainer>
+            </StyledContainer>
+        </>
     );
 };
 
 export default Homepage;
+
+const DemoBanner = styled.div`
+    width: 100%;
+    background-color: #fff9c4;
+    color: #5d4037;
+    text-align: center;
+    padding: 10px 16px;
+    font-size: 0.95rem;
+    border-bottom: 1px solid #f9e54b;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-sizing: border-box;
+
+    strong {
+        font-weight: 700;
+    }
+
+    @media (max-width: 480px) {
+        font-size: 0.82rem;
+        padding: 8px 12px;
+    }
+`;
 
 const StyledContainer = styled(Container)`
   display: flex;
@@ -164,7 +192,6 @@ const StyledTitle = styled.h1`
   line-height: 1.2;
   margin-bottom: 24px;
   
-  /* Text wrapping properties */
   word-wrap: break-word;
   overflow-wrap: break-word;
   hyphens: auto;

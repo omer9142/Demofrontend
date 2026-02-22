@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -50,6 +50,10 @@ const LoginPage = ({ role = 'User' }) => {
   const [showPopup, setShowPopup] = useState(false);
   const [message, setMessage] = useState('');
 
+  // Demo popup
+  const [showDemoPopup, setShowDemoPopup] = useState(false);
+  const demoPopupShown = useRef(false); // prevents double-trigger on re-renders
+
   const [emailError, setEmailError] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
   const [rollNumberError, setRollNumberError] = useState(false);
@@ -99,22 +103,32 @@ const LoginPage = ({ role = 'User' }) => {
   // ------------------------ EFFECTS ------------------------
   useEffect(() => {
     if (status === 'success' && currentRole) {
+
+      // Determine destination route
+      let route = '';
       switch ((currentRole || '').trim()) {
-        case 'Admin':
-          navigate('/Admin/dashboard', { replace: true });
-          break;
-        case 'Student':
-          navigate('/Student/dashboard', { replace: true });
-          break;
-        case 'Teacher':
-          navigate('/Teacher/dashboard', { replace: true });
-          break;
-        case 'Finance':
-          navigate('/Finance/dashboard', { replace: true });
-          break;
+        case 'Admin':   route = '/Admin/dashboard';   break;
+        case 'Student': route = '/Student/dashboard'; break;
+        case 'Teacher': route = '/Teacher/dashboard'; break;
+        case 'Finance': route = '/Finance/dashboard'; break;
         default:
           console.warn('Unknown role:', currentRole);
+          return;
       }
+
+      // Guard: only show popup once even if useEffect re-fires
+      if (demoPopupShown.current) return;
+      demoPopupShown.current = true;
+
+      setShowDemoPopup(true);
+
+      // Navigate after exactly 2 seconds — timer lives in same effect, no second useEffect needed
+      const timer = setTimeout(() => {
+        navigate(route, { replace: true });
+      }, 2000);
+
+      return () => clearTimeout(timer);
+
     } else if (status === 'failed') {
       setMessage(response || 'Login failed');
       setShowPopup(true);
@@ -129,37 +143,50 @@ const LoginPage = ({ role = 'User' }) => {
   // ------------------------ UI HELPERS ------------------------
   const getRoleIcon = () => {
     switch (role) {
-      case 'Admin':
-        return <AdminIcon />;
-      case 'Teacher':
-        return <PersonIcon />;
-      case 'Student':
-        return <SchoolIcon />;
-      case 'Finance':
-        return <FinanceIcon />;
-      default:
-        return <PersonIcon />;
+      case 'Admin':   return <AdminIcon />;
+      case 'Teacher': return <PersonIcon />;
+      case 'Student': return <SchoolIcon />;
+      case 'Finance': return <FinanceIcon />;
+      default:        return <PersonIcon />;
     }
   };
 
   const getRoleColor = () => {
     switch (role) {
-      case 'Admin':
-        return '#d32f2f';
-      case 'Teacher':
-        return '#1976d2';
-      case 'Student':
-        return '#388e3c';
-      case 'Finance':
-        return '#009688'; // Teal for finance
-      default:
-        return '#7f56da';
+      case 'Admin':   return '#d32f2f';
+      case 'Teacher': return '#1976d2';
+      case 'Student': return '#388e3c';
+      case 'Finance': return '#009688';
+      default:        return '#7f56da';
     }
   };
 
   // ------------------------ RENDER ------------------------
   return (
     <ThemeProvider theme={defaultTheme}>
+
+      {/* ── Demo Notice Banner ── */}
+      <DemoBanner>
+        🚧 <strong>Demo Version</strong> — This is a test environment, not the production website. For testing purposes only.
+      </DemoBanner>
+
+      {/* ── Post-Login Demo Popup ── */}
+      {showDemoPopup && (
+        <DemoPopupOverlay>
+          <DemoPopupBox>
+            <DemoPopupIcon>🧪</DemoPopupIcon>
+            <DemoPopupTitle>Demo Environment</DemoPopupTitle>
+            <DemoPopupText>
+              You have logged into the <strong>demo version</strong> of this portal.
+              This is <strong>not</strong> the production website and is intended
+              for <strong>testing purposes only</strong>.
+            </DemoPopupText>
+            <DemoProgressBar />
+            <DemoPopupSubText>Redirecting you in 2 seconds...</DemoPopupSubText>
+          </DemoPopupBox>
+        </DemoPopupOverlay>
+      )}
+
       <Container
         maxWidth={false}
         sx={{
@@ -281,7 +308,6 @@ const LoginPage = ({ role = 'User' }) => {
                           edge="end"
                           size={isSmallMobile ? 'small' : 'medium'}
                         >
-                          {/* SWAPPED THE ICONS HERE */}
                           {toggle ? <VisibilityOff /> : <Visibility />}
                         </IconButton>
                       </InputAdornment>
@@ -293,7 +319,12 @@ const LoginPage = ({ role = 'User' }) => {
                   type="submit"
                   fullWidth
                   variant="contained"
-                  sx={{ mt: 1, mb: 2, py: isSmallMobile ? 1 : 1.5, fontSize: isSmallMobile ? '0.875rem' : '1rem' }}
+                  sx={{
+                    mt: 1,
+                    mb: 2,
+                    py: isSmallMobile ? 1 : 1.5,
+                    fontSize: isSmallMobile ? '0.875rem' : '1rem',
+                  }}
                   disabled={loader}
                 >
                   {loader ? <CircularProgress size={24} color="inherit" /> : 'Sign In'}
@@ -302,7 +333,8 @@ const LoginPage = ({ role = 'User' }) => {
                 {role === 'Admin' && (
                   <Box sx={{ textAlign: 'center', mt: 2 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                      Don't have an account? <StyledLink to="/Adminregister">Sign up</StyledLink>
+                      Don't have an account?{' '}
+                      <StyledLink to="/Adminregister">Sign up</StyledLink>
                     </Typography>
                   </Box>
                 )}
@@ -335,6 +367,8 @@ const LoginPage = ({ role = 'User' }) => {
 
 export default LoginPage;
 
+// ── Styled Components ────────────────────────────────────────────────────────
+
 const StyledLink = styled(Link)`
   text-decoration: none;
   color: #7f56da;
@@ -342,4 +376,112 @@ const StyledLink = styled(Link)`
   &:hover {
     text-decoration: underline;
   }
+`;
+
+const DemoBanner = styled.div`
+  width: 100%;
+  background-color: #fff9c4;
+  color: #5d4037;
+  text-align: center;
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  border-bottom: 1px solid #f9e54b;
+  position: sticky;
+  top: 0;
+  z-index: 1300;
+  box-sizing: border-box;
+
+  strong {
+    font-weight: 700;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 0.82rem;
+    padding: 8px 12px;
+  }
+`;
+
+/* Fullscreen dark overlay — z-index above everything including MUI modals */
+const DemoPopupOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+`;
+
+/* White card */
+const DemoPopupBox = styled.div`
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 36px 40px 28px;
+  max-width: 420px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.22);
+  border-top: 6px solid #f9e54b;
+  animation: popIn 0.25s ease;
+
+  @keyframes popIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+
+  @media (max-width: 480px) {
+    padding: 28px 24px 20px;
+  }
+`;
+
+const DemoPopupIcon = styled.div`
+  font-size: 3rem;
+  margin-bottom: 14px;
+`;
+
+const DemoPopupTitle = styled.h2`
+  margin: 0 0 12px;
+  font-size: 1.4rem;
+  color: #252525;
+  font-weight: 700;
+`;
+
+const DemoPopupText = styled.p`
+  color: #555;
+  font-size: 0.97rem;
+  line-height: 1.65;
+  margin: 0 0 24px;
+
+  strong {
+    color: #222;
+  }
+`;
+
+/* Progress bar that drains left-to-right over exactly 2 seconds */
+const DemoProgressBar = styled.div`
+  height: 5px;
+  border-radius: 3px;
+  background: #f0f0f0;
+  overflow: hidden;
+  margin-bottom: 10px;
+
+  &::after {
+    content: '';
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #f9e54b, #f0c000);
+    animation: drain 2s linear forwards;
+  }
+
+  @keyframes drain {
+    from { width: 100%; }
+    to   { width: 0%; }
+  }
+`;
+
+const DemoPopupSubText = styled.p`
+  color: #aaa;
+  font-size: 0.82rem;
+  margin: 0;
 `;
